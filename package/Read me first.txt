@@ -1,4 +1,4 @@
-﻿IDEAS BOARD - prototype 0.30
+﻿IDEAS BOARD - prototype 0.31
 
 INSTALL IT (Windows 11, 64-bit)
 1. Close any older version first.
@@ -48,7 +48,7 @@ Folder (Add button)          a folder of this PC, as an album
 WRITING
 The buttons under a note you are writing make words bold or slanted, a line a heading or
 part of a list, and put a link under words (copy the address first). Ctrl+B and Ctrl+I
-work too. While you write you see the signs: **bold**, _slanted_, # heading, - list,
+work too. What you write is saved about every second, before you are done. While you write you see the signs: **bold**, _slanted_, # heading, - list,
 [words](address). A click on a link opens it in your browser.
 
 DRAWING (Draw, at the bottom)
@@ -108,7 +108,9 @@ seconds on, and the speed (each press is the next one), with the sound at the ri
 away when the mouse rests. Drag the film to move its window, double-click it to fill the
 screen. Space plays and pauses, Left and Right move 10 seconds.
 YouTube and Vimeo keep their own buttons inside the picture; those sites ask for that. The
-window buttons float just above the film. Hold the six dots there to move the window.
+window buttons are in a wide bar just above the film. Drag that bar to move the window.
+To resize any of these windows, pull at a side or a corner. Point at the window and marks
+show where. Films and pictures keep their shape.
 Prefer everything outside? Menu, Settings, Moving around, "Videos, music and PDFs".
 
 EXPORT
@@ -305,7 +307,9 @@ kinds of elements and everything you drew.
 Separate boards are in the boards folder, listed in boards.json.
 Your own templates are in templates.json, and the log of what you did in activity.jsonl.
 Deleted notes go to the trash (Menu, Trash) until you empty it.
-Pictures are copied there. Files are not: the board only remembers where they are.
+Pictures are copied there. Files are not: the board only remembers where they are. If you
+move or rename one, click its card and press Find it: the app looks for it on your PC, or you
+choose it yourself. Cards that moved along with it are connected too. It works for folders as well.
 When you add a link, the app asks that website for its name and picture. You can
 turn this off in Settings, Your data. With TMDB connected, film
 titles go to TMDB; with Letterboxd connected, your public name goes to Letterboxd.

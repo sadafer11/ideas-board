@@ -103,7 +103,7 @@ public sealed partial class MainWindow
     }
     void FinishMark()
     {
-        if (_marking is not { } m) return; _marking = null; _markPaper.IsVisible = false; _board.SetMarkText(m, _markBox.Text ?? "", _markingNew); _toolsMark = null; Sync();
+        if (_marking is not { } m) return; _marking = null; _markPaper.IsVisible = false; _board.SetMarkText(m, _markBox.Text ?? "", _markingNew); SaveSoon(); _toolsMark = null; Sync();
     }
 
     // ---------- dressing the words of a note ----------

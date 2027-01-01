@@ -55,13 +55,13 @@ public sealed partial class MainWindow
         var p = at ?? _board.FreeSpot(); var got = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Choose a folder" });
         if (got.FirstOrDefault()?.TryGetLocalPath() is { } path) await AddFiles([path], p, at != null);
     }
-    void OpenFolder(string path) { if (System.IO.Directory.Exists(path)) Start(path); else Tell("This folder is not there right now: " + path); }
+    void OpenFolder(string path) { if (System.IO.Directory.Exists(path)) Start(path); else if (_board.Places().FirstOrDefault(p => p.Path == path).Card is { } lost) TellLost(lost); else Tell("This folder is not there right now: " + path); }
 
     /// Reads what is in a folder into its album. open: it was just opened, so a first look also fits the view to it.
     async Task ReadInto(Note a, bool open)
     {
         if (Sets.FolderOf(a) is not { } path || a.Album == null) return; bool first = !a.Album.Read && a.Children.Count == 0;
-        var (s, problem) = await Sets.ReadFolder(path); if (s == null) { if (a.Children.Count == 0 || open) Tell(problem!); return; }
+        var (s, problem) = await Sets.ReadFolder(path); if (s == null) { if (a.Children.Count == 0 || open) Tell(problem!, false, await Task.Run(() => Directory.Exists(path)) ? null : ("Find it", () => FindIt(a))); return; }
         while (_board.Handling || _editing != null) await Task.Delay(100);
         Sets.Keep(s); _board.FillFolder(s); SaveSoon();
         if (open && first && a.Album is { Open: true } && _board.Root.Find(a.Id) == a) _board.FlyTo(a);

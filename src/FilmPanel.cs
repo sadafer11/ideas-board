@@ -18,14 +18,22 @@ public abstract class Floating : Panel
 }
 
 /// The buttons of the window itself, in one bubble at the right of its upper edge.
-/// Above: it stands over the window, a little apart from it, and is no wider than it looks.
 public sealed class WindowPill : Floating
 {
-    public const double Off = 10, Row = 34; readonly bool _above; public WindowPill(Control buttons, bool above = false) { _above = above; Children.Add(new Bubble(buttons, Row)); }
-    public double Wide { get { Children[0].Measure(Size.Infinity); return Children[0].DesiredSize.Width; } }
-    public override double HighAt(Size window) => _above ? Row + Off : Off + Row + 4;
+    public const double Off = 10, Row = 34; public WindowPill(Control buttons) => Children.Add(new Bubble(buttons, Row));
+    public override double HighAt(Size window) => Off + Row + 4;
     protected override Size MeasureOverride(Size z) { Children[0].Measure(Size.Infinity); return new(0, HighAt(z)); }
-    protected override Size ArrangeOverride(Size z) { var d = Children[0].DesiredSize; double off = _above ? 0 : z.Width < 420 ? 6 : Off; Children[0].Arrange(new Rect(z.Width - off - d.Width, off, d.Width, Row)); return z; }
+    protected override Size ArrangeOverride(Size z) { var d = Children[0].DesiredSize; double off = z.Width < 420 ? 6 : Off; Children[0].Arrange(new Rect(z.Width - off - d.Width, off, d.Width, Row)); return z; }
+}
+
+/// A bar as wide as the film, that stands just above it: the name at the left, the buttons at the right. One can take hold of it anywhere.
+public sealed class TopBar : Floating
+{
+    public const double Row = 40, Gap = 8;
+    public TopBar(Control row) { Children.Add(new Bubble(row, 0)); Cursor = new Cursor(StandardCursorType.SizeAll); }
+    public override double HighAt(Size window) => Row + Gap;
+    protected override Size MeasureOverride(Size z) { Children[0].Measure(new Size(double.IsInfinity(z.Width) ? 640 : z.Width, Row)); return new(0, Row + Gap); }
+    protected override Size ArrangeOverride(Size z) { Children[0].Arrange(new Rect(0, 0, z.Width, Row)); return z; }
 }
 
 /// What plays a film, laid out like the music panel: its name, the time and the buttons in one glass panel, the sound upright at the right.

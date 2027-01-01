@@ -125,6 +125,8 @@ public sealed class MusicPlayer : Canvas
     /// Something long goes on where one stopped the last time.
     void KeepStop() { if (_way == Way.File && _last is { File: not null } t && Long > 0) Playable.Keep(Settings.Now.Stops, t.Key, Playable.Music, At, Long); _last = Now; }
     Track? _last;
+    /// The part that plays takes seconds to start the first time. Once someone looks at a film it starts already, where nobody sees it, and the film comes at once.
+    public void Warm() { if (_file != null || _spot != null || !FloatWindow.CanPlay) return; try { (_file = Make(Way.File)).Navigate(new Uri("about:blank")); } catch (Exception e) when (e is InvalidOperationException or PlatformNotSupportedException or System.Runtime.InteropServices.COMException or DllNotFoundException) { _file = null; } }
     public void Leave() { KeepStop(); Pause(); }
 
     // ---------- Spotify ----------

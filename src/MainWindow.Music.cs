@@ -78,7 +78,7 @@ public sealed partial class MainWindow
             if (_settings.IsVisible) ToggleSettings(); _musicBox.RenderTransform = At(MusicWide + 24); _musicBox.IsVisible = true; SizeMusic(); if (_tab == 0 && _music.Now == null) _tab = HasLibrary ? 1 : 2; PutTabs(); PaintMusic(); Dispatcher.UIThread.Post(() => _musicBox.RenderTransform = At(0), DispatcherPriority.Background);
         }
         else { _musicBox.RenderTransform = At(MusicWide + 24); DispatcherTimer.RunOnce(() => { if (!_musicOpen) _musicBox.IsVisible = false; }, TimeSpan.FromMilliseconds(230)); if (_musicBox.IsKeyboardFocusWithin) _board.Focus(); }
-        if (_songs.IsVisible) SizeSongs(); ShowHandle(); PlacePage(); Sync();
+        if (SongsOpen) SizeSongs(); ShowHandle(); PlacePage(); Sync();
     }
     void ShowHandle() => _handle.IsVisible = !_musicOpen && _music.Now != null;
     bool HasLibrary => AddIns.On(AddIns.Spotify) && Sets.From(Sets.Spotify).Any();
@@ -91,7 +91,7 @@ public sealed partial class MainWindow
     /// The map and the bar at the bottom make room for the panel where there is some.
     void PlaceMusic()
     {
-        double side = MusicRoom, wide = Bounds.Width; _board.Side = side; bool low = Foot < 20; var fit = new Thickness(0, BarHeight, 12, Foot); if (_musicBox.Margin != fit) { _musicBox.Margin = fit; SizeMusic(); } if (_songs.IsVisible) SizeSongs(); foreach (var bar in new[] { _dock, _pens }) { double over = side == 0 || !low ? 0 : Math.Max(0, wide / 2 + bar.Bounds.Width / 2 + 14 - (wide - side)); var m = new Thickness(14, 14, 14 + Math.Min(2 * over, Math.Max(0, wide - bar.Bounds.Width - 28)), 18); if (bar.Margin != m) bar.Margin = m; }
+        double side = MusicRoom, wide = Bounds.Width; _board.Side = side; bool low = Foot < 20; var fit = new Thickness(0, BarHeight, 12, Foot); if (_musicBox.Margin != fit) { _musicBox.Margin = fit; SizeMusic(); } if (SongsOpen) SizeSongs(); foreach (var bar in new[] { _dock, _pens }) { double over = side == 0 || !low ? 0 : Math.Max(0, wide / 2 + bar.Bounds.Width / 2 + 14 - (wide - side)); var m = new Thickness(14, 14, 14 + Math.Min(2 * over, Math.Max(0, wide - bar.Bounds.Width - 28)), 18); if (bar.Margin != m) bar.Margin = m; }
         // Where the map does not fit beside the bar, it goes over it.
         bool beside = side == 0 || wide - side - (wide / 2 + _dock.Bounds.Width / 2) > MiniMap.SmallW + 30, room = beside || !low && _board.Free < wide; var k = new Thickness(0, 0, 16 + side, beside ? 18 : Foot); if (_map.Margin != k) _map.Margin = k; if (!room) _map.IsVisible = false;
     }
@@ -165,7 +165,7 @@ public sealed partial class MainWindow
 
     void NotPlayed(string why, Track t)
     {
-        if (t.File is { } f) { if (why == "gone") Tell("This file is no longer where it was: " + f); else Tell("“" + t.Title + "” could not be played here.", false, ("Open it in its own program", () => Start(f))); return; }
+        if (t.File is { } f) { if (why == "gone") { if (_board.CardOf(f) is { } lost) TellLost(lost); else Tell("This file is no longer where it was: " + f); } else Tell("“" + t.Title + "” could not be played here.", false, ("Open it in its own program", () => Start(f))); return; }
         if (why == "cannot" || t.Uri == null) { Tell("“" + t.Title + "” could not be played here.", false, ("Open in your browser", () => Start(t.Url!))); return; }
         var (text, free) = SpotifyPlayer.Words(why); ProblemLog.Add("spotify player", new InvalidOperationException(why)); void Once() { _music.Forget(); _music.Flip(); }
         if (free) { Sets.SpotifyFree = true; Once(); Tell(text); } else if (why == "authentication") Tell(text, false, ("Sign in again", () => _ = SignInAgain(Once))); else if (why is "slow" or "start") Tell(text, false, ("Spotify's page", () => Start(Spotify.RegisterPage))); else Tell(text, false, ("Open in Spotify", () => OutThere(t.Url!)));

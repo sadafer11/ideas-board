@@ -1,9 +1,12 @@
 using Avalonia;
+using Avalonia.Animation;
+using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Media.Transformation;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using static IdeasBoard.Ui;
@@ -47,12 +50,12 @@ public sealed partial class MainWindow
         _songs.Children.Add(back); _songs.Children.Add(_songsBox);
         _songScroll.ScrollChanged += (_, _) => SeeSongs(); _songScroll.SizeChanged += (_, _) => SeeSongs(); _songFind.TextChanged += (_, _) => FillSongs();
         _songRows.Plays += PlaySong; _songRows.Ordered += by => { _songOrder = by == _songOrder ? "" : by; FillSongs(); }; _songRows.More += (i, p) => ShowSongMenu(i, _songRows.TranslatePoint(p, this) ?? default);
-        Pictures.Loaded += () => { if (_songs.IsVisible) PaintSongs(); };
+        Pictures.Loaded += () => { if (SongsOpen) PaintSongs(); };
     }
     void KeepBars()
     {
         // The bars stay in reach. What they open takes the place of the page, except for the music beside it.
-        foreach (var bar in new Control[] { _dock, _corner, _pens, _map, _find, _more }) bar.AddHandler(PointerPressedEvent, (_, e) => { if (_songs.IsVisible && !(e.Source is Visual v && (v.GetSelfAndVisualAncestors().Any(a => a == _musicBtn || a == _captureBtn)))) CloseSongs(); }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        foreach (var bar in new Control[] { _dock, _corner, _pens, _map, _find, _more }) bar.AddHandler(PointerPressedEvent, (_, e) => { if (SongsOpen && !(e.Source is Visual v && (v.GetSelfAndVisualAncestors().Any(a => a == _musicBtn || a == _captureBtn)))) CloseSongs(); }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
     }
     void SeeSongs()
     {
@@ -86,10 +89,22 @@ public sealed partial class MainWindow
     {
         FinishEdit(true); ClosePop(); if (_search.IsVisible) CloseSearch(); if (_settings.IsVisible) ToggleSettings(); if (_week.IsVisible) CloseWeek();
         _songList = l; _songOrder = ""; _songFind.Text = ""; _songScroll.Offset = default; SizeSongs();
-        _songTitle.FontFamily = _songSmall.FontFamily = Look.Project; _songTitle.FontSize = Look.ProjectSize(38); _songSmall.FontSize = Look.ProjectSize(17); _songVeil.Opacity = Look.Liquid ? 0.74 : Look.Glass ? 0.35 : 0; _songRows.OneAlbum = l.Word == "Album"; _songs.IsVisible = true; FillSongs(); NowPlaying(); _songRows.Focus(); ReadSongs(l, ++_songAsk);
+        _songTitle.FontFamily = _songSmall.FontFamily = Look.Project; _songTitle.FontSize = Look.ProjectSize(38); _songSmall.FontSize = Look.ProjectSize(17); _songVeil.Opacity = Look.Liquid ? 0.74 : Look.Glass ? 0.35 : 0; _songRows.OneAlbum = l.Word == "Album"; bool fresh = !SongsOpen; _songsGo = false; _songs.IsVisible = _songs.IsHitTestVisible = true; if (fresh) { _songsAt = Environment.TickCount64; RiseSongs(false, false); RequestAnimationFrame(_ => RequestAnimationFrame(_ => { if (!_songsGo) RiseSongs(true, true); })); } FillSongs(); NowPlaying(); _songRows.Focus(); ReadSongs(l, ++_songAsk);
     }
     void SizeSongs() { double side = MusicRoom, w = Math.Min(1040, Bounds.Width - side - 28); _songsBox.Width = w; var m = new Thickness(14, BarHeight, 14 + side, Foot); if (_songsBox.Margin != m) { _songsBox.Margin = m; _songsBack.Margin = new Thickness(0, BarHeight, 0, Foot < 20 ? 0 : Foot); } _cover.Width = _cover.Height = Bounds.Height < 640 || w < 640 ? 120 : 176; _songSearch.Width = w < 640 ? 150 : 210; }
-    void CloseSongs() { _songs.IsVisible = false; _songList = null; _songAsk++; _songRows.All = []; _board.Focus(); Sync(); }
+    /// It rises into its place from a little below and a little smaller, and goes back the same way.
+    void RiseSongs(bool up, bool smooth)
+    {
+        var long_ = TimeSpan.FromMilliseconds(up ? 300 : 160); Easing ease = up ? new CubicEaseOut() : new CubicEaseIn();
+        _songsBox.Transitions = smooth ? [new TransformOperationsTransition { Property = RenderTransformProperty, Duration = long_, Easing = ease }, new DoubleTransition { Property = OpacityProperty, Duration = long_ * 0.8, Easing = ease }] : null;
+        _songsBox.RenderTransformOrigin = RelativePoint.Center; _songsBox.RenderTransform = TransformOperations.Parse(up ? "translateY(0px) scale(1)" : "translateY(40px) scale(0.94)"); _songsBox.Opacity = up ? 1 : 0;
+    }
+    long _songsAt; bool _songsGo; bool SongsOpen => _songs.IsVisible && !_songsGo;
+    void CloseSongs()
+    {
+        if (!SongsOpen) return; _songsGo = true; RiseSongs(false, true); _songs.IsHitTestVisible = false; _songList = null; _songAsk++; _board.Focus(); Sync();
+        DispatcherTimer.RunOnce(() => { if (!_songsGo) return; _songsGo = false; _songs.IsVisible = false; _songRows.All = []; }, TimeSpan.FromMilliseconds(165));
+    }
     static List<Piece> PiecesOf(Note a) => BoardView.InAlbum(a).Select(n => Sets.Of(n) ?? new Piece { Title = Search.TitleOf(n), Url = n.Url!, Info = n.Thing ?? new() { Of = Sets.Spotify, Id = n.Url! } }).ToList();
 
     async void ReadSongs(SongList l, int ask)
@@ -162,7 +177,7 @@ public sealed partial class MainWindow
         var menu = new StackPanel { MinWidth = 170 }; foreach (var (key, name) in SongList.Orders) { if (key == "added" && _songList?.Songs.Any(s => s.Info.On != null) != true) continue; menu.Children.Add(Row(name, key == _songOrder ? "✓" : null, () => { ClosePop(); _songOrder = key; FillSongs(); })); }
         var at = _songSort.TranslatePoint(new Point(0, _songSort.Bounds.Height + 6), this) ?? default; Pop(menu, at, closed: BackToSongs);
     }
-    void BackToSongs() => Dispatcher.UIThread.Post(() => { if (_songs.IsVisible) _songRows.Focus(); });
+    void BackToSongs() => Dispatcher.UIThread.Post(() => { if (SongsOpen) _songRows.Focus(); });
     void OutThere(string url) => Start(OtherApps.Has("spotify") && SpotifyPlayer.Uri_(url) is { } uri ? uri : url);
     void OnBoard(IReadOnlyList<Piece> songs)
     {
@@ -181,6 +196,6 @@ public sealed partial class MainWindow
     bool PutAway()
     {
         if (_popLayer.IsVisible) ClosePop(); else if (_search.IsVisible) CloseSearch(); else if (_week.IsVisible) CloseWeek(); else if (_log.IsVisible) CloseLog(); else if (_settings.IsVisible) { if (_connections && _app != null) OpenApp(null); else ToggleSettings(); }
-        else if (_songs.IsVisible) CloseSongs(); else if (_photoOf != null) ClosePhoto(); else return false; return true;
+        else if (SongsOpen) CloseSongs(); else if (_photoOf != null) ClosePhoto(); else return false; return true;
     }
 }

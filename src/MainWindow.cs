@@ -92,7 +92,7 @@ public sealed partial class MainWindow : Window
         KeepBars();
 
         _board.Writing = () => _editing != null || _popLayer.IsVisible;
-        _board.ViewChanged += Sync; _board.ViewChanged += CheckPhoto; _board.PictureRequested += n => { if (!ShowPhoto(n)) Tell("This picture is no longer on this PC.", true); };
+        _board.ViewChanged += Sync; _board.ViewChanged += CheckPhoto; _board.PictureRequested += n => { if (!ShowPhoto(n)) { if (n.Kind == ElementKind.File) TellLost(n); else Tell("This picture is no longer on this PC.", true); } };
         _board.EditRequested += StartEdit; _board.Refused += t => Tell(t, true); _board.TagRequested += SearchTag; _board.RuleRequested += a => ShowRule(a, null);
         _board.MenuRequested += ShowMenu; _board.SongsRequested = ShowSongs;
         _board.OpenRequested += OpenOutside; _board.FolderOpened += n => _ = ReadInto(n, true); _board.FolderRequested += n => { if (Sets.FolderOf(n) is { } f) OpenFolder(f); };
@@ -100,12 +100,16 @@ public sealed partial class MainWindow : Window
         _board.ContentChanged += SaveSoon; _board.Dropped += InAlbumNow; _board.MovedByMap += MovedNow;
         _hush.Tick += (_, _) => { _hush.Stop(); _notice.IsVisible = false; };
         _save.Tick += (_, _) => { if (!_board.Busy) { _save.Stop(); SaveNow(); } };
+        _warm.Tick += (_, _) => { if (SongsOpen && Environment.TickCount64 - _songsAt < 900) return; _warm.Stop(); _music.Warm(); };
+        // What is being written is saved about every second, without waiting for the end of it.
+        _writing.Tick += (_, _) => { _writing.Stop(); if (_editing != null || _marking != null) SaveSoon(); };
+        foreach (var box in new[] { _title, _body, _url, _markBox }) box.TextChanged += (_, _) => { if ((_editing != null || _marking != null) && !_writing.IsEnabled) _writing.Start(); };
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
         // The side buttons work wherever the pointer is. A panel that lies over the board closes first.
         AddHandler(PointerPressedEvent, (_, e) =>
         {
             var side = e.GetCurrentPoint(this).Properties.PointerUpdateKind; if (side is not (PointerUpdateKind.XButton1Pressed or PointerUpdateKind.XButton2Pressed)) return; e.Handled = true; FinishEdit(true);
-            if (side == PointerUpdateKind.XButton1Pressed) { if (PutAway()) return; } else if (_photoOf != null || _songs.IsVisible) return;
+            if (side == PointerUpdateKind.XButton1Pressed) { if (PutAway()) return; } else if (_photoOf != null || SongsOpen) return;
             _board.SideButton(e.GetCurrentPoint(this).Properties);
         }, RoutingStrategies.Tunnel);
         // A click beside the settings puts them away; dragging the board leaves them open.
@@ -118,7 +122,7 @@ public sealed partial class MainWindow : Window
         foreach (var p in new Control[] { _dock, _more, _find }) p.SizeChanged += (_, _) => Dispatcher.UIThread.Post(Places, DispatcherPriority.Loaded);
         PropertyChanged += (_, e) =>
         {
-            if (e.Property == BoundsProperty && _opened) { ClosePop(); FitBars(); if (_songs.IsVisible) SizeSongs(); if (_musicOpen) SizeMusic(); Dispatcher.UIThread.Post(Places, DispatcherPriority.Loaded); }
+            if (e.Property == BoundsProperty && _opened) { ClosePop(); FitBars(); if (SongsOpen) SizeSongs(); if (_musicOpen) SizeMusic(); Dispatcher.UIThread.Post(Places, DispatcherPriority.Loaded); }
             if (e.Property == WindowStateProperty) { bool big = WindowState == WindowState.Maximized; _maxIcon.Name2 = big ? "restore" : "max"; _maxIcon.InvalidateVisual(); SeeThrough(); }
             else if (e.Property == ActualTransparencyLevelProperty) SeeThrough();
             else if (e.Property == OffScreenMarginProperty) ((Grid)Content!).Margin = OffScreenMargin;
@@ -139,10 +143,11 @@ public sealed partial class MainWindow : Window
     }
     readonly StackPanel _noticeRow = new() { Orientation = Orientation.Horizontal, Spacing = 4 };
 
+    readonly DispatcherTimer _writing = new() { Interval = TimeSpan.FromMilliseconds(700) };
     void SaveSoon() { _save.Stop(); _save.Start(); }
     bool SaveNow()
     {
-        try { _board.RememberView(); _board.File.Dark = Palette.Dark; Store.Save(_board.File); Activity.Save(); Trash.Save(); Films.Save(); Books.Save(); Sets.Save(); Templates.Save(); Settings.Now.Save(); return true; }
+        try { _board.RememberView(); _board.File.Dark = Palette.Dark; Action save = () => Store.Save(_board.File); if (_editing is { } n) save = () => Typing.With(n, Typing.Of(n, _title.Text, _body.Text, _url.Text), () => Store.Save(_board.File)); else if (_marking is { } m) save = () => Typing.With(m, _markBox.Text, () => Store.Save(_board.File)); save(); Activity.Save(); Trash.Save(); Films.Save(); Books.Save(); Sets.Save(); Templates.Save(); Settings.Now.Save(); return true; }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         { Tell("Your last change could not be saved: " + e.Message); return false; }
     }
@@ -193,8 +198,11 @@ public sealed partial class MainWindow : Window
 
     // ---------- keeping the panels in step with the board ----------
 
+    /// Gets the player ready once something that plays was chosen, but never while a list of songs is rising.
+    readonly DispatcherTimer _warm = new() { Interval = TimeSpan.FromMilliseconds(350) }; Note? _warmFor;
     void Sync()
     {
+        if (_board.Selected is { } one && one != _warmFor) { _warmFor = one; if (Settings.Now.PlayInside && one.Kind is ElementKind.Link or ElementKind.File && Floats(one)) { _warm.Stop(); _warm.Start(); } }
         var path = new List<Note>();
         for (Note? n = _board.Current; n != null; n = n.Parent) path.Insert(0, n);
         var text = string.Join("\n", path.Select(n => n.Id + n.Title));
@@ -290,34 +298,17 @@ public sealed partial class MainWindow : Window
     {
         FinishMark(); if (_editing is not { } n) return;
         _editing = null; _editor.IsVisible = false;
-        string title = (_title.Text ?? "").Trim(), body = (_body.Text ?? "").TrimEnd(), typed = (_url.Text ?? "").Trim(); string? url = n.Url;
-        if (n.Kind == ElementKind.Link)
-        {
-            url = Web.Address(typed);
-            if (url == null && typed != "") { Tell("“" + typed + "” does not look like a web address."); url = n.Url; }
-        }
-        bool empty = title == "" && !n.IsProject && (n.Kind == ElementKind.Link ? url == null : body.Trim() == "");
+        var typed = (_url.Text ?? "").Trim(); var (title, body, items, url) = Typing.Of(n, _title.Text, _body.Text, typed);
+        if (n.Kind == ElementKind.Link && typed != "" && Web.Address(typed) == null) Tell("“" + typed + "” does not look like a web address.");
+        bool empty = title == "" && !n.IsProject && (n.Kind == ElementKind.Link ? url == null : (_body.Text ?? "").Trim() == "");
         if (keep && !(_editingNew && empty))
         {
             bool fetch = n.Kind == ElementKind.Link && url != null && url != n.Url;
-            // Lines that were already there keep their check mark, also when they move.
-            List<CheckItem>? items = null;
-            if (n.HasSteps)
-            {
-                var old = n.Items!.ToList(); items = new();
-                foreach (var line in body.Split('\n').Select(l => l.Trim()).Where(l => l != ""))
-                {
-                    int at = old.FindIndex(o => o.Text == line);
-                    items.Add(new CheckItem { Text = line, Done = at >= 0 && old[at].Done, Due = at >= 0 ? old[at].Due : null }); if (at >= 0) old.RemoveAt(at);
-                }
-                body = n.Body;
-            }
-            else if (!n.Holds) body = n.Body;
             _board.SetText(n, title, body, items, url, _editingNew);
             if (fetch) FetchPreview(n);
         }
         else if (_editingNew) _board.Discard(n);
-        _board.Focus();
+        SaveSoon(); _board.Focus();
         Sync();
     }
 
@@ -327,7 +318,7 @@ public sealed partial class MainWindow : Window
         if (_popLayer.IsVisible) { if (e.Key == Key.Escape) { ClosePop(); e.Handled = true; } return; }
         if (_search.IsVisible) { SearchKey(e, ctrl); return; }
         if (_week.IsVisible) { WeekKey(e, ctrl); return; }
-        if (_songs.IsVisible && !_settings.IsVisible) { SongKey(e, ctrl); return; }
+        if (SongsOpen && !_settings.IsVisible) { SongKey(e, ctrl); return; }
         if (_log.IsVisible) { if (e.Key == Key.Escape || ctrl && e.Key == Key.H) CloseLog(); e.Handled = e.Key is not (Key.Tab or Key.PageUp or Key.PageDown); return; }
         if (_photoOf != null && !ctrl && !e.KeyModifiers.HasFlag(KeyModifiers.Alt)) { PhotoKey(e); return; } if (_photoOf != null) ClosePhoto();
         if (_tour.IsVisible && _editing == null && e.Key is Key.Escape or Key.Enter) { if (e.Key == Key.Escape) EndTour(); else NextTour(); e.Handled = true; return; }

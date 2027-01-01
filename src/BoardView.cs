@@ -285,7 +285,7 @@ public sealed partial class BoardView : Control
         }
         Stayed(now);
         double near = 1 - Math.Exp(-dt * 14), power = _pointerHere ? 1 : 0;
-        if (_glowPower < 0.01) _glow = _mouse;
+        if (_glowPower < 0.01 || Look.Glass) _glow = _mouse; if (Look.Glass) _glowPower = power;
         _glow += (_mouse - _glow) * near; _glowPower += (power - _glowPower) * near;
         if (Math.Abs(_mouse.X - _glow.X) + Math.Abs(_mouse.Y - _glow.Y) > 0.3 || Math.Abs(power - _glowPower) > 0.01) more = true;
         else { _glow = _mouse; _glowPower = power; }
@@ -536,7 +536,8 @@ public sealed partial class BoardView : Control
     {
         base.OnPointerMoved(e);
         var p = e.GetPosition(this); var d = p - _mouse; _mouse = p; _pointerHere = true;
-        if (!_ticking) Wake();
+        // Only the dots follow the pointer. Everywhere else a move that changes nothing draws nothing.
+        if (!_ticking && !Look.Glass) Wake();
         switch (_press)
         {
             case Press.Pan:
@@ -586,13 +587,15 @@ public sealed partial class BoardView : Control
                 if (_from != null) Wake();
                 var h = UnderMouse(p); if (OnAlbumPart(p)) h = null;
                 if (h != _hover) { _hover = h; Wake(); }
-                if (_opens.Count > 0) Wake();
+                // In an open folder a button lights up under the pointer, and its bar for scrolling comes.
+                if (_opens.Count > 0) { var part = (_hits.FirstOrDefault(k => k.R.Contains(p)).R, Rolls(p)); if (part != _under) { _under = part; Wake(); } }
                 Cursor = _from != null || Tool is not (Tool.None or Tool.Move) ? Cross : GripAt(p) >= 0 ? Corner_ : MarkAt(p) != null ? Hand : h != null && (WebAt(h, p) != null || TagAt(h, p) != null) ? Hand : OnAlbumPart(p) || h?.Album != null ? Hand : OnHandle(p) ? Corner_ : OnLinkHandle(p) ? Cross : h == null && ArrowAt(p) != null ? Hand : h != null && ItemAt(h, p) != null ? Hand : Cursor.Default;
                 break;
         }
     }
 
-    protected override void OnPointerExited(PointerEventArgs e) { base.OnPointerExited(e); _pointerHere = false; _hover = null; Wake(); }
+    (Rect, Note?) _under;
+    protected override void OnPointerExited(PointerEventArgs e) { base.OnPointerExited(e); _pointerHere = false; _under = default; _hover = null; Wake(); }
 
     void UpdateLiftTarget(double now)
     {
