@@ -109,10 +109,10 @@ Files from this PC play under a floating panel: the time, repeat, 10 seconds bac
 seconds on, and the speed (each press is the next one), with the sound at the right. It goes
 away when the mouse rests. Drag the film to move its window, double-click it to fill the
 screen. Space plays and pauses, Left and Right move 10 seconds.
-Videos from YouTube have their buttons in one row just under the picture, because YouTube
-asks that nothing lies on it. CC turns subtitles on. In a small window the speaker opens the
-slider for the sound. Drag the picture or the row to move the window, and double-click the
-picture to fill the screen. Vimeo keeps its own buttons in the picture.
+Videos from YouTube have their buttons in a low panel just under the picture, because
+YouTube asks that nothing lies on it. CC turns subtitles on. In a small window the speaker
+opens the slider for the sound. Drag the picture or the panel to move the window, and
+double-click the picture to fill the screen. Vimeo keeps its own buttons in the picture.
 To resize any of these windows, pull at a side or a corner. Point at the window and marks
 show where. Films and pictures keep their shape.
 The player gets ready shortly after the app starts, so that videos open at once. To save

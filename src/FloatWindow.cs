@@ -220,18 +220,19 @@ public sealed class FloatWindow : Window
         return new FilmPanel(_name, under, time, _repeat, back, play, on, speed, _volume, loud);
         static Button Middle(Button b) { b.Padding = default; b.HorizontalContentAlignment = HorizontalAlignment.Center; b.VerticalContentAlignment = VerticalAlignment.Center; return b; }
     }
-    /// YouTube's own buttons are off, so what they did is here, in one slim row.
+    /// YouTube's own buttons are off, so what they did is here, in one low panel.
     TubePanel TubeRow()
     {
         Button B(Button b, double wide = 34) { b.Width = wide; b.Height = b.MinHeight = 34; b.MinWidth = 0; b.Padding = default; b.HorizontalContentAlignment = HorizontalAlignment.Center; b.VerticalContentAlignment = VerticalAlignment.Center; b[!Border.CornerRadiusProperty] = Rounds.Of(Rounds.All_); return b; }
-        var play = B(Btn(_playIcon, "Play or pause (Space)", () => Run("flip()")), 38); play.Height = 38; var back = B(IconBtn("skipback", "10 seconds back (Left)", () => Run("go(m.currentTime-10)"))); var on = B(IconBtn("skipon", "10 seconds on (Right)", () => Run("go(m.currentTime+10)")));
+        var play = B(Btn(_playIcon, "Play or pause (Space)", () => Run("flip()")), 36); play.Height = 36; var main = new Bubble(play, 40) { Margin = new Thickness(5, 0) }; var back = B(IconBtn("skipback", "10 seconds back (Left)", () => Run("go(m.currentTime-10)"))); var on = B(IconBtn("skipon", "10 seconds on (Right)", () => Run("go(m.currentTime+10)")));
         _repeat = B(IconBtn("repeat", "Play it over and over", () => { _loops = !_loops; ShowLoops(); Run("m.loop=" + (_loops ? "true" : "false")); }));
-        _speed = Words("1×", 13, "IbInk"); _speed.FontWeight = FontWeight.SemiBold; var speed = B(Btn(_speed, "How fast it plays. Each press is the next speed.", () => Speed(Playable.NextSpeed(_rate))), 46);
+        _speed = Words("1×", 13, "IbInk"); _speed.FontWeight = FontWeight.SemiBold; var speed = B(Btn(_speed, "How fast it plays. Each press is the next speed.", () => Speed(Playable.NextSpeed(_rate))), 44);
         var said = Words("CC", 12, "IbInk"); said.FontWeight = FontWeight.Bold; _words = B(Btn(said, "Subtitles on or off", () => { Settings.Now.Subtitles = !Settings.Now.Subtitles; ShowWords(); Run("words(" + (Settings.Now.Subtitles ? "true" : "false") + ")"); })); ShowWords();
         var loud = B(Btn(_loud, "Sound", () => { if (_under?.Beside == false) { _under.Open(); return; } if (_volume.Value > 0) { _before = _volume.Value; Sound(0); } else Sound(_before > 0 ? _before : 1); })); var whole = B(IconBtn("max", "Fill the screen, or back", Grow));
+        _name.FontSize = 14; _name.Margin = default; _name.TextAlignment = TextAlignment.Center;
         var right = new (Control, int)[] { (_words, 4), (_repeat, 5), (speed, 3), (whole, 2) };
-        if (!_what.Many) return new TubePanel(play, [(back, 1)], [(on, 1)], Times(), right, _volume, loud);
-        return new TubePanel(play, [(B(IconBtn("before", "The video before", () => Run("before()"))), 1), (back, 6)], [(on, 6), (B(IconBtn("next", "The next video", () => Run("after()"))), 1)], Times(), right, _volume, loud);
+        if (!_what.Many) return new TubePanel(_name, main, [(back, 1)], [(on, 1)], Times(), right, _volume, loud);
+        return new TubePanel(_name, main, [(B(IconBtn("before", "The video before", () => Run("before()"))), 1), (back, 6)], [(on, 6), (B(IconBtn("next", "The next video", () => Run("after()"))), 1)], Times(), right, _volume, loud);
     }
     /// How far it is, the line to move along, and how long it is.
     DockPanel Times()
@@ -287,7 +288,7 @@ public sealed class FloatWindow : Window
     }
     public void Restyle()
     {
-        SeeThrough(); FontFamily = Look.Buttons; _name.FontFamily = Look.Project; _name.FontSize = Look.ProjectSize(_ours ? 16 : 13.5); _bar.Restyle(); _deck?.Restyle(); _ring.Restyle(); Round();
+        SeeThrough(); FontFamily = Look.Buttons; _name.FontFamily = Look.Project; _name.FontSize = Look.ProjectSize(_under != null ? 14.5 : _ours ? 16 : 13.5); _bar.Restyle(); _deck?.Restyle(); _ring.Restyle(); Round();
         foreach (var v in this.GetVisualDescendants()) v.InvalidateVisual();
     }
 
