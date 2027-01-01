@@ -20,4 +20,16 @@ Boards, settings and keys stay on your PC, in `%APPDATA%\IdeasBoard`. Removing t
 Ideas Board can show things from other services. It is not made, endorsed or certified by any of them, and their names and logos belong to their owners.
 This product uses the TMDB API but is not endorsed or certified by TMDB.
 
+## The code
+
+The app is written in C# with .NET 10 and Avalonia. The code is in `src`, the tests in `tests`.
+
+- `build/test.sh` runs the tests, on Linux with xvfb.
+- `build/pack.sh` builds the Windows installer into `out/release`, also on Linux.
+
+To publish a new version: raise `Version` in `src/IdeasBoard.csproj` and on the first line of `package/Read me first.txt`, and write what is new in `notes/<version>.md`. Once that is on `main`, GitHub tests it, builds it, tries the update on Windows and publishes it.
+
+## License
+
+[MIT](LICENSE): use, change and share it as you like, as long as the copyright notice stays with it.
 The licenses of the free software and fonts it is built with come with the app, in `Other licenses.txt` and `Font licenses.txt`.
