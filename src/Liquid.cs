@@ -106,7 +106,7 @@ public sealed class LiquidOperation(Rect box, double round, Color top, Color bot
         if (lease.GrContext != null || Forced) { c.DrawRoundRect(shape, paint); own?.Dispose(); return; }
         var mid = shape.Rect;
         float ra = room.A / 255f, keep = _dark ? Keep : 1, by = keep * (1 - ra); float Off(byte v) => keep * ra * v / 255f;
-        using var hue = SKColorFilter.CreateColorMatrix([by, 0, 0, 0, Off(room.R), 0, by, 0, 0, Off(room.G), 0, 0, by, 0, Off(room.B), 0, 0, 0, 1, 0]); using var up = _dark ? null : SKColorFilter.CreateTable(null, Up, Up, Up); using var tone = up == null ? null : SKColorFilter.CreateCompose(up, hue);
+        using var hue = SKColorFilter.CreateColorMatrix([by, 0, 0, 0, Off(room.R), 0, by, 0, 0, Off(room.G), 0, 0, by, 0, Off(room.B), 0, 0, 0, 1, 0]); using var up = _dark ? null : SKColorFilter.CreateTable(Same, Up, Up, Up); using var tone = up == null ? null : SKColorFilter.CreateCompose(up, hue);
         c.Save(); c.ClipRoundRect(shape, SKClipOperation.Intersect, true); using var plain = new SKPaint { ColorFilter = tone ?? hue, Color = SKColors.White.WithAlpha((byte)(255 * op)) };
         c.DrawImage(image, new SKRect(-map[2] / map[0], -map[3] / map[1], (image.Width - map[2]) / map[0], (image.Height - map[3]) / map[1]), new SKSamplingOptions(SKFilterMode.Linear), plain);
         SKColor Sk(Color k) => new(k.R, k.G, k.B, (byte)(k.A * op)); using var fade = SKShader.CreateLinearGradient(new SKPoint(0, (float)box.Y), new SKPoint(0, (float)box.Bottom), [Sk(top), Sk(bottom)], SKShaderTileMode.Clamp); using var over = new SKPaint { Shader = fade }; c.DrawRect(mid, over);
@@ -116,6 +116,7 @@ public sealed class LiquidOperation(Rect box, double round, Color top, Color bot
     /// The glass takes out the darkest (or brightest) of what is behind it, so that words stay readable however clear it is.
     /// In the light it lifts only what is dark, so that bright colors come through as they are.
     public const float Lift = 0.47f, Keep = 0.58f;
+    static readonly byte[] Same = Enumerable.Range(0, 256).Select(i => (byte)i).ToArray();
     static readonly byte[] Up = Enumerable.Range(0, 256).Select(i => { double v = i / 255.0; return (byte)Math.Round(255 * (v + Lift * Math.Pow(1 - v, 3))); }).ToArray();
     public static Color Lifted(Color c) { double away = 1 - (0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B) / 255; return Palette.Mix(c, Colors.White, Lift * away * away); }
 }

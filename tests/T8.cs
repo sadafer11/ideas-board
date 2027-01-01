@@ -18,7 +18,7 @@ static class T8 {
   root=view.Root; p=root.Children[0]; own=root.Find(own.Id)!; w=root.Find(w.Id)!;
   // laying out
   for(int i=0;i<30;i++) w.Children.Add(F("F"+i,1980,"2025-01-01",null)); w.Link(); w.Album!.By="year"; Note.CountVersion++; w.Album.Sorted=null; BoardView.Lay(w); var r=w.Album.Rows.First(x=>x.Name=="2025");
-  Ok(r.Items.Count==30&&r.Most>0&&r.Items.All(c=>c.Y==r.Items[0].Y)&&r.Items[1].X-r.Items[0].X>180,"a long row slides"); Ok(w.Album.Rows.Zip(w.Album.Rows.Skip(1)).All(z=>z.First.Top+z.First.High<z.Second.Label),"rows do not overlap");
+  Ok(r.Items.Count==30&&r.Most>0&&r.Items.All(c=>c.Y==r.Items[0].Y)&&r.Items[1].X-r.Items[0].X>=r.Items[0].W,"a long row slides"); Ok(w.Album.Rows.Zip(w.Album.Rows.Skip(1)).All(z=>z.First.Top+z.First.High<z.Second.Label),"rows do not overlap");
   double high=w.Album.Panel.Height; w.Album.Wide.Add("2025"); BoardView.Lay(w); r=w.Album.Rows.First(x=>x.Name=="2025"); Ok(w.Album.Panel.Height>=high&&w.Album.Tall>w.Album.Panel.Height/0.6&&r.Items.Max(c=>c.X+c.W)<1540&&!r.Items.SelectMany((c,i)=>r.Items.Skip(i+1).Select(d=>c.Box.Intersects(d.Box))).Any(x=>x),"show all wraps it without overlaps");
   var pic=new Note{Kind=ElementKind.Image,MediaW=1000,MediaH=2000,W=800,H=1600}; own.Add(pic); BoardView.Lay(own); Ok(pic.H<=341&&Math.Abs(pic.H/pic.W-2)<0.01,"a large picture fits on a shelf");
   var box=own.Box; view.AsBoard(own); Ok(own.Album==null&&own.Children.Count==1&&own.IsProject,"an album can be a project again"); view.AsAlbum(own); Ok(own.Album!=null&&own.W==AlbumInfo.PileW,"and an album again");

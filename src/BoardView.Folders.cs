@@ -136,7 +136,7 @@ public sealed partial class BoardView
         using (g.PushOpacity(Smooth(0, 0.9, n.Appear)))
         {
             DrawFolder(g, n, box.Center - new Point(0, 4 * s), s * 0.66, n.Album!.Fan); if (s < 0.28) return;
-            Line(g, Search.TitleOf(n), TitleFace, 14, Palette.Ink, box.X, box.Bottom + 8 * s, s, box.Width / s); Line(g, CountOf(n) is "Folder" ? "Folder" : "Folder  ·  " + CountOf(n), ButtonFace, 12, Palette.SoftInk, box.X, box.Bottom + 28 * s, s, box.Width / s);
+            Line(g, Search.TitleOf(n), TitleFace, 16, Palette.Ink, box.X, box.Bottom + 8 * s, s, box.Width / s); Line(g, CountOf(n) is "Folder" ? "Folder" : "Folder  ·  " + CountOf(n), ButtonFace, 12, Palette.SoftInk, box.X, box.Bottom + 31 * s, s, box.Width / s);
         }
     }
 

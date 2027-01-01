@@ -83,9 +83,17 @@ public sealed partial class MainWindow
     /// The map and the bar at the bottom make room for the panel where there is some.
     void PlaceMusic()
     {
-        double side = MusicRoom, wide = Bounds.Width; _board.Side = side; bool low = Foot < 20; var fit = new Thickness(0, BarHeight, 12, Foot); if (_musicBox.Margin != fit) { foreach (var s in Sides) s.Box.Margin = fit; SizeMusic(); } if (SongsOpen) SizeSongs(); foreach (var bar in new[] { _dock, _pens }) { double over = side == 0 || !low ? 0 : Math.Max(0, wide / 2 + bar.Bounds.Width / 2 + 14 - (wide - side)); var m = new Thickness(14, 14, 14 + Math.Min(2 * over, Math.Max(0, wide - bar.Bounds.Width - 28)), 18); if (bar.Margin != m) bar.Margin = m; }
+        double side = MusicRoom, wide = Bounds.Width; _board.Side = side; bool low = Foot < 20; var fit = new Thickness(0, BarHeight, 12, Foot); if (_musicBox.Margin != fit) { foreach (var s in Sides) s.Box.Margin = fit; SizeMusic(); } if (SongsOpen) SizeSongs();
         // Where the map does not fit beside the bar, it goes over it.
-        bool beside = side == 0 || wide - side - (wide / 2 + _dock.Bounds.Width / 2) > MiniMap.SmallW + 30, room = beside || !low && _board.Free < wide; var k = new Thickness(0, 0, 16 + side, beside ? 18 : Foot); if (_map.Margin != k) _map.Margin = k; if (!room) _map.IsVisible = false;
+        bool beside = side == 0 || wide - side - (wide / 2 + _dock.Bounds.Width / 2) > MiniMap.SmallW + 30, room = beside || !low && _board.Free < wide; var k = new Thickness(0, 0, 16 + side, beside ? 18 : Foot); if (_map.Margin != k) _map.Margin = k; if (!room) _map.IsVisible = false; PlaceBars();
+    }
+    /// The bar at the bottom glides to the left when the map grows over it, or a panel does in a low window, and back again.
+    void PlaceBars()
+    {
+        double wide = Bounds.Width, room = wide - 14 - (Foot < 20 ? MusicRoom : 0);
+        if (_map.IsVisible && _map.Margin.Bottom < 20) room = Math.Min(room, wide - _map.Margin.Right - _map.Width - 10);
+        foreach (var bar in new[] { _dock, _pens }) { double over = Math.Max(0, wide / 2 + bar.Bounds.Width / 2 - room); var m = new Thickness(14, 14, 14 + Math.Min(2 * over, Math.Max(0, wide - bar.Bounds.Width - 28)), 18); if (bar.Margin != m) bar.Margin = m; }
+        PlaceCorner();
     }
     /// After a change of style.
     void MusicLook() { _mTitle.FontFamily = Look.Project; _mTitle.FontSize = Look.ProjectSize(18); foreach (var s in Sides) s.Restyle(); if (_musicOpen) PaintMusic(); }

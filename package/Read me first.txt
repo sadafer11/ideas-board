@@ -15,14 +15,16 @@ cannot update itself. Don't run it together with the installed one; they share y
 
 WHERE THE BUTTONS ARE
 Top right        Capture, Week, Activity, Music, and Menu with the rest: connections,
-                 templates, trash, backups, your boards, light or dark, settings, all keys
+                 templates, trash, your boards, light or dark, settings, all keys.
+                 Week, Activity, Music, Search and Settings all open at the right, one at a time
 Bottom middle    Add, the way back out, and for what is open: Tidy up, Draw, Export, and ...
 Bottom left      undo, redo, zoom. Click the percentage to see everything here
-On a note        click it for its buttons; ... or right-click shows all of them
+On a note        click it for its buttons; ... or right-click shows all of them, with the
+                 rarer ones under More
 Every key below is only a faster way to one of these.
 
 THREE LOOKS
-Menu, Settings, Look, Style:
+Menu, Settings, Look:
 Minimal          see-through panels and a calm, clean board
 Dots             the dotted grid that moves aside for your notes
 Crystal          clearer, rounder glass whose edges bend what is behind them. The bending
@@ -73,7 +75,7 @@ It works while the app is running. To keep it after closing the window: Menu, Se
 Quick capture, "Keep capturing". The app then waits next to the clock. The key can be changed.
 
 FROM YOUR BROWSER
-Menu, Settings, Quick capture, "Set up the button" opens a page with a button. Drag it to
+Menu, Settings, App, Button in your browser, "Set up the button" opens a page with a button. Drag it to
 your bookmarks bar. On any web page, click it there: the page comes to quick capture, with
 the words you selected on it. Press Keep. The first time, your browser asks if it may open
 Ideas Board. It works in Edge, Chrome, Firefox and others, also while the app is closed.
@@ -114,8 +116,8 @@ picture to fill the screen. Vimeo keeps its own buttons in the picture.
 To resize any of these windows, pull at a side or a corner. Point at the window and marks
 show where. Films and pictures keep their shape.
 The player gets ready shortly after the app starts, so that videos open at once. To save
-memory instead: Menu, Settings, Moving around, "Start videos at once", Off.
-Prefer everything outside? Menu, Settings, Moving around, "Videos, music and PDFs".
+memory instead: Menu, Settings, App, "Start videos at once", Off.
+Prefer everything outside? Menu, Settings, App, "Play in the app".
 
 EXPORT
 Export, at the bottom, saves what is open as a picture (PNG) or a PDF, also with a page
@@ -166,7 +168,7 @@ Double-click a note          go inside it; a picture opens large; a link or file
 Mouse wheel                  zoom in or out at the pointer
 Esc                          go out one level
 Side buttons of the mouse    back to where you were, and forward again. Menu has both too
-Click beside what is open    closes an album, a picture, the settings or a menu
+Click beside what is open    closes an album, a picture or a menu
 Drag empty space             move around
 Drag a note                  move it with everything in it; pause over a project to drop it in
 Right-click a note           copy, duplicate, color, move out, delete and more
@@ -178,10 +180,10 @@ Small map, bottom right      the whole main board. Point at it and it grows. Cli
                              Drag things from the board onto it: over a project they move
                              into it, on an empty spot they go to the main board there.
                              It shows inside projects and when the main board is larger than
-                             the window. Settings, Moving around can keep it on, or off
+                             the window. Settings, Board can keep it on, or off
 
 KEYS
-F1  all keys                           Ctrl+K  jump to a project or run any action
+F1  all keys                           Ctrl+K  run any action, from the same search
 Ctrl+F  search by words or by date     Ctrl+,  settings
 Ctrl+N  new note     F2  edit          Delete  delete
 Ctrl+T  new from a template            Ctrl+H  what you did, day by day
@@ -266,7 +268,7 @@ Notion      The 100 pages you changed last, with their covers.
 Figma       With a token, the link of a Figma file shows the design on its card.
 Links       Pinterest and Reddit links become cards too. Reddit gives no picture.
 
-BACKUPS (Menu, Backups)
+BACKUPS (Menu, Settings, Data)
 A copy of all your boards is made every day the app runs. The last 14 days are kept, and
 one a week for half a year. Back up now makes one whenever you like (the newest 10 stay).
 Look            opens a backup as a board of its own; nothing else changes
@@ -279,7 +281,7 @@ On another PC   Open a backup file, and choose one from that folder
 Keys and sign-ins are never in a backup, so on another PC you connect the apps again.
 Files you linked are not in it either, only where they are.
 
-REMINDERS (Menu, Settings, Reminders)
+REMINDERS (Menu, Settings, App)
 Once a day, at the hour you choose, Windows tells you what is due today. What is late is
 added to it, and is told once by itself if the PC was off that day. Click the message
 to open the week. It only works while the app is running, so there is "Start with
@@ -289,11 +291,11 @@ System, Notifications: Do not disturb may be on.
 
 NEW VERSIONS
 The installed app looks for a new version twice a day and shows an Update button. It gets the
-new one, and opens again by itself. Settings, New versions has a button for
+new one, and opens again by itself. Settings, App has a button for
 it, and can turn it off.
 
 IF SOMETHING GOES WRONG
-The app writes what happened to problems.log (Settings, Your data, Open problem log). It holds the
+The app writes what happened to problems.log (Settings, Data, Problem log). It holds the
 time, the version and the place in the code; names, paths, addresses and keys are left
 out. It stays on this PC. Nobody gets it unless you send it.
 
@@ -315,7 +317,7 @@ Pictures are copied there. Files are not: the board only remembers where they ar
 move or rename one, click its card and press Find it: the app looks for it on your PC, or you
 choose it yourself. Cards that moved along with it are connected too. It works for folders as well.
 When you add a link, the app asks that website for its name and picture. You can
-turn this off in Settings, Your data. With TMDB connected, film
+turn this off in Settings, Data. With TMDB connected, film
 titles go to TMDB; with Letterboxd connected, your public name goes to Letterboxd.
 Steam and Trakt get your key and profile name, YouTube the addresses you paste, and
 Spotify, Todoist, Notion and Figma your sign-in or token. Book titles and numbers go to Open Library, and GitHub links to GitHub.

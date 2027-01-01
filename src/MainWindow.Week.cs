@@ -64,7 +64,7 @@ public sealed partial class MainWindow
             b.Padding = new Thickness(0, 4); b.HorizontalAlignment = HorizontalAlignment.Stretch; b.HorizontalContentAlignment = HorizontalAlignment.Center; Grid.SetColumn(b, i); _weekDays.Children.Add(b);
         }
         var late = _dues.Where(d => !d.Done && d.On < today).ToList(); var later = _dues.Where(d => !d.Done && d.On > sunday).ToList(); var here = _dues.Where(d => d.On >= _monday && d.On <= sunday).ToList();
-        int off = (_monday.DayNumber - MondayOf(today).DayNumber) / 7; var facts = new List<string>(); string done = here.Count == 0 ? "" : here.Count(d => d.Done) + " of " + here.Count + (now ? " done this week" : " done");
+        int off = (_monday.DayNumber - MondayOf(today).DayNumber) / 7; var facts = new List<string>(); string done = here.Count == 0 ? "" : here.Count(d => d.Done) + " of " + here.Count + (now ? " done" : " done");
         if (_weekDay is null && !now) { _weekName.Text = Dues.Short(_monday) + " to " + Dues.Short(sunday); facts.Add(off switch { 1 => "Next week", -1 => "Last week", > 0 => "In " + off + " weeks", _ => -off + " weeks ago" }); }
         else
         {

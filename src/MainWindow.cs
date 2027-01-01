@@ -117,6 +117,7 @@ public sealed partial class MainWindow : Window
         PrepareDrop(); PrepareFolders(); _look.Tick += (_, _) => LookAgain();
         Closing += (_, e) => { _board.CancelLift(); FinishEdit(true); _save.Stop(); SaveNow(); CloseFloats(); _music.Leave(); if (StepBack(e)) return; if (_tray != null) _tray.IsVisible = false; Toast.Away(); };
         Opened += (_, _) => { if (_opened) return; _opened = true; SeeThrough(); _board.Focus(); PaintFrame(); StartFilms(); if (!_quiet) { StartConnections(); StartCapture(); } StartCare(); if (Store.Fresh) StartTour(); };
+        _map.SizeChanged += (_, _) => { PlaceBars(); if (_tools.IsVisible && _toolsMark == null) PlaceTools(); };
         foreach (var p in new Control[] { _dock, _more, _find }) p.SizeChanged += (_, _) => Dispatcher.UIThread.Post(Places, DispatcherPriority.Loaded);
         PropertyChanged += (_, e) =>
         {
@@ -242,17 +243,22 @@ public sealed partial class MainWindow : Window
         {
             if (_toolsFor != s || _toolsParent != s!.Parent || _toolsCount != several.Count) BuildTools(several);
             _tools.IsVisible = true; _tools.Measure(Size.Infinity);   // what is hidden has no size
-            var r = _board.PickedRect(); var z = _tools.DesiredSize;
-            double y = r.Y - z.Height - 12;
-            if (y < BarHeight + 4) y = Math.Min(r.Bottom + 14, _board.Bounds.Height - z.Height - 84);
-            double x = Clamp(r.Center.X - z.Width / 2, 10, _board.Free - z.Width - 10);
-            if (_map.IsVisible && new Rect(x, y, z.Width, z.Height).Intersects(_map.Bounds.Inflate(6))) x = Math.Max(10, _map.Bounds.X - z.Width - 10);
-            Canvas.SetLeft(_tools, x);
-            Canvas.SetTop(_tools, Clamp(y, BarHeight + 4, _board.Bounds.Height - z.Height - 84));
-            show = _board.InSight(r);
+            PlaceTools(); show = _board.InSight(_board.PickedRect());
         }
         _tools.IsVisible = show;
         if (_editing != null) PlaceEditor();
+    }
+
+    /// The buttons over what is selected. They stay clear of the map, also while it is large.
+    void PlaceTools()
+    {
+        var r = _board.PickedRect(); var z = _tools.DesiredSize;
+        double y = r.Y - z.Height - 12;
+        if (y < BarHeight + 4) y = Math.Min(r.Bottom + 14, _board.Bounds.Height - z.Height - 84);
+        double x = Clamp(r.Center.X - z.Width / 2, 10, _board.Free - z.Width - 10);
+        if (_map.IsVisible && new Rect(x, y, z.Width, z.Height).Intersects(_map.Bounds.Inflate(6))) x = Math.Max(10, _map.Bounds.X - z.Width - 10);
+        Canvas.SetLeft(_tools, x);
+        Canvas.SetTop(_tools, Clamp(y, BarHeight + 4, _board.Bounds.Height - z.Height - 84));
     }
 
     static double Clamp(double v, double lo, double hi) => Math.Max(lo, Math.Min(v, hi));
