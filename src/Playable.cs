@@ -81,8 +81,9 @@ public sealed record Playable(string Kind, Uri Page, double W, double H, bool Is
 
     /// Asks a page from elsewhere how far its video is, and how long. It says nothing during an advert.
     public const string HowFar = "(()=>{const v=document.querySelector('video');return v&&isFinite(v.duration)&&!document.querySelector('.ad-showing')?Math.round(v.currentTime)+' '+Math.round(v.duration):''})()";
+    /// What takes more than half of the page is no button: some players lay their controls in a layer over all of it.
     /// Only looks: 1 when there is no button, link, slider or menu of the page at this place.
-    public static string Free(double x, double y) => FormattableString.Invariant($"(()=>{{const e=document.elementFromPoint({x:0},{y:0}),v=document.querySelector('video'),c=e&&e.closest('button,a[href],input,select,textarea,iframe,[role=button],[role=slider],[role=menu],[role=dialog],[role=link],[draggable=true],[class*=progress],[class*=volume],[class*=chrome-bottom],[class*=controls],[class*=settings],[class*=-ad-]');return c&&!(v&&c.contains(v))?'0':'1'}})()");
+    public static string Free(double x, double y) => FormattableString.Invariant($"(()=>{{const e=document.elementFromPoint({x:0},{y:0}),v=document.querySelector('video'),c=e&&e.closest('button,a[href],input,select,textarea,iframe,[role=button],[role=slider],[role=menu],[role=dialog],[role=link],[draggable=true],[class*=progress],[class*=volume],[class*=chrome-bottom],[class*=controls],[class*=settings],[class*=-ad-]');const r=c&&c.getBoundingClientRect();return c&&!(v&&c.contains(v))&&r.width*r.height<innerWidth*innerHeight/2?'0':'1'}})()");
     public const string Running = "(()=>{const v=document.querySelector('video');return v&&!v.paused?'1':''})()";
     public static (double At, double Long)? Far(string? said)
     {
@@ -118,12 +119,40 @@ public sealed record Playable(string Kind, Uri Page, double W, double H, bool Is
             """;
     }
 
+    /// A video of YouTube, which plays below the app's own buttons. Nothing lies on its picture.
+    public bool Tube => IsPage && Page.Host == "www.youtube-nocookie.com";
+    public bool Many => Tube && Page.Query.Contains("list=");
+    /// A small page of our own with YouTube's player in it, without YouTube's buttons. It is told what to do the way YouTube describes for apps.
+    /// For the app it is used just like the page around a film from this PC.
+    public string TubeFrame(string title, bool plays, double volume, bool words, double from = 0)
+    {
+        static string S(string s) => System.Text.Json.JsonSerializer.Serialize(s); var ask = Asked(Page.Query); var id = Page.AbsolutePath.Split('/').Last(); string? list = ask.GetValueOrDefault("list");
+        int start = from > 0 ? (int)from : int.TryParse(ask.GetValueOrDefault("start"), out int t) ? t : 0;
+        return "<!doctype html><meta charset=utf-8><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' https://www.youtube.com; frame-src https://www.youtube-nocookie.com\"><title>" + System.Net.WebUtility.HtmlEncode(title)
+            + "</title><style>html,body{height:100%;margin:0;background:#000;overflow:hidden}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style><div id=p></div><script>const wish={" + (id == "videoseries" ? "" : "videoId:" + S(id) + ",") + "playerVars:{controls:0,playsinline:1,fs:0" + (plays ? ",autoplay:1" : "") + (words ? ",cc_load_policy:1" : "") + (start > 0 ? ",start:" + start.ToString(CultureInfo.InvariantCulture) : "") + (list != null ? ",listType:'playlist',list:" + S(list) : "") + "}},loud=" + Loudness(volume).ToString(CultureInfo.InvariantCulture) + """
+            ;const say=t=>invokeCSharpAction(t);let y=null,state=-1,last='',again=false,rate=1,sound=loud,turn=0;
+            const m={get currentTime(){return y&&y.getCurrentTime()||0},get duration(){return y&&y.getDuration()||0},get paused(){return state!==1&&state!==3},play(){y&&y.playVideo()},pause(){y&&y.pauseVideo()},
+              set volume(v){sound=v>0?Math.max(1,Math.round(v*100)):0;if(y){y.setVolume(sound);if(sound)y.unMute()}},set playbackRate(v){rate=v;y&&y.setPlaybackRate(v)},set loop(v){again=v;y&&y.setLoop(v)}};
+            const now=()=>{const t='at '+m.currentTime+' '+m.duration+' '+(m.paused?1:0);if(y&&t!==last)say(last=t)},flip=()=>{m.paused?m.play():m.pause()},go=t=>{y&&y.seekTo(Math.max(0,Math.min(t,m.duration||0)),true);now()},before=()=>y&&y.previousVideo(),after=()=>y&&y.nextVideo();
+            // Subtitles are a wish YouTube's player takes only when it starts, so it starts again at the same place.
+            const words=on=>{if(!y)return;const v=wish.playerVars,at=Math.floor(m.currentTime),n=v.list?y.getPlaylistIndex():0;v.autoplay=m.paused?0:1;if(on)v.cc_load_policy=1;else delete v.cc_load_policy;v.start=at;y.destroy();y=null;state=-1;turn=n>0?{list:v.list,listType:'playlist',index:n,startSeconds:at}:0;onYouTubeIframeAPIReady()};
+            setInterval(now,250);
+            function onYouTubeIframeAPIReady(){new YT.Player('p',Object.assign({host:'https://www.youtube-nocookie.com',width:'100%',height:'100%',events:{
+              onReady:e=>{y=e.target;y.setVolume(sound);if(again)y.setLoop(true);if(turn){const t=turn;turn=0;wish.playerVars.autoplay?y.loadPlaylist(t):y.cuePlaylist(t)}say('size 0 0');now()},
+              onStateChange:e=>{state=e.data;if(state===1&&y&&y.getPlaybackRate()!==rate)y.setPlaybackRate(rate);if(state===0&&again&&!wish.playerVars.list){y.seekTo(0,true);y.playVideo()}now()},
+              onError:e=>{if(e.data===153)say('plain')}}},wish))}
+            setTimeout(()=>{if(!y)say('plain')},12000);</script><script src="https://www.youtube.com/iframe_api" onerror="say('plain')"></script>
+            """;
+    }
+    /// YouTube takes whole numbers up to 100, and hears nothing below 1.
+    public static int Loudness(double slider) => slider <= 0 ? 0 : Math.Max(1, (int)Math.Round(Settings.Strength(slider) * 100));
+
     /// What the page says about itself: a word, and the numbers after it.
     public static (string Word, double[] Numbers)? Heard(string? body)
     {
         if (body == null || body.Length > 200) return null; var parts = body.Split(' '); var numbers = new double[parts.Length - 1];
         for (int i = 1; i < parts.Length; i++) if (!double.TryParse(parts[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out numbers[i - 1]) || !double.IsFinite(numbers[i - 1]) || numbers[i - 1] < 0) return null;
-        return (parts[0], numbers) is var h && (h.Item1, numbers.Length) is ("at", 3) or ("size", 2) or ("cannot" or "grow" or "close" or "drag" or "ended" or "next" or "before", 0) ? h : null;
+        return (parts[0], numbers) is var h && (h.Item1, numbers.Length) is ("at", 3) or ("size", 2) or ("cannot" or "plain" or "grow" or "close" or "drag" or "ended" or "next" or "before", 0) ? h : null;
     }
 
     /// 75 as 1:15, and 3700 as 1:01:40.
