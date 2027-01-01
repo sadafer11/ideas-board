@@ -1,0 +1,96 @@
+# Every change is tested, built and tried on Windows.
+# A change on main whose version in src/IdeasBoard.csproj was not published yet is then published.
+name: Version
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: version-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with: { dotnet-version: 10.0.x }
+      - run: build/test.sh
+
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      shown: ${{ steps.version.outputs.shown }}
+      is_new: ${{ steps.version.outputs.is_new }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with: { dotnet-version: 10.0.x }
+      - id: version
+        name: Which version is this, and is it new?
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/IdeasBoard.csproj)
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::No plain version like 0.31.0 in src/IdeasBoard.csproj"; exit 1; }
+          shown=${version%.0}
+          published=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
+          is_new=true; if grep -qxF "v$version" <<< "$published"; then is_new=false; fi
+          if $is_new; then
+            newest=$(printf '%s\n' "$published" "v$version" | sort -V | tail -1)
+            [ "$newest" = "v$version" ] || { echo "::error::$version is older than $newest, which is already published"; exit 1; }
+            [ -s "notes/$shown.md" ] || { echo "::error::Write what is new in notes/$shown.md"; exit 1; }
+            head -1 "package/Read me first.txt" | grep -qE "[^0-9.]${shown//./\\.}[[:space:]]*$" || { echo "::error::The first line of package/Read me first.txt has another version"; exit 1; }
+          fi
+          { echo "version=$version"; echo "shown=$shown"; echo "is_new=$is_new"; } | tee -a "$GITHUB_OUTPUT"
+      - run: build/pack.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: out/release
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+
+  windows:
+    # Installs the version people have now, updates it to this one, and starts it.
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: release, path: new }
+      - run: build/try-update.ps1 -New new -Version $env:VERSION
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+
+  publish:
+    needs: [test, build, windows]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build.outputs.is_new == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: release, path: new }
+      # The release only becomes visible once all three files are on it.
+      - run: gh release create "v$VERSION" new/* --target "$GITHUB_SHA" --title "Ideas Board $SHOWN" --notes-file "notes/$SHOWN.md" --latest
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          SHOWN: ${{ needs.build.outputs.shown }}
+          GH_TOKEN: ${{ github.token }}
