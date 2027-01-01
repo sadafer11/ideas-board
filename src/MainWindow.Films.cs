@@ -70,7 +70,7 @@ public sealed partial class MainWindow
     void ShowFilms(Point? at)
     {
         _filmsFor = ""; _filmsFound = null; _filmsProblem = null;
-        ShowList("Find a film to put on the board", query => ListFilms(query.Trim(), at)); Where(1);
+        ShowList("Search", "Find a film to put on the board", query => ListFilms(query.Trim(), at)); Where(1);
     }
 
     void ListFilms(string query, Point? at)
@@ -110,7 +110,7 @@ public sealed partial class MainWindow
         try { await Task.Delay(280, stop.Token); } catch (OperationCanceledException) { return; }
         if (Films.Tmdb is not { } t) return;
         var (found, problem) = await Connection.Try(() => t.Search(query, null, stop.Token));
-        if (stop.IsCancellationRequested || _list == null || !_search.IsVisible) return;
+        if (stop.IsCancellationRequested || _list == null || !_search.Open) return;
         _filmsFound = found ?? (problem == null ? null : []); _filmsProblem = problem; Refresh();
     }
 
@@ -159,7 +159,7 @@ public sealed partial class MainWindow
         _board.BeforeFill();
         int added = Shelve(true); _board.RefreshFilms(); SaveSoon(); RefillConnections();
         Tell(added == 0 ? "Your films and your watchlist are up to date." : Count(added, "film") + " added to your Films." + (Films.Tmdb == null ? " Connect TMDB in Settings, Connections to give them their posters." : ""), Films.Tmdb != null);
-        if (_settings.IsVisible) ToggleSettings();
+        CloseSettings();
         if (_board.ShelfOf(Films.Group) is { } films) { if (!BoardView.Within(_board.Current, films)) _board.FlyTo(films); } else _board.FlyTo(_board.Root);
         return true;
     }
@@ -187,7 +187,7 @@ public sealed partial class MainWindow
             int added = Shelve(asked); _board.RefreshFilms(); SaveSoon();
             string news = added == 0 ? "Your diary is up to date." : Count(added, "film") + " added from your diary.";
             // Without this it looks as if the rest went missing.
-            if (asked && Films.Library.MissingHistory) { Tell(news + $" Letterboxd only shares the {FilmLibrary.FullFeed} newest. Your export brings the older ones and your watchlist."); if (!_connections || !_settings.IsVisible) ShowConnections("Letterboxd"); }
+            if (asked && Films.Library.MissingHistory) { Tell(news + $" Letterboxd only shares the {FilmLibrary.FullFeed} newest. Your export brings the older ones and your watchlist."); if (!_connections || !_settings.Open) ShowConnections("Letterboxd"); }
             else if (asked) Tell(news, true);
         }
         else if (asked) Tell(problem);
@@ -217,15 +217,15 @@ public sealed partial class MainWindow
     {
         if (_waiting != null || _connecting) return;
         var folder = ExportWatcher.Downloads(); var before = ExportWatcher.Before(folder); var stop = _waiting = new CancellationTokenSource();
-        Start(ExportWatcher.ExportPage); RefillConnections(); if (!_connections || !_settings.IsVisible) Tell("Your browser is getting your watchlist from Letterboxd. You need to be signed in there. It is read here as soon as it arrives."); string? path = null; bool stopped = false;
+        Start(ExportWatcher.ExportPage); RefillConnections(); if (!_connections || !_settings.Open) Tell("Your browser is getting your watchlist from Letterboxd. You need to be signed in there. It is read here as soon as it arrives."); string? path = null; bool stopped = false;
         try { path = await ExportWatcher.Wait(folder, before, TimeSpan.FromMinutes(4), stop.Token); } catch (OperationCanceledException) { stopped = true; }
         _waiting = null; RefillConnections();
         if (path != null) { while (_board.Busy || _editing != null) await Task.Delay(300); if (await ImportLetterboxd(path)) await Task.Run(() => Films.KeepExport(path)); }
-        else if (!stopped) { Tell("No export arrived in your Downloads folder. Sign in to Letterboxd in your browser, then press Update watchlist again. If your browser saves files elsewhere, press “Open a zip” and pick it there."); if (!_connections || !_settings.IsVisible) ShowConnections(); }
+        else if (!stopped) { Tell("No export arrived in your Downloads folder. Sign in to Letterboxd in your browser, then press Update watchlist again. If your browser saves files elsewhere, press “Open a zip” and pick it there."); if (!_connections || !_settings.Open) ShowConnections(); }
     }
 
     /// Letterboxd takes no changes from other apps, so these are made there by hand.
-    void ShowMatches() => ShowList("Change these on Letterboxd too", query =>
+    void ShowMatches() => ShowList("Changes to make", "Change these on Letterboxd too", query =>
     {
         var words = Search.Words(query); Heading("Click one to open its page. The next watchlist update clears this list");
         foreach (var f in Films.Library.NotOnLetterboxdYet.Where(f => Search.Has(f.Title, words)).ToList()) AddFilmRow(f.Title, words, f.Year, f.GeneralRating, f, f.PosterUrl, () => Start(Films.Card(f).Url!));

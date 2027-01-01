@@ -170,9 +170,10 @@ public sealed partial class BoardView : Control
         }
         if (n.Album is { } album)
         {
-            var o = album.Open ? n.Area : n.Box; double f = album.Open ? Math.Min(Math.Min((w - Math.Clamp((FW - 900) / 4, 0, 80)) / o.Width, h / o.Height), 2.1) : Math.Min(1.25, h / o.Height), high = o.Height * f;
-            var at = new Camera(n.Parent, f, FW / 2 - f * o.Center.X, top + Math.Max(0, h - high) / 2 - f * o.Y);
-            return album.Open ? at.ToChild(n) : at;
+            // A page lies between the bars of the window, as wide as the page of a playlist.
+            if (album.Open) { var page = n.Area; double wide = PageWide / page.Width; return new Camera(n.Parent, wide, FW / 2 - wide * page.Center.X, PageTop - wide * page.Y).ToChild(n); }
+            var o = n.Box; double f = Math.Min(1.25, h / o.Height), high = o.Height * f;
+            return new Camera(n.Parent, f, FW / 2 - f * o.Center.X, top + Math.Max(0, h - high) / 2 - f * o.Y);
         }
         if (!n.Holds)
         {   // Pictures fill the window; other elements come close enough to read.
@@ -422,7 +423,7 @@ public sealed partial class BoardView : Control
         CreateAt(p);
     }
 
-    static void Leave(Note board, Note n) { board.Remove(n); if (!board.IsProject) Measure(board); }
+    static void Leave(Note board, Note n) { board.Remove(n); if (board.Album != null) OutOf(n); if (!board.IsProject) Measure(board); }
 
     public void Select(Note? n) { if (Selected == n && _others.Count == 0) return; if (n != null) _mark = null; Selected = n; Redraw(); ViewChanged?.Invoke(); }
 
@@ -462,7 +463,7 @@ public sealed partial class BoardView : Control
     public Rect TitleOnScreen()
     {
         if (Current.Parent == null) return default;
-        if (Current.Album != null) { var p = PanelRect(Current); return new Rect(p.X + AlbumSide * _cam.S, p.Y + 30 * _cam.S, 380 * _cam.S, 54 * _cam.S); }
+        if (Current.Album != null) { var p = PanelRect(Current); return new Rect(p.X + (AlbumSide + 174) * _cam.S, p.Y + Math.Max(0, 104 - Current.Album.Roll) * _cam.S, 380 * _cam.S, 54 * _cam.S); }
         var up = _cam.RelativeTo(Current.Parent); return WordsRect(Current, CardRect(Current, up), up.S);
     }
     bool OnCurrentTitle(Point p) => Current.Parent != null && TitleOnScreen().Inflate(8).Contains(p);
@@ -919,8 +920,9 @@ public sealed partial class BoardView : Control
                 g.Custom(Dots.Ring(r, n.Form, Shapes.Radius(n.Form, r, s), 2 * s, Palette.Led(n), 1 - wash,
                     n.Progress is { All: > 0 } done ? (double)done.Done / done.All : null));
         }
-        if (!Look.Glass && Solid < 1 && Glass.Deep == 0 && _paper == null && !n.IsProject && n.Album == null && n.Kind != ElementKind.Image && wash < 0.99) g.DrawRectangle(B(Palette.Fade(Palette.Panel, 0.82 * (1 - wash) * Smooth(0.5, 0.9, n.Appear))), null, new RoundedRect(r.Inflate(5 * s), Rounds.Value(Rounds.Panel) * s));
-        if (Look.Glass && !n.IsProject && n.Album == null && n.Kind != ElementKind.Image && wash < 0.99) Glass.Slab(g, r.Inflate(3 * s), Rounds.Value(Rounds.Panel) * s, Glass.Tint(n, false), (1 - wash) * Smooth(0.5, 0.9, n.Appear), held, n == _hover && _lift == null, _paper == null && r.Width > 40 && r.Width < VW);
+        if (!Look.Glass && Solid < 1 && Glass.Deep == 0 && _paper == null && !n.IsProject && n.Album == null && n.Kind != ElementKind.Image && n.Parent?.Album == null && wash < 0.99) g.DrawRectangle(B(Palette.Fade(Palette.Panel, 0.82 * (1 - wash) * Smooth(0.5, 0.9, n.Appear))), null, new RoundedRect(r.Inflate(5 * s), Rounds.Value(Rounds.Panel) * s));
+        bool bare = n.Parent?.Album != null && IsCover(n); if (bare && n == _hover && _lift == null && !held) g.DrawRectangle(B(Palette.Fade(Palette.Ink, 0.07)), null, new RoundedRect(r, Rounds.Value(Rounds.Panel) * s));
+        if (Look.Glass && !bare && !n.IsProject && n.Album == null && n.Kind != ElementKind.Image && wash < 0.99) Glass.Slab(g, r.Inflate(3 * s), Rounds.Value(Rounds.Panel) * s, Glass.Tint(n, false), (1 - wash) * Smooth(0.5, 0.9, n.Appear), held, n == _hover && _lift == null, _paper == null && r.Width > 40 && r.Width < VW);
         if (n.Album != null) { } else if (n.Kind == ElementKind.Image) DrawPicture(g, n, r, s); else DrawWords(g, n, r, s, n.Appear);
 
         if (sel || target)
@@ -933,7 +935,7 @@ public sealed partial class BoardView : Control
             if (sel && _others.Count == 0) g.DrawEllipse(B(Palette.Panel), new ImmutablePen(new ImmutableSolidColorBrush(Palette.Accent), 2), HandleAt(n, r), 5, 5);
             if (sel && _others.Count == 0) g.DrawEllipse(B(Palette.Accent), new ImmutablePen(new ImmutableSolidColorBrush(Palette.Panel), 1.5), LinkHandleAt(n, r), 5, 5);
         }
-        else if (!Look.Glass && n == _hover && !n.IsProject && n.Kind != ElementKind.Image && _lift == null)
+        else if (!Look.Glass && !bare && n == _hover && !n.IsProject && n.Kind != ElementKind.Image && _lift == null)
             g.DrawRectangle(null, new ImmutablePen(new ImmutableSolidColorBrush(Palette.Edge), 1), r.Inflate(RingRoom), 12, 12);
     }
 

@@ -115,54 +115,66 @@ public sealed partial class MainWindow
             Pop(all, p + new Vector(4, 4));
             return;
         }
-        var menu = new StackPanel { MinWidth = 210 }; var several = _board.Picked;
-        void Add(string text, string? keys, Action act) => menu.Children.Add(Row(text, keys, () => { ClosePop(); act(); }));
-        void Line() => Part(menu); bool inAlbum = _board.Current.Album != null; void Show() => Pop(new ScrollViewer { Content = menu, MaxHeight = Math.Max(200, Bounds.Height - 40), HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled }, p + new Vector(4, 4));
-        if (_board.Current.Rule != null) { MirrorMenu(several, p, Add, Line); Show(); return; }
+        var menu = new StackPanel { MinWidth = 232 }; var several = _board.Picked; bool inAlbum = _board.Current.Album != null; var rare = new StackPanel { MinWidth = 232 };
+        void Add(string text, string? keys, Action act) => menu.Children.Add(Row(text, keys, () => { ClosePop(); act(); })); void Line() => Part(menu);
+        void Put(Control all) => Pop(new ScrollViewer { Content = all, MaxHeight = Math.Max(200, Bounds.Height - 40), HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled }, p + new Vector(4, 4));
+        // What is needed less often waits behind the last line.
+        void Rare(string text, string? keys, Action act) => rare.Children.Add(Row(text, keys, () => { ClosePop(); act(); })); void RareLine() => Part(rare);
+        void Show() { if (rare.Children.Count > 0) { if (rare.Children[^1] is Border) rare.Children.RemoveAt(rare.Children.Count - 1); Line(); var b = Row("More", null, () => Put(rare)); ((DockPanel)b.Content!).Children.Insert(0, Docked(new Icon("right", 13, true) { Opacity = 0.6 }, Dock.Right)); menu.Children.Add(b); } Put(menu); }
+        // How it looks and when it is due: a row of icons at the top.
+        void Icons(params (Control Icon, string Name, Action Act)?[] some)
+        {
+            var row = new UniformGrid { Rows = 1, Margin = new Thickness(0, 0, 0, 2) };
+            foreach (var (icon, name, act) in some.OfType<(Control, string, Action)>())
+            {
+                var word = Words(name, 11.5, "IbSoft"); word.HorizontalAlignment = HorizontalAlignment.Center; var b = Btn(new StackPanel { Spacing = 5, Children = { new Border { Height = 20, Child = icon }, word } }, name, () => { ClosePop(); act(); });
+                ToolTip.SetTip(b, null); b.Padding = new Thickness(4, 8, 4, 6); b.HorizontalAlignment = HorizontalAlignment.Stretch; b.HorizontalContentAlignment = HorizontalAlignment.Center; row.Children.Add(b);
+            }
+            if (row.Children.Count == 0) return; menu.Children.Insert(0, row); menu.Children.Insert(1, Gap());
+        }
+        (Control, string, Action)? One(bool on, string icon, string name, Action act) => on ? (new Icon(icon, 18, true), name, act) : null; (Control, string, Action)? Color_(List<Note> list) => (Dot(Palette.Card(list[0]), false, 18), "Color", () => ShowColors(list));
+
+        if (_board.Current.Rule != null && n != _board.Current) { Icons(Color_(several), One(true, "week", "Date", () => AskDate(several, null, p))); MirrorMenu(several, p, Add, Line); Show(); return; }
         if (several.Count > 1)
         {
-            Add("Color", null, () => ShowColors(several)); Add("Tags…", null, () => ShowTags(several, p)); if (!inAlbum) Add("Size…", null, () => ShowSizes(several, p)); if (several.Any(k => k.IsProject && k.Album == null)) Add("Shape…", null, () => ShowShapes(several, p)); Add("Due date", null, () => AskDate(several, null, p)); if (!inAlbum) Add("Tidy up…", "Ctrl+L", () => ShowTidy(_board.Current, several, p));
+            Icons(Color_(several), One(!inAlbum && _board.Sizable(several), "fit", "Size", () => ShowSizes(several, p)), One(several.Any(k => k.IsProject && k.Album == null), "round", "Shape", () => ShowShapes(several, p)), One(true, "week", "Date", () => AskDate(several, null, p)));
+            Add("Tags…", null, () => ShowTags(several, p)); if (!inAlbum) Add("Tidy up…", "Ctrl+L", () => ShowTidy(_board.Current, several, p));
             Line(); if (!inAlbum) Add("Put in a new project", "Ctrl+G", () => _board.PutTogether(several)); Add("Put in an album…", null, () => ShowAlbums(several)); Add("Send to…", "Ctrl+M", () => ShowSend(several));
-            if (n.Parent?.Parent != null) Add("Move out", null, () => _board.MoveOut(several));
             if (TracksOn(several) is { Count: > 0 }) { Line(); Add("Play these", null, () => Play(TracksOn(several), 0)); Add("Add them to the queue", null, () => Queue(TracksOn(several), false)); }
-            Line(); Add("Copy", "Ctrl+C", () => CopyNotes(several)); Add("Duplicate", "Ctrl+D", () => _board.Duplicate(several));
-            Line(); Add("Delete " + several.Count + " notes", "Del", () => Delete(several)); Show(); return;
+            Line(); Add("Copy", "Ctrl+C", () => CopyNotes(several)); Add("Duplicate", "Ctrl+D", () => _board.Duplicate(several)); Add("Delete " + several.Count + " notes", "Del", () => Delete(several));
+            if (n.Parent?.Parent != null) Rare("Move out", null, () => _board.MoveOut(several)); Show(); return;
         }
         if (n.Album != null)
         {
-            Add(n.Album.Open ? "Close" : "Open", "Enter", () => _board.ToggleAlbum(n)); if (Sets.FolderOf(n) != null && IsLost(n)) Add("Find it…", null, () => FindIt(n)); else if (Sets.FolderOf(n) is { } folder) { Add("Open in Windows", null, () => OpenFolder(folder)); Add("Add files…", null, () => _ = ChooseFilesFor(n)); if (_board.HiddenIn(n) is > 0 and var away) Add("Show " + away + " hidden", null, () => _board.ShowHidden(n)); } if (n.Rule != null) Add("What it shows…", null, () => ShowRule(n, p)); Add("Rename", "F2", () => StartEdit(n, false)); Add("Color", null, () => ShowColors([n])); if (n.Rule != null) Add("Keep as it is now", null, () => { _toolsFor = null; _board.KeepAsIs(n); });
-            if (TracksOn([n]) is { Count: > 0 } songs_) { Line(); Add("Play its songs", null, () => Play(TracksOn([n]), 0)); Add("Play them mixed", null, () => { var all = TracksOn([n]); Play(all, Random.Shared.Next(all.Count), true); }); Add("Add them to the queue", null, () => Queue(TracksOn([n]), false)); }
-            if (n.Children.Count > 0) { Line(); if (n.Children.Count > 1) { Add("Rows by…", null, () => ShowTidy(n, null, p)); Add("Search in here", null, () => SearchIn(n)); } Add("Export…", "Ctrl+E", () => ShowExport(n, p)); }
-            Line(); Add("Send to…", "Ctrl+M", () => ShowSend([n])); if (!n.IsAuto) { Add("Duplicate", "Ctrl+D", () => _board.Duplicate([n])); Add("Turn into a project", null, () => { _toolsFor = null; _board.AsBoard(n); }); }
-            Line(); Add("Delete", "Del", () => Delete([n])); Show(); return;
+            Icons(Color_([n]), One(n.Children.Count > 1, "tidy", "Rows", () => ShowTidy(n, null, p)), One(n.Children.Count > 1, "search", "Search", () => SearchIn(n)), One(n.Children.Count > 0, "export", "Export", () => ShowExport(n, p)));
+            Add(n.Album.Open ? "Close" : "Open", "Enter", () => _board.ToggleAlbum(n)); if (Sets.FolderOf(n) != null && IsLost(n)) Add("Find it…", null, () => FindIt(n)); else if (Sets.FolderOf(n) is { } folder) { Add("Open in Windows", null, () => OpenFolder(folder)); Add("Add files…", null, () => _ = ChooseFilesFor(n)); if (_board.HiddenIn(n) is > 0 and var away) Rare("Show " + away + " hidden", null, () => _board.ShowHidden(n)); }
+            if (n.Rule != null) Add("What it shows…", null, () => ShowRule(n, p)); Add("Rename", "F2", () => StartEdit(n, false));
+            if (TracksOn([n]) is { Count: > 0 }) { Line(); Add("Play its songs", null, () => Play(TracksOn([n]), 0)); Add("Play them mixed", null, () => { var all = TracksOn([n]); Play(all, Random.Shared.Next(all.Count), true); }); Add("Add them to the queue", null, () => Queue(TracksOn([n]), false)); }
+            Line(); Add("Send to…", "Ctrl+M", () => ShowSend([n])); if (!n.IsAuto) Add("Duplicate", "Ctrl+D", () => _board.Duplicate([n])); Add("Delete", "Del", () => Delete([n]));
+            if (n.Rule != null) Rare("Keep as it is now", null, () => { _toolsFor = null; _board.KeepAsIs(n); }); if (!n.IsAuto) Rare("Turn into a project", null, () => { _toolsFor = null; _board.AsBoard(n); }); Show(); return;
         }
+        Icons(n.Kind != ElementKind.Image ? Color_([n]) : null, One(!inAlbum && _board.Sizable([n]), "fit", "Size", () => ShowSizes([n], p)), One(n.IsProject, "round", "Shape", () => ShowShapes([n], p)), One(true, "week", n.Due is { } nd ? Dues.Short(nd) : "Date", () => AskDate([n], null, p)));
         if (HasSongs(n)) Add("Show its songs", "Enter", () => ShowSongs(n)); bool plays = Settings.Now.PlayInside && Floats(n); if (Floats(n) || Looks(n)) Add(Looks(n) ? "Keep in a window" : FloatWord(n), plays && !HasSongs(n) ? "Enter" : null, () => { if (!Float(n)) OpenElsewhere(n); });
         if (Track.Of(n) is { } song) { Add("Play next", null, () => QueueWhole(song, true)); Add("Add to the queue", null, () => QueueWhole(song, false)); }
         Add(n.Kind switch { ElementKind.Image => "Look at it", ElementKind.Link => n.Film != null ? "Open on Letterboxd" : n.Book != null ? "Open on Goodreads" : n.Thing != null ? (OtherApps.InSteam(n) != null && OtherApps.Has("steam") ? "Open in " : "Open on ") + Sets.NameOf(n.Thing.Of) : n.Repo != null ? "Open on GitHub" : "Open in browser", ElementKind.File => "Open file", ElementKind.Checklist or ElementKind.Roadmap => "Edit", _ => "Go inside" }, plays ? null : "Enter", () => { if (plays) OpenElsewhere(n); else _board.Open(n); });
-        if (n.Url != null && OtherApps.InSteam(n) != null && OtherApps.Has("steam")) Add("Open in browser", null, () => Start(n.Url));
         if (n.Thing is { Of: Sets.Steam } game && int.TryParse(game.Id, out var app)) Add("Play", null, () => Start("steam://run/" + app));
         if (n.Kind == ElementKind.Link && n.Url != null && YouTube.Knows(n.Url) && AddIns.On(AddIns.YouTube)) Add("Get its videos", null, () => BringVideos(n.Url));
         if (AddIns.On(AddIns.Spotify) && n.Url != null && Spotify.PlaylistFrom(n.Url) is { } songs) Add("Get its songs", null, () => BringSongs(songs));
         if (n.Kind == ElementKind.File && IsLost(n)) Add("Find it…", null, () => FindIt(n)); if (n.Kind == ElementKind.File && System.IO.File.Exists(n.FilePath)) Add("Show in folder", null, () => ShowInFolder(n.FilePath!));
-        if (!n.HasSteps) Add(n.Kind == ElementKind.Image ? "Caption" : "Edit", "F2", () => StartEdit(n, false));
-        if (n.Kind != ElementKind.Image) Add("Color", null, () => ShowColors([n]));
-        Add("Tags…", null, () => ShowTags([n], p));
-        if (!inAlbum) Add("Size…", null, () => ShowSizes([n], p));
-        if (n.IsProject) Add("Shape…", null, () => ShowShapes([n], p));
+        if (!n.HasSteps) Add(n.Kind == ElementKind.Image ? "Caption" : "Edit", "F2", () => StartEdit(n, false)); Add("Tags…", null, () => ShowTags([n], p)); FilmActions(n, p, Add);
         if (_board.StepAt(n, p) is { } step && n.Items![step] is var it) Add("Date for “" + (it.Text.Length > 24 ? it.Text[..22].TrimEnd() + "…" : it.Text) + "”", it.Due is { } sd ? Dues.Short(sd) : null, () => AskDate([n], step, p));
-        Add(n.HasSteps ? "Date for the whole list" : "Due date", n.Due is { } nd ? Dues.Short(nd) : null, () => AskDate([n], null, p));
         if (n.Due != null && !(n.Progress.All > 0)) Add(n.DueDone ? "Not done yet" : "Done", null, () => _board.SetDone(new Due(n, null, n.Due.Value, n.DueDone), !n.DueDone));
-        Line(); FilmActions(n, p, Add);
-        if (n.Kind == ElementKind.Link && !n.IsCard && n.Thing == null && n.Url != null) Add(n.Repo != null ? "Read it again" : "Get the picture again", null, () => { FetchPreview(n); });
+        Line(); Add("Send to…", "Ctrl+M", () => ShowSend([n])); Add("Copy", "Ctrl+C", () => CopyNotes([n])); if (!_board.Current.IsAuto) Add("Duplicate", "Ctrl+D", () => _board.Duplicate([n])); Add("Delete", "Del", () => Delete([n]));
+
+        if (n.Url != null && OtherApps.InSteam(n) != null && OtherApps.Has("steam")) Rare("Open in browser", null, () => Start(n.Url));
+        if (n.Kind == ElementKind.Link && !n.IsCard && n.Thing == null && n.Url != null) Rare(n.Repo != null ? "Read it again" : "Get the picture again", null, () => { FetchPreview(n); });
+        if (!inAlbum) Rare("Arrow to…", null, () => _board.BeginArrow(n)); Rare("Put in an album…", null, () => ShowAlbums([n])); if (n.Parent?.Parent != null) Rare("Move out", null, () => _board.MoveOut([n]));
         if (n.IsProject)
         {
-            Line(); if (n.Children.Count > 1 && n.Album == null) Add("Tidy up inside…", null, () => ShowTidy(n, null, p)); if (n.Children.Count > 0) { Add("Search in here", null, () => SearchIn(n)); Add("Export…", "Ctrl+E", () => ShowExport(n, p)); }
-            if (n.Shelf == null) { if (!n.Children.Any(c => c.Album != null)) Add("Turn into an album", null, () => { _toolsFor = null; _board.AsAlbum(n); }); Add("Save as template", null, () => KeepTemplate(n)); }
+            RareLine(); if (n.Children.Count > 0) { if (n.Children.Count > 1) Rare("Tidy up inside…", null, () => ShowTidy(n, null, p)); Rare("Search in here", null, () => SearchIn(n)); Rare("Export…", "Ctrl+E", () => ShowExport(n, p)); }
+            if (n.Shelf == null) { RareLine(); if (!n.Children.Any(c => c.Album != null)) Rare("Turn into an album", null, () => { _toolsFor = null; _board.AsAlbum(n); }); Rare("Save as template", null, () => KeepTemplate(n)); }
         }
-        Line(); if (!inAlbum) Add("Arrow to…", null, () => _board.BeginArrow(n)); Add("Put in an album…", null, () => ShowAlbums([n])); Add("Send to…", "Ctrl+M", () => ShowSend([n]));
-        if (n.Parent?.Parent != null) Add("Move out", null, () => _board.MoveOut([n]));
-        Line(); Add("Copy", "Ctrl+C", () => CopyNotes([n])); if (!_board.Current.IsAuto) Add("Duplicate", "Ctrl+D", () => _board.Duplicate([n]));
-        Line(); Add("Delete", "Del", () => Delete([n])); Show();
+        Show();
     }
 
     void BuildTools(List<Note> several)

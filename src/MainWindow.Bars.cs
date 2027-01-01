@@ -15,7 +15,7 @@ public sealed partial class MainWindow
     readonly StackPanel _zoomRow = new() { Orientation = Orientation.Horizontal, Children = { } };
     readonly Pane _corner = Panel(new StackPanel { Orientation = Orientation.Horizontal });
     readonly StackPanel _hereRow = new() { Orientation = Orientation.Horizontal, Spacing = 2 };
-    Button _drawBtn = null!, _out = null!, _tidyBtn = null!, _exportBtn = null!, _hereBtn = null!, _menuBtn = null!, _captureBtn = null!, _musicBtn = null!;
+    Button _drawBtn = null!, _out = null!, _tidyBtn = null!, _exportBtn = null!, _hereBtn = null!, _menuBtn = null!, _captureBtn = null!, _musicBtn = null!, _weekBtn = null!, _logBtn = null!;
     readonly List<(Control Icon, Control Text)> _named = new(), _hereNamed = new(); int _roomy = -1, _hereRoomy = -1;
 
     static Button Named(string icon, string text, string tip, Action act, List<(Control, Control)> into)
@@ -30,8 +30,8 @@ public sealed partial class MainWindow
         Orientation = Orientation.Horizontal, Children =
         {
             (_captureBtn = Named("pen", "Capture", "Write an idea down quickly (Ctrl+Q)", Capture, _named)),
-            Named("week", "Week", "This week: due dates and your calendar (Ctrl+W)", ShowWeek, _named),
-            Named("days", "Activity", "What you did, day by day (Ctrl+H)", ShowLog, _named),
+            (_weekBtn = Named("week", "Week", "This week: due dates and your calendar (Ctrl+W)", ToggleWeek, _named)),
+            (_logBtn = Named("days", "Activity", "What you did, day by day (Ctrl+H)", ToggleLog, _named)),
             (_musicBtn = Named("music", "Music", "What plays and what comes next, at the right of the board (Ctrl+J)", ToggleMusic, _named)),
             (_menuBtn = Named("menu", "Menu", "Connections, templates, trash, settings and more", ShowAppMenu, _named)),
         }
@@ -96,11 +96,10 @@ public sealed partial class MainWindow
     void ShowAppMenu()
     {
         FinishEdit(true); var menu = new StackPanel { MinWidth = 250 };
-        void Add(string text, string? keys, Action act) => menu.Children.Add(Row(text, keys, () => { ClosePop(); act(); }));
-        Add("Connections", null, () => { if (!_settings.IsVisible || !_connections) ShowConnections(); }); Add("Tags", null, ShowAllTags); Add("Templates", "Ctrl+T", () => ShowTemplates(null)); Add("Trash", null, ShowTrash); Add("Backups", null, ShowBackups);
-        Part(menu); if (_board.CanGoBack) Add("Back", "Alt+Left", _board.GoBack); if (_board.CanGoForward) Add("Forward", "Alt+Right", _board.GoForward); Add("Whole main board", "Home", () => _board.FlyTo(_board.Root)); Add("Your boards", null, ShowBoards);
-        Part(menu); Add(Palette.Dark ? "Switch to light" : "Switch to dark", null, () => { Settings.Now.Mode = Palette.Dark ? Mode.Light : Mode.Dark; Changed(); if (_settings.IsVisible) FillSettings(); }); Add("Settings", "Ctrl+,", () => { if (_connections || !_settings.IsVisible) { if (_settings.IsVisible) ToggleSettings(); ToggleSettings(); } });
-        Part(menu); Add("Find a command", "Ctrl+K", ShowCommands); Add("All keys", "F1", ShowShortcuts); Add("Welcome tour", null, StartTour);
+        void Add(string icon, string text, string? keys, Action act) => menu.Children.Add(Row(text, keys, () => { ClosePop(); act(); }, icon));
+        Add("link", "Connections", null, ShowConnections); Add("tag", "Tags", null, ShowAllTags); Add("kit", "Templates", "Ctrl+T", () => ShowTemplates(null)); Add("trash", "Trash", null, ShowTrash);
+        Part(menu); if (_board.CanGoBack) Add("back", "Back", "Alt+Left", _board.GoBack); if (_board.CanGoForward) Add("redo", "Forward", "Alt+Right", _board.GoForward); Add("fit", "Whole main board", "Home", () => _board.FlyTo(_board.Root)); Add("board", "Your boards", null, ShowBoards);
+        Part(menu); Add("smart", Palette.Dark ? "Switch to light" : "Switch to dark", null, () => { Settings.Now.Mode = Palette.Dark ? Mode.Light : Mode.Dark; Changed(); FillSettings(); }); Add("list", "All keys", "F1", ShowShortcuts); Add("settings", "Settings", "Ctrl+,", () => ShowSettings(_page));
         From(_menuBtn, () => Pop(menu, default));
     }
 

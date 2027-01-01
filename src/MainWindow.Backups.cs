@@ -27,7 +27,7 @@ public sealed partial class MainWindow
             TextBlock Say(string s, string color = "IbSoft") { var t = Words(s, 13, color, Look.Text); t.TextWrapping = TextWrapping.Wrap; t.Margin = new Thickness(6, 2, 6, 4); page.Children.Add(t); return t; }
             page.Children.Add(new Border { Child = Words("Backups", 16, "IbInk", Look.Title), Margin = new Thickness(6, 2, 0, 0) }); Say("A copy of your boards every day. The last two weeks are kept, and one a week for half a year.");
             if ((note ?? Backups.Trouble) is { } n) Say(n, "IbAccent");
-            page.Children.Add(Btn("Back up now", "Saves a copy of this moment", async () => { if (!SaveNow()) return; Fill("Saving…"); var p = await Backups.Make(true); Fill(p); }));
+            Row2(Btn("Back up now", "Saves a copy of this moment", async () => { if (!SaveNow()) return; Fill("Saving…"); var p = await Backups.Make(true); Fill(p); }));
             var rows = new StackPanel();
             foreach (var b in Backups.List())
             {
@@ -56,7 +56,7 @@ public sealed partial class MainWindow
                 if (got.FirstOrDefault()?.TryGetLocalPath() is { } p) LookAt(p, System.IO.File.GetLastWriteTime(p));
             }));
         }
-        void Row2(params Control[] all) { var w = new WrapPanel(); w.Children.AddRange(all); page.Children.Add(w); }
+        void Row2(params Button[] all) { var w = new WrapPanel { Margin = new Thickness(6, 2, 0, 4) }; foreach (var b in all) { Soft(b); b.Margin = new Thickness(0, 0, 7, 5); } w.Children.AddRange(all); page.Children.Add(w); }
         async Task CopyInto(string folder) { Settings.Now.BackupInto = folder; SaveSoon(); Fill("Copying…"); Fill(await Backups.Make(false)); }
         Fill(); Pop(page, new Point(Bounds.Width / 2, 90), center: true, closed: () => open = false);
     }

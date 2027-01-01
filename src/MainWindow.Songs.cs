@@ -55,7 +55,7 @@ public sealed partial class MainWindow
     void KeepBars()
     {
         // The bars stay in reach. What they open takes the place of the page, except for the music beside it.
-        foreach (var bar in new Control[] { _dock, _corner, _pens, _map, _find, _more }) bar.AddHandler(PointerPressedEvent, (_, e) => { if (SongsOpen && !(e.Source is Visual v && (v.GetSelfAndVisualAncestors().Any(a => a == _musicBtn || a == _captureBtn)))) CloseSongs(); }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        foreach (var bar in new Control[] { _dock, _corner, _pens, _map, _find, _more }) bar.AddHandler(PointerPressedEvent, (_, e) => { if (SongsOpen && !(e.Source is Visual v && (v.GetSelfAndVisualAncestors().Any(a => a == _musicBtn || a == _captureBtn || a == _weekBtn || a == _logBtn || a == _menuBtn || a == _find)))) CloseSongs(); }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
     }
     void SeeSongs()
     {
@@ -87,7 +87,7 @@ public sealed partial class MainWindow
     }
     void ShowList(SongList l)
     {
-        FinishEdit(true); ClosePop(); if (_search.IsVisible) CloseSearch(); if (_settings.IsVisible) ToggleSettings(); if (_week.IsVisible) CloseWeek();
+        FinishEdit(true); ClosePop(); CloseSearch();
         _songList = l; _songOrder = ""; _songFind.Text = ""; _songScroll.Offset = default; SizeSongs();
         _songTitle.FontFamily = _songSmall.FontFamily = Look.Project; _songTitle.FontSize = Look.ProjectSize(38); _songSmall.FontSize = Look.ProjectSize(17); _songVeil.Opacity = Look.Liquid ? 0.74 : Look.Glass ? 0.35 : 0; _songRows.OneAlbum = l.Word == "Album"; bool fresh = !SongsOpen; _songsGo = false; _songs.IsVisible = _songs.IsHitTestVisible = true; if (fresh) { _songsAt = Environment.TickCount64; RiseSongs(false, false); RequestAnimationFrame(_ => RequestAnimationFrame(_ => { if (!_songsGo) RiseSongs(true, true); })); } FillSongs(); NowPlaying(); _songRows.Focus(); ReadSongs(l, ++_songAsk);
     }
@@ -195,7 +195,7 @@ public sealed partial class MainWindow
     /// Closes what lies over the board, the topmost first. False when nothing does.
     bool PutAway()
     {
-        if (_popLayer.IsVisible) ClosePop(); else if (_search.IsVisible) CloseSearch(); else if (_week.IsVisible) CloseWeek(); else if (_log.IsVisible) CloseLog(); else if (_settings.IsVisible) { if (_connections && _app != null) OpenApp(null); else ToggleSettings(); }
+        if (_popLayer.IsVisible) ClosePop(); else if (_settings.Open) StepOut(); else if (_side != null && _side != _musicSide) CloseSide(_side);
         else if (SongsOpen) CloseSongs(); else if (_photoOf != null) ClosePhoto(); else return false; return true;
     }
 }

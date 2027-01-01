@@ -59,7 +59,7 @@ public sealed partial class MainWindow
                 all.Children.Add(new ScrollViewer { MaxHeight = 300, Content = rows, Margin = new Thickness(-8, 0, -8, 12) });
             }
             var show = Btn("Choose it yourself…", folder ? "Show the app where the folder is now" : "Show the app where the file is now", () => { stop.Cancel(); ClosePop(); _ = Choose(); }); if (list.Count == 0 && !title.StartsWith("Looking")) show = Strong(show); show.Padding = new Thickness(16, 9);
-            var look = Btn("Look in a folder…", "Searches one folder and everything in it", () => { stop.Cancel(); ClosePop(); _ = LookIn(); }); look.Padding = new Thickness(14, 9); var no = Btn("Cancel", "Change nothing", ClosePop); no.Padding = new Thickness(14, 9);
+            var look = Btn("Look in a folder…", "Searches one folder and everything in it", () => { stop.Cancel(); ClosePop(); _ = LookIn(); }); Soft(look); var no = Btn("Cancel", "Change nothing", ClosePop); no.Padding = new Thickness(14, 9);
             all.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { show, look, no } });
             Pop(all, new Point(Bounds.Width / 2, Bounds.Height * 0.26), center: true);
             _popClosed = () => { if (_finding == stop) stop.Cancel(); };

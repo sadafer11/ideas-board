@@ -65,28 +65,21 @@ public sealed partial class MainWindow
         var end = await Updates.Install(p => Dispatcher.UIThread.Post(() => { if (p / 5 == shown || !_updating) return; shown = p / 5; Say(p >= 100 ? "Installing. The app opens again by itself." : "Getting version " + Updates.Newer + ": " + p + "%"); }), () => { bool ok = false; Dispatcher.UIThread.Invoke(() => ok = SaveNow()); return ok; });
         _updating = false; _updateSays = end; Tell(end); RefillCare();
     }
-    void RefillCare() { if (_settings.IsVisible && !_connections && _page == 5) FillSettings(); }
+    void RefillCare() { if (_settings.Open && !_connections && _page == InApp) FillSettings(); }
 
-    void CareSettings(StackPanel all, Action<string> head)
+    void ShowReminder()
     {
-        var s = Settings.Now; void Say(string text) { var t = Words(text, 12.5, "IbSoft"); t.TextWrapping = TextWrapping.Wrap; t.Margin = new Thickness(2, -2, 0, 2); all.Children.Add(t); }
-        head("Reminders"); Say("Once a day, Windows tells you what is due. It works while the app is running.");
-        all.Children.Add(Choice(["Off", .. Reminders.Hours.Select(h => h + ":00")], s.Reminders ? 1 + Math.Max(0, Array.IndexOf(Reminders.Hours, s.RemindAt)) : 0, i => { s.Reminders = i > 0; if (i > 0) s.RemindAt = Reminders.Hours[i - 1]; SaveSoon(); }, true));
-        var test = Btn("Show me one now", "What a reminder looks like", () => { var w = Reminders.Say(Reminders.Open(_board.Root), Dues.Today, null) ?? ("Nothing is due today", "This is how a reminder looks."); if (!Toast.Show(w.Item1, w.Item2, () => Dispatcher.UIThread.Post(() => { Come(); ShowWeek(); }))) Tell(w.Item1 + ": " + w.Item2.Replace("\n", ", "), true); }); test.HorizontalAlignment = HorizontalAlignment.Left; all.Children.Add(test);
+        var w = Reminders.Say(Reminders.Open(_board.Root), Dues.Today, null) ?? ("Nothing is due today", "This is how a reminder looks."); if (!Toast.Show(w.Item1, w.Item2, () => Dispatcher.UIThread.Post(() => { Come(); ShowWeek(); }))) Tell(w.Item1 + ": " + w.Item2.Replace("\n", ", "), true);
     }
-    void StartSettings(StackPanel all, Action<string> head)
+    void UpdateSettings(Action<string, string, string, bool, Action<bool>> flip, Action<string, string, string, string, Action> fold, Action<string> say, Action<Button[]> buttons)
     {
-        var s = Settings.Now; void Say(string text) { var t = Words(text, 12.5, "IbSoft"); t.TextWrapping = TextWrapping.Wrap; t.Margin = new Thickness(2, -2, 0, 2); all.Children.Add(t); }
-        head("Start with Windows"); Say("The app waits next to the clock, for reminders and quick capture.");
-        all.Children.Add(Choice(["No", "Yes"], WithWindows.On ? 1 : 0, i => { if (!WithWindows.Set(i == 1) && i == 1) Tell("Windows did not allow this."); if (i == 1) { s.StayAround = true; ShowTray(); } SaveSoon(); FillSettings(); }));
-    }
-    void UpdateSettings(StackPanel all, Action<string> head)
-    {
-        head("New versions"); void Say(string text) { var t = Words(text, 12.5, "IbSoft"); t.TextWrapping = TextWrapping.Wrap; t.Margin = new Thickness(2, -2, 0, 2); all.Children.Add(t); }
-        if (!Updates.Possible) { Say("You have version " + ProblemLog.Version + ". A new one comes as an installer that takes the place of this one."); return; }
-        if (!Updates.Installed) { Say("You have version " + ProblemLog.Version + ", from a zip. Only the installed app can update itself."); all.Children.Add(Btn("Open the download page", "Where new versions are", () => Start(Updates.Page))); return; }
-        Say(_updateSays == "" ? "You have version " + ProblemLog.Version + "." : _updateSays);
-        all.Children.Add(Choice(["Tell me", "Don't look"], Settings.Now.LookForUpdates ? 0 : 1, i => { Settings.Now.LookForUpdates = i == 0; SaveSoon(); }));
-        var go = Updates.Newer != null ? Btn("Update now", "Gets it and opens the app again", Update) : Btn("Look now", "Whether there is a newer version", () => _ = LookForNew(true)); go.HorizontalAlignment = HorizontalAlignment.Left; all.Children.Add(go);
+        string have = "You have version " + ProblemLog.Version; if (_updateSays != "") have = _updateSays;
+        fold("updates", "reset", "New versions", have.TrimEnd('.'), () =>
+        {
+            if (!Updates.Possible) { say("A new one comes as an installer that takes the place of this one."); return; }
+            if (!Updates.Installed) { say("This one is from a zip. Only the installed app can update itself."); buttons([Btn("Open the download page", "Where new versions are", () => Start(Updates.Page))]); return; }
+            flip("bell", "Tell me about new ones", "Looks twice a day", Settings.Now.LookForUpdates, on => { Settings.Now.LookForUpdates = on; SaveSoon(); });
+            buttons([Updates.Newer != null ? Btn("Update now", "Gets it and opens the app again", Update) : Btn("Look now", "Whether there is a newer version", () => _ = LookForNew(true))]);
+        });
     }
 }

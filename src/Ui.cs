@@ -252,6 +252,9 @@ public static class Ui
         return b;
     }
 
+    /// A button with a soft ground of its own, so that it does not read as plain words.
+    public static Button Soft(Button b) { b.Padding = new Thickness(14, 8); return b.Use(Button.BackgroundProperty, "IbGround"); }
+
     /// Something that is on or off.
     public static Button Switch(bool on, string name, Action act)
     {
@@ -261,9 +264,9 @@ public static class Ui
     }
 
     /// A row in a menu.
-    public static Button Row(string text, string? keys, Action act)
+    public static Button Row(string text, string? keys, Action act, string? icon = null)
     {
-        var line = new DockPanel();
+        var line = new DockPanel(); if (icon != null) { var i = new Icon(icon, 15, true) { Margin = new Thickness(0, 0, 12, 0) }; DockPanel.SetDock(i, Dock.Left); line.Children.Add(i); }
         if (keys != null) { var k = Words(keys, 12, "IbSoft"); k.Margin = new Thickness(26, 0, 0, 0); DockPanel.SetDock(k, Dock.Right); line.Children.Add(k); }
         line.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
         var b = Btn(line, text, act); ToolTip.SetTip(b, null); b.HorizontalAlignment = HorizontalAlignment.Stretch; b.HorizontalContentAlignment = HorizontalAlignment.Stretch; b.Padding = new Thickness(13, 8);

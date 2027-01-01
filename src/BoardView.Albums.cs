@@ -9,7 +9,7 @@ namespace IdeasBoard;
 /// What makes a project an album. Only the order of its rows is saved; which one is open is not.
 public sealed class AlbumInfo
 {
-    public const double PileW = 230, PileH = 282, Scale = 0.6;
+    public const double PileW = 230, PileH = 282, Scale = 0.89;
     /// year, rating, decade or kind; empty for one grid without rows.
     public string By { get; set; } = "";
     [JsonIgnore] public bool Open, Read;          // Read: what is in its folder is known
@@ -33,8 +33,16 @@ public sealed class AlbumRow
 
 public sealed partial class BoardView
 {
-    // In the units of the inside of an open album: seven film cards and a bit of the eighth.
-    const double AlbumWide = 1540, AlbumSide = 44, AlbumGap = 32, AlbumHead = 122, AlbumTall = 340;
+    // An open album is a page like that of a playlist: as wide, with a large head in its own color, and six cards beside each other. Its inside is drawn about as large as it is on screen.
+    const double AlbumWide = 1040, AlbumSide = 28, AlbumGap = 20, CardGap = 2, AlbumHead = 274, AlbumTall = 230, PaperHead = 200;
+    /// How wide a cover is in an album, and how far the head stays when the rows are moved up.
+    internal const double CardWide = 165, SmallHead = 56;
+    static double HeadOf(Note a) => a.Album!.Whole ? PaperHead : AlbumHead;
+    /// Things that are known by a picture stand there without a frame, all as wide as each other.
+    internal static bool IsCover(Note n) => n.IsCard || IsTile(n) || n.Thing != null && n.Kind == ElementKind.Link;
+    static double GapAfter(Note n) => IsCover(n) || n.Album != null ? CardGap : AlbumGap;
+    /// Out of an album, things are as large again as they are on a board.
+    static void OutOf(Note n) { if (n.Album != null) (n.W, n.H) = (AlbumInfo.PileW, AlbumInfo.PileH); else if (IsCover(n) && Math.Abs(n.W - CardWide) < 0.5) { n.W = 180; Measure(n); } }
     internal const double AlbumRoom = AlbumWide - 2 * AlbumSide;
     /// Open albums, each one inside the one before. The rest of the time there is at most one.
     readonly List<Note> _opens = new(); readonly List<Note> _shown = new(); double _openedAt = -9;
@@ -81,38 +89,41 @@ public sealed partial class BoardView
     /// Gives everything in an open album its place, and the panel its size.
     public static void Lay(Note a)
     {
-        var i = a.Album!; bool within = a.Parent!.Album != null; a.K = a.VK = within ? 1 : AlbumInfo.Scale; a.IX = a.IY = a.VIX = a.VIY = 0; i.Rows.Clear(); double y = AlbumHead;
+        var i = a.Album!; bool within = a.Parent!.Album != null; a.K = a.VK = within ? 1 : AlbumInfo.Scale; a.IX = a.IY = a.VIX = a.VIY = 0; i.Rows.Clear(); double y = HeadOf(a);
         foreach (var c in a.Children)
         {
             // Nothing is higher than a film card, so that the rows stay rows.
-            Measure(c); double f = Math.Min(1, Math.Min(AlbumTall / c.H, 520 / c.W));
+            if (IsCover(c)) c.W = CardWide; Measure(c); double f = Math.Min(1, Math.Min(AlbumTall / c.H, 351 / c.W));
             if (f < 0.999 && c.Kind == ElementKind.Image) { c.W *= f; c.H *= f; } else if (f < 0.999 && c.IsProject && c.Album == null) c.SetBox(new Rect(0, 0, c.W * f, c.H * f));
-            else if (c.W > 520) { c.W = 520; Measure(c); }
+            else if (c.W > 351) { c.W = 351; Measure(c); }
         }
+        // A folder in a folder is as large as the files beside it.
+        if (a.Children.Any(c => c.Album != null)) { double high = a.Children.Where(IsTile).Select(c => c.H).DefaultIfEmpty(CardWide * TileShape + 50).Min(); foreach (var c in a.Children) if (c.Album != null) (c.W, c.H) = (CardWide, high); }
         foreach (var (key, name, items) in AlbumGroups(a))
         {
             var row = new AlbumRow { Key = key, Name = name, Items = items, Wide = key == "" || i.Wide.Contains(key), Label = y };
-            if (items.Count == 0) { y += 260; continue; }
-            if (key != "") y += 62;
+            if (items.Count == 0) { y += 180; continue; }
+            if (key != "") y += 40;
             row.Top = y; double x = 0;
             if (row.Wide)
             {
                 for (int k = 0; k < items.Count;)
                 {
-                    int from = k; x = 0; while (k < items.Count && (k == from || x + items[k].W <= AlbumRoom + 2 * Pad + 1 && (items[k].Album != null) == (items[from].Album != null))) { row.At.Add(x); x += items[k++].W + AlbumGap; }
+                    int from = k; x = 0; while (k < items.Count && (k == from || x + items[k].W <= AlbumRoom + 2 * Pad + 1)) { row.At.Add(x); x += items[k].W + GapAfter(items[k]); k++; }
                     double high = items.Skip(from).Take(k - from).Max(n => n.H); for (int j = from; j < k; j++) { items[j].X = AlbumSide - Pad + row.At[j]; items[j].Y = y; }
-                    row.Long = Math.Max(row.Long, x - AlbumGap); y += high + 28;
+                    row.Long = Math.Max(row.Long, x - GapAfter(items[k - 1])); y += high + 8;
                 }
-                row.High = y - 28 - row.Top;
+                row.High = y - 8 - row.Top;
             }
             else
             {
-                row.High = items.Max(n => n.H); foreach (var n in items) { row.At.Add(x); x += n.W + AlbumGap; n.Y = y; }
-                row.Long = x - AlbumGap; y += row.High + 28; row.Slide = row.Want = Math.Clamp(i.Slides.GetValueOrDefault(key), 0, row.Most); PutRow(row);
+                row.High = items.Max(n => n.H); foreach (var n in items) { row.At.Add(x); x += n.W + GapAfter(n); n.Y = y; }
+                row.Long = x - GapAfter(items[^1]); y += row.High + 18; row.Slide = row.Want = Math.Clamp(i.Slides.GetValueOrDefault(key), 0, row.Most); PutRow(row);
             }
-            i.Rows.Add(row); y += 26;
+            i.Rows.Add(row); y += 14;
         }
-        i.Tall = y + 14; double tall = i.Whole ? i.Tall : Math.Min(i.Tall, Tallest); if (IsFolder(a)) { var here = a.Children.Where(c => c.Thing != null).Select(c => c.Thing!.Id).ToHashSet(); i.Hidden = a.Shelf!.Had.Count(k => !here.Contains(k)); }
+        // The page is as high as the window has room for, however little is in it.
+        i.Tall = y + 14; double tall = i.Whole ? i.Tall : Tallest; if (IsFolder(a)) { var here = a.Children.Where(c => c.Thing != null).Select(c => c.Thing!.Id).ToHashSet(); i.Hidden = a.Shelf!.Had.Count(k => !here.Contains(k)); }
         // An album inside an open one takes its place.
         if (within) i.Panel = new Rect(0, 0, AlbumWide, Math.Max(tall, a.Parent.Album!.Panel.Height / (a.Parent.Parent?.Album != null ? 1 : a.Parent.K)));
         else Under_();
@@ -203,18 +214,20 @@ public sealed partial class BoardView
     }
     void RollInto(double y, double high, Note a)
     {
-        double room = PanelHigh(a), to = a.Album!.Roll; if (y < RowsFrom + 8 || y + high > room - 8) to = Math.Clamp(a.Album.Roll + y - RowsFrom - Math.Max(14, (room - RowsFrom - high) / 2), 0, MostRoll(a));
+        double room = PanelHigh(a), to = a.Album!.Roll; if (y < RowsFrom(a) + 8 || y + high > room - 8) to = Math.Clamp(a.Album.Roll + y - SmallHead - Math.Max(14, (room - SmallHead - high) / 2), 0, MostRoll(a));
         a.Album.RollWant = to; PutRoll(a, to);
     }
     // ---------- up and down a tall album ----------
 
-    // The panel keeps its size and its head; the rows move under it, like in any list.
+    // The page keeps its size. Its head goes up with the rows, until a small one takes its place.
 
-    /// What the panel of an open album may be high at most, in the units of its inside: as much as the window shows of it.
-    public static double Tallest = 860; internal const double RowsFrom = AlbumHead - 14;
+    /// What the page of an open album is high, in the units of its inside: as much as there is between the bars of the window.
+    public static double Tallest = 667; static double RowsFrom(Note a) => Math.Max(SmallHead, HeadOf(a) - 14 - a.Album!.Roll);
+    /// Where pages lie: from the bar at the top to just above the one at the bottom. A low window has no room for that.
+    const double PageTop = MainWindow.BarHeight; double PageHigh => Math.Max(200, VH - PageTop - (VH < 600 ? 14 : 75)); double PageWide => Math.Min(AlbumWide, FW - 28);
     void SizeAlbums()
     {
-        double f = Math.Min((FW - 56 - Math.Clamp((FW - 900) / 4, 0, 80)) / AlbumWide, 2.1), most = Math.Clamp((VH - TopRoom - BottomRoom) / Math.Max(0.05, f), 620, 1500);
+        double most = Math.Clamp(PageHigh * AlbumWide / Math.Max(200, PageWide), 380, 3000);
         if (Math.Abs(most - Tallest) < 1) return; Tallest = most; LayOpen();
     }
     static double PanelHigh(Note a) => a.Album!.Panel.Height / (a.Parent?.Album != null ? 1 : a.K);
@@ -236,7 +249,7 @@ public sealed partial class BoardView
         Roll(a, -near * 14 * dt); return true;
     }
     /// The part of an open album on screen in which its rows move. c: its inside.
-    static Rect RowsRect(Note a, in Camera c) { double high = PanelHigh(a); return new(c.TX, c.TY + c.S * RowsFrom, AlbumWide * c.S, Math.Max(0, (high - RowsFrom) * c.S)); }
+    static Rect RowsRect(Note a, in Camera c) { double high = PanelHigh(a); double from = RowsFrom(a); return new(c.TX, c.TY + c.S * from, AlbumWide * c.S, Math.Max(0, (high - from) * c.S)); }
     /// Whether this can be seen, and is not rolled out of an open album.
     public bool InSight(Rect r) => new Rect(Bounds.Size).Intersects(Current.Album is { Open: true } ? RowsRect(Current, _cam).Deflate(new Thickness(0, 6)) is { Width: > 0, Height: > 0 } room && room.Intersects(r) ? r : default : r);
     public void RollBy(double steps) { if (_opens.Count > 0 && _fly == null) Roll(_opens[^1], steps * 110); }
@@ -248,7 +261,7 @@ public sealed partial class BoardView
         get
         {
             if (Rolls(_pointerHere ? _mouse : null) is not { } a || a.Album!.Shown < 0.9 || _fly != null || MostRoll(a) is not (> 2 and var most)) return null;
-            double room = PanelHigh(a) - RowsFrom; return (Math.Clamp(a.Album.Roll / most, 0, 1), Math.Clamp(room / (room + most), 0.05, 1));
+            double room = PanelHigh(a) - SmallHead; return (Math.Clamp(a.Album.Roll / most, 0, 1), Math.Clamp(room / (room + most), 0.05, 1));
         }
     }
     /// Where its scroll bar stands: along the right edge of its rows, or of the window when that comes first.
@@ -256,7 +269,7 @@ public sealed partial class BoardView
     {
         get
         {
-            if (_opens.Count == 0) return default; var a = _opens[^1]; var r = RowsRect(a, _cam.RelativeTo(a)); double x = Math.Min(r.Right - 27, VW - 28), y0 = Math.Max(r.Y + 2, TopRoom - 20), y1 = Math.Min(r.Bottom - 14, VH - 12);
+            if (_opens.Count == 0) return default; var a = _opens[^1]; var c = _cam.RelativeTo(a); var r = new Rect(c.TX, c.TY + c.S * (SmallHead + 4), AlbumWide * c.S, (PanelHigh(a) - SmallHead - 4) * c.S); double x = Math.Min(r.Right - 27, VW - 28), y0 = Math.Max(r.Y + 2, TopRoom - 20), y1 = Math.Min(r.Bottom - 14, VH - 12);
             return new(x, y0, 26, Math.Max(40, y1 - y0));
         }
     }
@@ -287,7 +300,7 @@ public sealed partial class BoardView
         if (n.Children.Count == 0) { n.W = Note.DefaultW; n.H = 40; Measure(n); }
         else
         {
-            if (n.Children.Count > 1) foreach (var (k, p) in Arrange(n.Children, 1)) { k.X = p.X; k.Y = p.Y; }
+            foreach (var k in n.Children) OutOf(k); if (n.Children.Count > 1) foreach (var (k, p) in Arrange(n.Children, 1)) { k.X = p.X; k.Y = p.Y; }
             n.W = n.OnMain ? Note.NewCircle : 300; n.H = n.OnMain ? n.W : 190; n.Reshape(); Measure(n); n.X = c.X - n.W / 2; n.Y = c.Y - n.H / 2; n.MakeRoom();
         }
         n.VK = n.K; n.VIX = n.IX; n.VIY = n.IY; Activity.Add("edited", n); Changed(n);
@@ -325,6 +338,7 @@ public sealed partial class BoardView
     void DrawPile(DrawingContext g, Note n, Rect r, double s)
     {
         // While it is open and under the bar at the top, its last line would only be in the way there.
+        if (n.Parent?.Album != null) { FolderTile(g, n, r, s); return; }
         var a = n.Album!; if (a.Shown > 0.9 && r.Bottom < TopRoom) return; double fade = 1 - 0.62 * a.Shown;
         using (g.PushOpacity(fade * Smooth(0, 0.9, n.Appear)))
         {
@@ -417,9 +431,8 @@ public sealed partial class BoardView
             else g.DrawRectangle(B(ground), new ImmutablePen(new ImmutableSolidColorBrush(target ? Palette.Accent : Palette.Fade(Palette.Edge, 0.9)), target ? 3 : 1), shape);
             using (g.PushClip(shape))
             {
-                // Music has the colors of its first cover at the top, like on a page of songs.
-                if (IsOf(a, Sets.Spotify) && InAlbum(a).FirstOrDefault(m => m.Media != null)?.Media is { } first && Pictures.Get(first, 90, out _) is { } art)
-                    g.DrawRectangle(Pictures.Fading(Pictures.Tint(first, art)), null, new Rect(r.X, r.Y, r.Width, Math.Min(r.Height, 520 * s)));
+                // The color of the album, or of what is in it, from the top of the page down. It goes up with the rows.
+                double down = r.Y - i.Roll * s; if (_paper == null && PageColor(a) is { } tint && down + 400 * s > r.Y) g.DrawRectangle(Pictures.Fading(tint), null, new Rect(r.X, down, r.Width, 400 * s));
                 if (!Look.Glass) g.Custom(Dots.Build(part, c.TX, c.TY, s, [], 0.5, _glow, mouse));
                 if (!_shown.Any(o => o.Parent == a && o.Album!.Shown == 1)) { Glass.Deep++; using (g.PushOpacity(Smooth(0.25, 1, e))) DrawRows(g, a, c, full, part, pile, e); Glass.Deep--; }
             }
@@ -427,45 +440,121 @@ public sealed partial class BoardView
         }
     }
 
-    void DrawRows(DrawingContext g, Note a, Camera c, Rect full, Rect view, Rect pile, double e)
+    /// The pictures a page is known by.
+    static List<Note> Faces(Note a) => InAlbum(a).Where(c => c.Media != null && c.Album == null && !IsIcon(c)).Take(4).ToList();
+    static Color? PageColor(Note a)
     {
-        var i = a.Album!; double s = c.S; bool live = i.Open && e > 0.9 && _opens[^1] == a;
-        var rows = RowsRect(a, c); bool inRows = false;
-        double X(double x) => c.TX + s * x; double Y(double y) => c.TY + s * y;
-        // A word that can be clicked. on: the one that is chosen.
-        double Word(string text, double x, double y, bool on, Action act, bool strong = false, bool fromRight = false)
+        if (a.Color != 0 || a.CustomHue != null) return Palette.Led(a);
+        return InAlbum(a).FirstOrDefault(c => c.Media != null && !IsIcon(c))?.Media is { } first && Pictures.Get(first, 90, out _) is { } art ? Pictures.Tint(first, art) : IsFolder(a) ? Palette.Led(a) : null;
+    }
+    static (string Icon, string Word) PageKind(Note a) => IsFolder(a) ? ("folder", "Folder on this PC") : a.Rule != null ? ("smart", "Album that fills itself") : a.Children.Count == 0 ? ("album", "Album") : a.Children.All(c => c.Film != null) ? ("film", "Films") : a.Children.All(c => c.Book != null) ? ("book", "Books")
+        : a.Children[0].Thing is { } t && a.Children.All(c => c.Thing?.Of == t.Of) ? (t.Of switch { Sets.Steam => "game", Sets.YouTube => "run", Sets.Trakt => "tv", Sets.Notion => "page", _ => "music" }, "From " + Sets.NameOf(t.Of)) : ("album", "Album");
+    static string PageFacts(Note a)
+    {
+        int folders = a.Children.Count(c => c.Album != null), pictures = a.Children.Count(c => c.Kind == ElementKind.Image || IsTile(c) && SignOf(c.Title) == "image"); string all = CountOf(a);
+        return string.Join("  ·  ", new[] { all, folders > 0 ? folders + (folders == 1 ? " folder" : " folders") : null, pictures > 0 && pictures < a.Children.Count ? pictures + (pictures == 1 ? " picture" : " pictures") : null }.OfType<string>());
+    }
+    /// The person wants to put something into an album, or to find something in it.
+    public event Action? AddRequested; public event Action<Note>? FindRequested;
+
+    void DrawPageHead(DrawingContext g, Note a, in Camera at, bool live)
+    {
+        var i = a.Album!; var c = at; double s = c.S, roll = i.Roll, small = _paper != null ? 0 : Math.Clamp((roll - 110) / 50, 0, 1); string? tip = null; Rect tipAt = default;
+        double X(double x) => c.TX + s * x; double Y(double y) => c.TY + s * (y - roll); double low = c.TY + s * SmallHead * small; bool nested = a.Parent!.Album != null;
+        bool Over(Rect box) => _pointerHere && _press == Press.None && live && box.Contains(_mouse) && (small == 0 || _mouse.Y > low);
+        void Say(Rect box, string text) { if (Over(box)) { tip = text; tipAt = box; } }
+        void Press_(Rect box, Action act) { if (live && (small == 0 || box.Center.Y > low)) _hits.Add((box, act)); }
+        // A button in a bubble, like those of the player.
+        double Round(string icon, double side, double x, double mid, string words, Action act)
         {
-            using var t = new TextLayout(text, ButtonFace, 17, B(strong ? Palette.OnAccent : on ? Palette.Ink : Palette.SoftInk)); double w = t.WidthIncludingTrailingWhitespace + 30, h = 40; if (fromRight) x -= w;
-            var box = new Rect(X(x), Y(y), w * s, h * s); bool over = _pointerHere && _press == Press.None && live && box.Contains(_mouse) && (!inRows || rows.Contains(_mouse));
-            if (strong || on || over) g.DrawRectangle(B(strong ? Palette.Accent : on ? Palette.Panel : Palette.Fade(Palette.Panel, 0.6)), on ? new ImmutablePen(new ImmutableSolidColorBrush(Palette.Ink), Math.Max(1, 1.6 * s)) : null, new RoundedRect(box, Math.Min(h / 2, Rounds.Value(Rounds.All_)) * s));
-            using (g.PushTransform(Matrix.CreateScale(s, s) * Matrix.CreateTranslation(box.X + 15 * s, box.Center.Y - t.Height * s / 2))) t.Draw(g, default);
-            if (live && (!inRows || rows.Contains(box.Center))) _hits.Add((box, act)); return w;
+            var box = new Rect(X(x), Y(mid - side / 2), side * s, side * s); bool over = Over(box); double rad = Math.Min(side / 2, Rounds.Value(Rounds.All_)) * s; var shape = new RoundedRect(box, rad);
+            if (Look.Glass) g.DrawRectangle(B(Palette.Fade(Glass.Dye, Look.Liquid ? 0.62 : 0.86)), Glass.Rim(1.2), shape); else g.DrawRectangle(B(Palette.Fade(Palette.Panel, 0.95)), new ImmutablePen(new ImmutableSolidColorBrush(Palette.Edge), 1), shape);
+            if (over) g.DrawRectangle(B(Palette.Fade(Palette.Ink, 0.09)), null, shape); double k = side * (side > 50 ? 0.38 : 0.4) * s; DotIcon.Draw(g, icon, new Rect(box.Center.X - k / 2, box.Center.Y - k / 2, k, k), Palette.Ink, Palette.Ink); Say(box, words); Press_(box, act); return side;
         }
-        if (Y(AlbumHead) > view.Y)
+        using (small > 0 ? g.PushClip(new Rect(c.TX, low, AlbumWide * s, 4000)) : default(DrawingContext.PushedState?))
+        if (roll < HeadOf(a))
         {
-            double title = Line(g, Search.TitleOf(a), ProjectFace, Look.ProjectSize(44), Palette.Ink, X(AlbumSide), Y(34), s, 560) / s;
-            Line(g, CountOf(a), ButtonFace, 17, Palette.SoftInk, X(AlbumSide + title + 20), Y(56), s, 200);
-            if (_paper == null) {
-            double close = Word(a.Parent!.Album != null ? "Back" : "Close", AlbumWide - AlbumSide, 42, false, () => CloseAlbum(a, true), true, true);
-            var orders = AlbumOrders(a); double x = AlbumWide - AlbumSide - close - 26; string by = ByOf(a);
-            if (a.Shelf?.Of == Films.Watchlist && AddIns.On(AddIns.Letterboxd)) x -= Word("Update from Letterboxd", x + 14, 42, false, () => RenewRequested?.Invoke(), false, true) - 10;
-            if (AddIns.On(AddIns.Spotify) && IsSongs(a)) x -= Word("Song list", x + 14, 42, false, () => { CloseAlbum(a, true); SongsRequested?.Invoke(a); }, false, true) - 10;
-            if (a.Rule != null) x -= Word("What it shows", x + 14, 42, false, () => RuleRequested?.Invoke(a), false, true) - 10;
-            if (IsFolder(a)) { x -= Word("Open in Windows", x + 14, 42, false, () => FolderRequested?.Invoke(a), false, true) - 10; x -= Word("Add files", x + 14, 42, false, () => FilesRequested?.Invoke(a), false, true) - 10; if (i.Hidden > 0) x -= Word("Show " + i.Hidden + " hidden", x + 14, 42, false, () => ShowHidden(a), false, true) - 10; }
-            if (a.Children.Count > 0) for (int k = orders.Count - 1; k >= 0; k--) { var o = orders[k]; x -= Word(o.Name, x, 42, o.Key == by, () => OrderAlbum(a, o.Key), false, true) + 4; }
+            const double side = 150, top = 26; var face = new Rect(X(AlbumSide), Y(top), side * s, side * s); var faces = Faces(a); bool four = faces.Count >= 4; double one = four ? (side - 4) / 2 : side; int drawn = 0;
+            for (int k = 0; k < (four ? 4 : Math.Min(1, faces.Count)); k++)
+            {
+                var box = new Rect(X(AlbumSide + k % 2 * (one + 4)), Y(top + k / 2 * (one + 4)), one * s, one * s); var image = Pictures.Get(faces[k].Media!, one * s * Scaling, out _); if (image == null) { g.DrawRectangle(B(Palette.Fade(Palette.Ink, 0.07)), null, new RoundedRect(box, 7 * s)); drawn++; continue; }
+                double f = Math.Max(box.Width / image.Width, box.Height / image.Height), w = image.Width * f, h = image.Height * f; g.Custom(new PictureOperation(image, new Rect(box.Center.X - w / 2, box.Center.Y - h / 2, w, h), box, Math.Min(Rounds.Value(Rounds.Thumb), 8) * s, 1, 1)); drawn++;
+            }
+            if (drawn == 0 && IsFolder(a)) DrawFolder(g, a, face.Center, s * 0.84, 0);
+            else if (drawn == 0) { g.DrawRectangle(B(Palette.Fade(Palette.Ink, 0.07)), null, new RoundedRect(face, Math.Min(Rounds.Value(Rounds.Item), 16) * s)); double k = 46 * s; DotIcon.Draw(g, PageKind(a).Icon, new Rect(face.Center.X - k / 2, face.Center.Y - k / 2, k, k), Palette.SoftInk, Palette.SoftInk); }
+
+            double x = AlbumSide + side + 24; var (icon, word) = PageKind(a); DotIcon.Draw(g, icon, new Rect(X(x), Y(top + 62), 16 * s, 16 * s), Palette.Ink, Palette.Ink); Line(g, word, ButtonFace, 13, Palette.Ink, X(x + 24), Y(top + 61.5), s, 500);
+            Line(g, Search.TitleOf(a), ProjectFace, Look.ProjectSize(38), Palette.Ink, X(x), Y(top + 82), s, AlbumWide - x - 70); Line(g, PageFacts(a), ButtonFace, 13.5, Palette.SoftInk, X(x), Y(top + 131), s, 600);
+            if (_paper == null)
+            {
+                double mid = 222; x = AlbumSide; void Put(string name, string words, Action act) { x += Round(name, x == AlbumSide ? 58 : 44, x, mid, words, act) + 10; }
+                if (IsFolder(a)) { Put("plus", "Add files. They are copied into the real folder", () => FilesRequested?.Invoke(a)); Put("out", "Open in Windows", () => FolderRequested?.Invoke(a)); if (i.Hidden > 0) Put("undo", "Show " + i.Hidden + " hidden", () => ShowHidden(a)); }
+                else if (a.Rule != null) Put("settings", "Choose what it shows", () => RuleRequested?.Invoke(a));
+                else if (a.Shelf?.Of == Films.Watchlist && AddIns.On(AddIns.Letterboxd)) Put("reset", "Update from Letterboxd", () => RenewRequested?.Invoke());
+                else if (AddIns.On(AddIns.Spotify) && IsSongs(a)) Put("music", "As a list of songs", () => { CloseAlbum(a, true); SongsRequested?.Invoke(a); });
+                else if (!a.IsAuto) Put("plus", "Add something to this album", () => AddRequested?.Invoke());
+                double m = x; Put("more", "More", () => { Selected = null; MenuRequested?.Invoke(a, new Point(X(m), Y(mid + 26))); });
+
+                // How its rows are made, as a switch, with the search beside it.
+                var orders = AlbumOrders(a).OrderBy(o => o.Key != "").ToList(); string by = ByOf(a); double end = AlbumWide - AlbumSide; var names = orders.Select(o => new TextLayout(o.Key == "" ? "All" : o.Name, ButtonFace, 13, B(Palette.Ink))).ToList();
+                if (a.Children.Count > 0 && orders.Count > 1)
+                {
+                    double wide = names.Sum(t => t.WidthIncludingTrailingWhitespace + 28) + 6; var all = new Rect(X(end - wide), Y(mid - 17.5), wide * s, 35 * s); double round = Math.Min(17.5, Rounds.Value(Rounds.Field)) * s; g.DrawRectangle(B(Palette.Fade(Palette.Ink, 0.075)), null, new RoundedRect(all, round)); double w0 = end - wide + 3;
+                    for (int k = 0; k < orders.Count; k++)
+                    {
+                        var o = orders[k]; double w = names[k].WidthIncludingTrailingWhitespace + 28; var box = new Rect(X(w0), Y(mid - 14.5), w * s, 29 * s); bool over = Over(box);
+                        if (o.Key == by || over) g.DrawRectangle(B(o.Key == by ? Look.Glass ? Palette.Fade(Colors.White, Palette.Dark ? 0.17 : 0.88) : Palette.Panel : Palette.Fade(Palette.Ink, 0.06)), null, new RoundedRect(box, Math.Max(2, round - 3 * s)));
+                        using (g.PushTransform(Matrix.CreateScale(s, s) * Matrix.CreateTranslation(box.X + 14 * s, box.Center.Y - names[k].Height * s / 2))) names[k].Draw(g, default); Press_(box, () => OrderAlbum(a, o.Key)); w0 += w;
+                    }
+                    end -= wide + 10;
+                }
+                foreach (var t in names) t.Dispose();
+                if (a.Children.Count > 1 && end - 180 > x)
+                {
+                    var box = new Rect(X(end - 180), Y(mid - 17.5), 180 * s, 35 * s); g.DrawRectangle(B(Palette.Fade(Palette.Ink, Over(box) ? 0.12 : 0.075)), null, new RoundedRect(box, Math.Min(17.5, Rounds.Value(Rounds.Field)) * s));
+                    DotIcon.Draw(g, "search", new Rect(box.X + 13 * s, box.Center.Y - 7.5 * s, 15 * s, 15 * s), Palette.SoftInk, Palette.SoftInk); Line(g, "Find in here", ButtonFace, 13, Palette.SoftInk, box.X + 38 * s, box.Y + 9 * s, s, 120); Press_(box, () => FindRequested?.Invoke(a));
+                }
             }
         }
-        if (a.Children.Count == 0) { Line(g, a.Rule != null ? "Nothing fits yet. It fills itself as soon as something does." : IsFolder(a) ? i.Read ? "This folder is empty." : "Looking in the folder…" : "Nothing here yet. Drag things onto the pile, or right-click them and choose “Put in an album”.", ButtonFace, 18, Palette.SoftInk, X(AlbumSide), Y(AlbumHead + 70), s, AlbumRoom); return; }
+        if (_paper != null) return;
+        if (small > 0) using (g.PushOpacity(small))
+        {
+            Line(g, Search.TitleOf(a), ProjectFace, Look.ProjectSize(17), Palette.Ink, X(AlbumSide), c.TY + 17 * s, s, 560); g.DrawRectangle(B(Palette.Fade(Palette.Ink, 0.10)), null, new Rect(c.TX, c.TY + SmallHead * s - 1, AlbumWide * s, 1));
+        }
+        // The way out stays where it is.
+        var shut = new Rect(c.TX + (AlbumWide - 54) * s, c.TY + 12 * s, 38 * s, 32 * s); bool on = _pointerHere && _press == Press.None && live && shut.Contains(_mouse); if (on) { g.DrawRectangle(B(Palette.Fade(Palette.Ink, 0.09)), null, new RoundedRect(shut, Math.Min(16, Rounds.Value(Rounds.Item)) * s)); tip = nested ? "Back to the folder around it (Esc)" : "Close (Esc)"; tipAt = shut; }
+        double z = 15 * s; DotIcon.Draw(g, nested ? "back" : "close", new Rect(shut.Center.X - z / 2, shut.Center.Y - z / 2, z, z), Palette.Ink, Palette.Ink); if (live) _hits.Add((shut, () => CloseAlbum(a, true)));
+        if (tip != null)
+        {
+            using var t = new TextLayout(tip, ButtonFace, 12.5, B(Palette.Ink)); double w = t.WidthIncludingTrailingWhitespace + 20, h = t.Height + 12, left = Math.Clamp(tipAt.Center.X - w / 2, c.TX + 8, c.TX + AlbumWide * s - w - 8);
+            var box = new Rect(left, tipAt.Bottom + 7, w, h); g.DrawRectangle(B(Palette.Panel), new ImmutablePen(new ImmutableSolidColorBrush(Palette.Edge), 1), new RoundedRect(box, Math.Min(h / 2, Rounds.Value(Rounds.Item)))); t.Draw(g, new Point(box.X + 10, box.Y + 6));
+        }
+    }
+
+    void DrawRows(DrawingContext g, Note a, Camera c, Rect full, Rect view, Rect pile, double e)
+    {
+        var i = a.Album!; double s = c.S; bool live = i.Open && e > 0.9 && _opens[^1] == a; var rows = RowsRect(a, c);
+        double X(double x) => c.TX + s * x; double Y(double y) => c.TY + s * y;
+        // A word among the rows that can be clicked.
+        void Word(string text, double right, double y, Action act)
+        {
+            using var t = new TextLayout(text, ButtonFace, 13, B(Palette.SoftInk)); double w = t.WidthIncludingTrailingWhitespace + 24, h = 29; var box = new Rect(X(right - w), Y(y), w * s, h * s);
+            if (_pointerHere && _press == Press.None && live && box.Contains(_mouse) && rows.Contains(_mouse)) g.DrawRectangle(B(Palette.Fade(Palette.Ink, 0.075)), null, new RoundedRect(box, Math.Min(h / 2, Rounds.Value(Rounds.Item)) * s));
+            using (g.PushTransform(Matrix.CreateScale(s, s) * Matrix.CreateTranslation(box.X + 12 * s, box.Center.Y - t.Height * s / 2))) t.Draw(g, default); if (live && rows.Contains(box.Center)) _hits.Add((box, act));
+        }
+        try { Rows_(); } finally { DrawPageHead(g, a, c, live); }
+        void Rows_() {
+        if (a.Children.Count == 0) { Line(g, a.Rule != null ? "Nothing fits yet. It fills itself as soon as something does." : IsFolder(a) ? i.Read ? "This folder is empty." : "Looking in the folder…" : "Nothing here yet. Drag things onto the pile, or right-click them and choose “Put in an album”.", ButtonFace, 14, Palette.SoftInk, X(AlbumSide), Y(HeadOf(a) + 24), s, AlbumRoom); return; }
         // Under the head, and nowhere else. On the way out of the pile the cards fly free.
-        inRows = true; using var cut = e > 0.995 && !i.Whole ? g.PushClip(rows) : default(DrawingContext.PushedState?); if (e > 0.995 && !i.Whole) view = view.Intersect(rows);
+        using var cut = e > 0.995 && !i.Whole ? g.PushClip(rows) : default(DrawingContext.PushedState?); if (e > 0.995 && !i.Whole) view = view.Intersect(rows);
         foreach (var r in i.Rows)
         {
             if (Y(r.Label) > view.Bottom || Y(r.Top + r.High + 40) < view.Y) continue;
             if (r.Key != "")
             {
-                double w = Line(g, r.Name, ProjectFace, Look.ProjectSize(29), Palette.Ink, X(AlbumSide), Y(r.Label + 10), s, 600) / s;
-                Line(g, r.Items.Count.ToString(), ButtonFace, 17, Palette.SoftInk, X(AlbumSide + w + 15), Y(r.Label + 20), s, 100);
-                if (_paper == null && (r.Most > 0 || i.Wide.Contains(r.Key) && r.Items.Count > 1)) Word(r.Wide ? "One row" : "Show all", AlbumWide - AlbumSide, r.Label + 8, false, () => { if (!i.Wide.Remove(r.Key)) i.Wide.Add(r.Key); Selected = null; Lay(a); ViewChanged?.Invoke(); Wake(); }, false, true);
+                double w = Line(g, r.Name, ProjectFace, Look.ProjectSize(19), Palette.Ink, X(AlbumSide), Y(r.Label + 7), s, 500) / s;
+                Line(g, r.Items.Count.ToString(), ButtonFace, 13, Palette.SoftInk, X(AlbumSide + w + 10), Y(r.Label + 12), s, 100);
+                if (_paper == null && (r.Most > 0 || i.Wide.Contains(r.Key) && r.Items.Count > 1)) Word(r.Wide ? "One row" : "Show all", AlbumWide - AlbumSide + 12, r.Label + 4, () => { if (!i.Wide.Remove(r.Key)) i.Wide.Add(r.Key); Selected = null; Lay(a); ViewChanged?.Invoke(); Wake(); });
             }
             int order = 0;
             for (int k = 0; k < r.Items.Count; k++)
@@ -478,24 +567,25 @@ public sealed partial class BoardView
             }
             if (r.Key == "") continue;
             // The shelf itself: dots, darker where the row stands now. It can be dragged.
-            double y = Y(r.Top + r.High + 12), a0 = r.Most > 0 ? r.Slide / r.Long : 0, a1 = r.Most > 0 ? (r.Slide + AlbumRoom) / r.Long : 1; bool slides = r.Most > 0;
+            double y = Y(r.Top + r.High + 7), a0 = r.Most > 0 ? r.Slide / r.Long : 0, a1 = r.Most > 0 ? (r.Slide + AlbumRoom) / r.Long : 1; bool slides = r.Most > 0;
             if (a1 - a0 < 0.05) { a0 = r.Slide / r.Most * 0.95; a1 = a0 + 0.05; }   // always something to take hold of
             if (Look.Glass)
             {
-                double high = Math.Max(1.2, 3 * s); g.DrawRectangle(B(Palette.Fade(Palette.Ink, 0.10)), null, new RoundedRect(new Rect(X(AlbumSide), y - high / 2, AlbumRoom * s, high), high / 2));
+                if (!slides) continue; double high = Math.Max(1.2, 2 * s); g.DrawRectangle(B(Palette.Fade(Palette.Ink, 0.10)), null, new RoundedRect(new Rect(X(AlbumSide), y - high / 2, AlbumRoom * s, high), high / 2));
                 if (slides) g.DrawRectangle(B(Palette.Fade(Palette.Ink, 0.45)), null, new RoundedRect(new Rect(X(AlbumSide + a0 * AlbumRoom), y - high, (a1 - a0) * AlbumRoom * s, 2 * high), high));
             }
-            else for (double x = 0; x <= AlbumRoom; x += 12) { bool on = slides && x / AlbumRoom >= a0 && x / AlbumRoom <= a1; double d = Math.Max(0.6, (on ? 2.6 : 1.7) * s); g.DrawEllipse(B(on ? Palette.Ink : Palette.Fade(Palette.SoftInk, 0.55)), null, new Point(X(AlbumSide + x), y), d, d); }
+            else for (double x = 0; x <= AlbumRoom; x += 8) { bool on = slides && x / AlbumRoom >= a0 && x / AlbumRoom <= a1; double d = Math.Max(0.6, (on ? 1.9 : 1.2) * s); g.DrawEllipse(B(on ? Palette.Ink : Palette.Fade(Palette.SoftInk, 0.55)), null, new Point(X(AlbumSide + x), y), d, d); }
             if (!slides || !live || s < 0.3 || !rows.Contains(new Point(rows.Center.X, y))) continue;
             _ledges.Add((new Rect(X(AlbumSide), y - Math.Max(7, 9 * s), AlbumRoom * s, 2 * Math.Max(7, 9 * s)), a, r));
             void Step(bool right)
             {
-                var at = new Point(right ? X(AlbumWide - 34) : X(34), Y(r.Top + 135)); double rad = 25 * Math.Max(0.75, s); var box = new Rect(at.X - rad, at.Y - rad, rad * 2, rad * 2).Intersect(rows); if (box.Height < 4) return; bool over = _pointerHere && box.Contains(_mouse);
+                var at = new Point(right ? X(AlbumWide - 26) : X(26), Y(r.Top + Math.Min(r.High / 2, 110))); double rad = 18 * Math.Max(0.75, s); var box = new Rect(at.X - rad, at.Y - rad, rad * 2, rad * 2).Intersect(rows); if (box.Height < 4) return; bool over = _pointerHere && box.Contains(_mouse);
                 g.DrawEllipse(B(over ? Palette.Accent : Palette.Panel), new ImmutablePen(new ImmutableSolidColorBrush(over ? Palette.Accent : Palette.Edge), 1), at, rad, rad);
                 double u = rad * 0.19; var ink = B(over ? Palette.OnAccent : Palette.Ink); if (Look.Glass) DotIcon.Draw(g, right ? "right" : "left", new Rect(at.X - rad * 0.42, at.Y - rad * 0.42, rad * 0.84, rad * 0.84), over ? Palette.OnAccent : Palette.Ink, Palette.Ink); else for (int q = -2; q <= 2; q++) g.DrawEllipse(ink, null, new Point(at.X + (right ? 1 : -1) * (1 - Math.Abs(q)) * u, at.Y + q * u), u * 0.42, u * 0.42);
-                _hits.Insert(0, (box, () => SlideRow(a, r, r.Want + (right ? 1 : -1) * Math.Floor(AlbumRoom / 212) * 212)));
+                _hits.Insert(0, (box, () => SlideRow(a, r, r.Want + (right ? 1 : -1) * Math.Floor(AlbumRoom / (CardWide + CardGap)) * (CardWide + CardGap))));
             }
             if (r.Want > 1) Step(false); if (r.Want < r.Most - 1) Step(true);
+        }
         }
     }
 

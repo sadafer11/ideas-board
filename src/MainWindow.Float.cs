@@ -25,7 +25,7 @@ public sealed partial class MainWindow
     async Task SignInAgain(Action? then)
     {
         if (_signing != null) return; _signing = new(); Tell("Waiting for you to agree on Spotify's page in your browser…", false, ("Stop waiting", () => _signing?.Cancel()));
-        try { if (await Sets.SignInAgain(Start, _signing.Token) is { } problem) { Tell(problem); return; } } catch (OperationCanceledException) { _notice.IsVisible = false; return; } finally { _signing = null; if (_settings.IsVisible) FillSettings(); }
+        try { if (await Sets.SignInAgain(Start, _signing.Token) is { } problem) { Tell(problem); return; } } catch (OperationCanceledException) { _notice.IsVisible = false; return; } finally { _signing = null; if (_settings.Open) FillSettings(); }
         Activate(); Tell("You are signed in to Spotify.", true); then?.Invoke();
     }
 
@@ -39,7 +39,7 @@ public sealed partial class MainWindow
     void BrowserButton()
     {
         if (!FromBrowser.Set(true) && OperatingSystem.IsWindows()) { Tell("Windows did not let the app listen to the browser."); return; }
-        Settings.Now.FromBrowser = true; SaveSoon(); if (_settings.IsVisible) FillSettings();
+        Settings.Now.FromBrowser = true; SaveSoon(); if (_settings.Open) FillSettings();
         try { var page = System.IO.Path.Combine(Store.Folder, "browser button.html"); File.WriteAllText(page, FromBrowser.Page()); Start(page); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Tell("The page with the button could not be made: " + e.Message); }
     }
 

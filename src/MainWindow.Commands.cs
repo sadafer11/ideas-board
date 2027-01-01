@@ -9,28 +9,29 @@ using static IdeasBoard.Ui;
 
 namespace IdeasBoard;
 
-/// The command bar, the trash, the list of keys, and the first tour. The first two use the search box's panel.
+/// What the app can do, for the search; the trash, the list of keys, and the first tour. The trash uses the panel of the search.
 public sealed partial class MainWindow
 {
     Action<string>? _list;      // fills the panel when it is not searching
-    readonly DockPanel _foot = new() { Margin = new Thickness(6, 0, 6, 2) };
+    readonly DockPanel _foot = new() { Margin = new Thickness(0, 6, 0, 2) }; List<(string Icon, string Name, string Keys, Action Act)> _commands = []; bool _actionsFirst;
 
-    void Ask(string ask, Action<string>? list)
+    void Ask(string title, string ask, Action<string>? list)
     {
-        _query.PlaceholderText = ask; _list = list; _foot.Children.Clear(); _where.IsVisible = false;
-        _chips.IsVisible = list == null; if (list != null) _tagRow.IsVisible = false; if (list != null) _calendar.IsVisible = false;
+        _search.Title.Text = title; _whenBtn.IsVisible = list == null; _query.PlaceholderText = ask; _list = list; _foot.Children.Clear(); _where.IsVisible = false;
+        if (list != null) _chips.IsVisible = false; if (list != null) _tagRow.IsVisible = false; if (list != null) _calendar.IsVisible = false;
     }
 
-    void ShowList(string ask, Action<string> list)
+    void ShowList(string title, string ask, Action<string> list)
     {
-        FinishEdit(true); ClosePop(); Ask(ask, list);
-        _query.Text = ""; _search.IsVisible = true; Refresh();
+        OpenSide(_search, false); Ask(title, ask, list); _query.Text = ""; Refresh(); _search.Tint(WallTint);
         Dispatcher.UIThread.Post(() => _query.Focus(), DispatcherPriority.Input);
     }
 
-    // ---------- command bar ----------
+    // ---------- what it can do ----------
 
-    void ShowCommands()
+    /// The same box as the search, with what the app can do on top.
+    void ShowCommands() => SearchIn(null, true);
+    List<(string Icon, string Name, string Keys, Action Act)> Commands()
     {
         var picked = _board.Picked; var here = _board.Current; var s = Settings.Now;
         var all = new List<(string Icon, string Name, string Keys, Action Act)>();
@@ -53,7 +54,7 @@ public sealed partial class MainWindow
         Add("image", "Add pictures", "", () => PickFiles(true, null)); Add("out", "Add a link", "", () => _board.Begin(ElementKind.Link)); Add("file", "Add files", "", () => PickFiles(false, null));
         if (AddIns.On(AddIns.Tmdb) || AddIns.On(AddIns.Letterboxd)) Add("film", "Find a film", "", ShowFilms); if (AddIns.On(AddIns.Books)) Add("book", "Find a book", "", () => ShowBooks(null)); Add("link", "Connections", "", ShowConnections);
         Add("music", _musicOpen ? "Put the music away" : "Open the music", "Ctrl+J", ToggleMusic); if (_music.Now != null) { Add(_music.Still ? "play" : "pause", _music.Still ? "Play the music" : "Pause the music", "", MusicFlip); if (_music.CanNext) Add("next", "Next song", "", _music.Next); }
-        Add("search", "Search", "Ctrl+F", ShowSearch); Add("week", "This week", "Ctrl+W", ShowWeek); Add("days", "What you did, day by day", "Ctrl+H", ShowLog);
+        Add("week", "This week", "Ctrl+W", ShowWeek); Add("days", "What you did, day by day", "Ctrl+H", ShowLog);
         foreach (var b in Boards.All) if (b != Boards.Open) Add("board", "Open the board “" + b.Name + "”", "", () => OpenBoard(b)); Add("board", "New board", "", NewBoard);
         Add("album", "New album", "", () => _board.NewAlbum(null, [])); Add("smart", "New smart album", "", () => ShowRule(null, null)); Add("tag", "All tags", "", ShowAllTags); if (picked.Count > 0) Add("album", "Put " + (picked.Count == 1 ? "“" + Search.TitleOf(picked[0]) + "”" : picked.Count + " things") + " in an album", "", () => ShowAlbums(picked));
         if (here.Children.Count > 1 && here.Album == null) { Add("tidy", "Tidy up “" + Search.TitleOf(here) + "”", "Ctrl+L", () => ShowTidy(here, null)); Add("tidy", here.Tidy ? "Stop keeping it tidy" : "Keep “" + Search.TitleOf(here) + "” tidy", "", () => _board.KeepTidy(here, !here.Tidy)); }
@@ -64,23 +65,8 @@ public sealed partial class MainWindow
         Add("board", s.Map == 1 ? "Show the map only when useful" : "Always show the map", "", () => { s.Map = s.Map == 1 ? 0 : 1; Sync(); SaveSoon(); });
         if (here.Children.Count > 0) Add("image", "Export “" + NameOf(here) + "” as a picture or PDF", "Ctrl+E", () => ShowExport(here));
         Add("text", "Quick capture", Settings.Now.CaptureKey > 0 && OperatingSystem.IsWindows() ? Hotkey.Keys[Settings.Now.CaptureKey].Name : "Ctrl+Q", Capture);
-        Add("globe", "Set up the browser button", "", BrowserButton); Add("settings", "Settings", "Ctrl+,", ToggleSettings); for (int i = 0; i < Pages.Length; i++) { int k = i; Add("settings", "Settings: " + Pages[k].Name, "", () => ShowSettings(k)); } Add("board", "Shape of all projects", "", () => ShowSettings(1)); Add("trash", "Trash", "", ShowTrash); Add("days", "Backups", "", ShowBackups); Add("file", "Open problem log", "", OpenLog); if (Updates.Installed) Add("run", "Look for a new version", "", () => { ShowSettings(5); _ = LookForNew(true); }); Add("run", "All keys", "F1", ShowShortcuts); Add("run", "Welcome tour", "", StartTour);
-
-        var boards = new List<Note>(); void Walk(Note n) { foreach (var c in n.Children) if (c.IsProject) { boards.Add(c); Walk(c); } } Walk(_board.Root);
-        ShowList("Jump to a project, or type what you want to do", query =>
-        {
-            var words = Search.Words(query);
-            var fits = boards.Where(b => Search.Has(Search.TitleOf(b), words)).ToList(); var acts = all.Where(a => Search.Has(a.Name, words)).ToList();
-            void Projects(int most)
-            {
-                if (fits.Count == 0) return; Heading("Projects");
-                foreach (var b in fits.Take(most)) AddRow("board", Marked(Search.TitleOf(b), words, 15), null, Search.PathOf(b.Parent), b.Progress is { All: > 0 } p ? p.Done + "/" + p.All : "", () => { CloseSearch(); _board.FlyTo(b); });
-            }
-            if (words.Length > 0) Projects(20);
-            if (acts.Count > 0) { Heading("Actions"); foreach (var a in acts) AddRow(a.Icon, Marked(a.Name, words, 15), null, null, a.Keys, () => { CloseSearch(); a.Act(); }); }
-            if (words.Length == 0) Projects(20);
-            if (fits.Count + acts.Count == 0) Heading("Nothing by that name");
-        });
+        Add("globe", "Set up the browser button", "", BrowserButton); Add("settings", "Settings", "Ctrl+,", ToggleSettings); foreach (var (name, page, part) in SettingsParts) Add("settings", "Settings: " + name, "", () => ShowSettings(page, part)); Add("trash", "Trash", "", ShowTrash); Add("days", "Backups", "", ShowBackups); Add("file", "Open problem log", "", OpenLog); if (Updates.Installed) Add("run", "Look for a new version", "", () => { ShowSettings(InApp, "updates"); _ = LookForNew(true); }); Add("run", "All keys", "F1", ShowShortcuts); Add("run", "Welcome tour", "", StartTour);
+        return all;
     }
 
     // ---------- trash ----------
@@ -88,7 +74,7 @@ public sealed partial class MainWindow
     void ShowTrash()
     {
         bool sure = false;
-        ShowList("Find something you deleted", query =>
+        ShowList("Trash", "Find something you deleted", query =>
         {
             var words = Search.Words(query); var all = Trash.List(_board.Root); var list = all.Where(i => Search.Has(Search.TitleOf(i.Note) + "\n" + i.Note.Body, words)).ToList(); DateTime day = default;
             foreach (var i in list.Take(MostRows))
@@ -102,8 +88,8 @@ public sealed partial class MainWindow
             if (all.Count == 0) return;
             // Emptying cannot be undone, so it takes a second click.
             var empty = Btn(sure ? "Click again to delete " + Count(all.Count, "item") + " for good" : "Empty the trash", "Deletes everything in the trash for good", () => { if (sure) Trash.Empty(); sure = !sure; SaveSoon(); Refresh(); });
-            if (sure) Strong(empty);
-            _foot.Children.Add(Docked(empty, Dock.Right)); _foot.Children.Add(new Panel());
+            if (sure) { empty.Padding = new Thickness(14, 8); Strong(empty); } else Soft(empty);
+            _foot.Children.Add(Docked(empty, Dock.Left)); _foot.Children.Add(new Panel());
         });
     }
     static int Count(Note n) => n.Children.Sum(c => 1 + Count(c));
@@ -117,7 +103,7 @@ public sealed partial class MainWindow
             ("Moving around", [("Go inside, open", "Double-click"), ("Go out", "Esc"), ("Zoom", "Mouse wheel"), ("Zoom in an album", "Ctrl+wheel"), ("Move the view", "Drag empty space"), ("Slide an album's row", "Shift+wheel"), ("Up and down an album", "Mouse wheel"), ("Whole main board", "Home")]),
             ("Notes", [("New note", "Double-click, Ctrl+N"), ("New from a template", "Ctrl+T"), ("Everything you can add", "Right-click"), ("Edit", "F2"), ("Arrow", "Drag the red dot"), ("Undo, redo", "Ctrl+Z, Ctrl+Y"), ("Delete", "Del")]),
             ("Several notes", [("Add to the selection", "Shift+click"), ("Frame around notes", "Shift+drag"), ("Select all", "Ctrl+A"), ("Put in a project", "Ctrl+G"), ("Send to another project", "Ctrl+M"), ("Tidy up", "Ctrl+L"), ("Duplicate", "Ctrl+D"), ("Copy, cut, paste", "Ctrl+C, X, V")]),
-            ("Finding", [("Search", "Ctrl+F"), ("Commands and projects", "Ctrl+K"), ("Export as picture or PDF", "Ctrl+E"), ("This week", "Ctrl+W"), ("What you did", "Ctrl+H"), ("Music", "Ctrl+J"), ("Settings", "Ctrl+,"), ("This list", "F1")]),
+            ("Finding", [("Search", "Ctrl+F"), ("Search with actions first", "Ctrl+K"), ("Export as picture or PDF", "Ctrl+E"), ("This week", "Ctrl+W"), ("What you did", "Ctrl+H"), ("Music", "Ctrl+J"), ("Settings", "Ctrl+,"), ("This list", "F1")]),
         ];
         var grid = new UniformGrid { Columns = 2 };
         foreach (var (name, keys) in groups)
@@ -140,7 +126,7 @@ public sealed partial class MainWindow
         ("Every note is a board", "Double-click a note to go inside. Put notes in it and it becomes a project. Esc brings you back out.", () => null),
         ("Add more than words", "Checklists, pictures, links, films, books, and templates to start from. Dropping and pasting work too.", () => _new),
         ("Keep it in order", "Next to the name of where you are: tidy up, export as a picture or PDF, and more.", () => _hereRow.IsVisible ? _hereRow : _dock),
-        ("Find anything", "Search by words or by date. Ctrl+K jumps to a project or runs any command.", () => _find),
+        ("Find anything", "Search by words or by date. The same box runs anything the app can do: type what you want.", () => _find),
         ("Everything else", "Capture writes an idea down from any app. Week and Activity show your days, and Music plays your songs. Menu has connections, the trash and all settings.", () => _more),
     ];
 

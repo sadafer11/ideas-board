@@ -53,7 +53,7 @@ public sealed partial class MainWindow
         var head = Words(real.Count == 1 ? "Remove “" + Search.TitleOf(real[0]) + "”?" : "Remove these " + real.Count + " files?", 17); head.TextWrapping = TextWrapping.Wrap; head.FontWeight = FontWeight.SemiBold;
         var about = Words((dir ? "This is a real folder on your PC, and everything in it goes with it. " : real.Count == 1 ? "This is a real file in the folder “" + home + "” on your PC. " : "These are real files in the folder “" + home + "” on your PC. ") + "You can put " + (real.Count == 1 ? "it" : "them") + " back from the Recycle Bin.", 13.5, "IbSoft"); about.TextWrapping = TextWrapping.Wrap; about.Margin = new Thickness(0, 6, 0, 14);
         var bin = Strong(Btn("Move to the Recycle Bin", "Also removes it from the real folder", () => { ClosePop(); _ = ToBin(real, rest); })); bin.Padding = new Thickness(16, 9); ToolTip.SetTip(bin, null);
-        var hide = Btn("Only hide here", "The real file stays where it is", () => { ClosePop(); _board.Delete(list); }); hide.Padding = new Thickness(14, 9); var no = Btn("Cancel", "Change nothing", ClosePop); no.Padding = new Thickness(14, 9);
+        var hide = Btn("Only hide here", "The real file stays where it is", () => { ClosePop(); _board.Delete(list); }); Soft(hide); var no = Btn("Cancel", "Change nothing", ClosePop); no.Padding = new Thickness(14, 9);
         Pop(new StackPanel { Width = 400, Margin = new Thickness(14, 12), Children = { head, about, new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { bin, hide, no } } } }, new Point(Bounds.Width / 2, Bounds.Height * 0.3), center: true); bin.Focus();
     }
     async Task ToBin(List<Note> real, List<Note> rest)

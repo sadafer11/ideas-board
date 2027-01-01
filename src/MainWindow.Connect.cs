@@ -31,7 +31,7 @@ public sealed partial class MainWindow
         if (_connecting) return; _connecting = true; RefillConnections(); var problem = await Books.Import(path); _connecting = false;
         if (problem != null) { Tell(problem); RefillConnections(); return; } AddIns.Turn(AddIns.Goodreads, true);
         while (_board.Busy || _editing != null) await Task.Delay(300);
-        _board.BeforeFill(); int added = _board.FillBooks(); SaveSoon(); RefillConnections(); if (_settings.IsVisible) ToggleSettings();
+        _board.BeforeFill(); int added = _board.FillBooks(); SaveSoon(); RefillConnections(); CloseSettings();
         Tell(added == 0 ? "Your books are up to date." : Count(added, "book") + " added to your Books. Their covers come in one by one.", true);
         if (_board.ShelfOf(Books.Group) is { } books) { if (!BoardView.Within(_board.Current, books)) _board.FlyTo(books); }
     }
@@ -75,7 +75,7 @@ public sealed partial class MainWindow
     string _booksFor = ""; List<Book>? _booksFound; string? _booksProblem; CancellationTokenSource? _booksStop;
     void ShowBooks(Point? at)
     {
-        _booksFor = ""; _booksFound = null; _booksProblem = null; ShowList("Find a book to put on the board", query => ListBooks(query.Trim(), at)); Where(2);
+        _booksFor = ""; _booksFound = null; _booksProblem = null; ShowList("Search", "Find a book to put on the board", query => ListBooks(query.Trim(), at)); Where(2);
     }
     void ListBooks(string query, Point? at)
     {
@@ -100,7 +100,7 @@ public sealed partial class MainWindow
     {
         _booksStop?.Cancel(); var stop = _booksStop = new CancellationTokenSource(); _booksFor = query; _booksProblem = null; _booksFound = null;
         try { await Task.Delay(600, stop.Token); } catch (OperationCanceledException) { return; }
-        var (found, problem) = await Connection.Try(() => Books.Covers.Search(query, stop.Token)); if (stop.IsCancellationRequested || _list == null || !_search.IsVisible) return;
+        var (found, problem) = await Connection.Try(() => Books.Covers.Search(query, stop.Token)); if (stop.IsCancellationRequested || _list == null || !_search.Open) return;
         _booksFound = found ?? (problem == null ? null : []); _booksProblem = problem; Refresh();
     }
 
@@ -111,28 +111,10 @@ public sealed partial class MainWindow
     async Task UpdateCalendars(bool asked)
     {
         _calendarAsked = DateTime.UtcNow; var before = Calendars.Events; var problem = await Calendars.Update(); while (_board.Busy) await Task.Delay(200);
-        _board.RefreshUpcoming(); if (_week.IsVisible && !before.SequenceEqual(Calendars.Events)) FillWeek(); if (asked) RefillConnections();
+        _board.RefreshUpcoming(); if (_week.Open && !before.SequenceEqual(Calendars.Events)) FillWeek(); if (asked) RefillConnections();
         if (asked) { if (problem != null) Tell(problem); else Tell("Your calendar is up to date.", true); }
     }
     void AddUpcoming(Point? at) { if (Calendars.Count == 0) ShowConnections("Google Calendar"); else _board.AddUpcoming(at); }
-
-    /// An event in the week: only to look at, or to make a note of.
-    Border EventCard(CalendarEntry e, DateOnly day)
-    {
-        var time = Words(Calendars.Time(e), 11.5, "IbSoft"); var name = Words(e.Title, 13.5, "IbInk", Look.Text); name.TextWrapping = Avalonia.Media.TextWrapping.Wrap; name.MaxLines = 3; name.TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis; name.LineHeight = 17;
-        var words = new StackPanel { Spacing = 1, Children = { time, name } }; if (e.Place != null) { var p = Words(e.Place, 11.5, "IbSoft"); p.TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis; words.Children.Add(p); }
-        var card = new Border { Child = words, [!Border.CornerRadiusProperty] = Rounds.Of(Rounds.Item), Padding = new Thickness(10, 7, 8, 8), BorderThickness = new Thickness(1.2), Background = Avalonia.Media.Brushes.Transparent, Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand) }.Use(Border.BorderBrushProperty, "IbEdge");
-        ToolTip.SetTip(card, e.Title + "\n" + Calendars.Time(e) + (e.Place == null ? "" : "\n" + e.Place) + (e.Calendar == "" ? "" : "\nCalendar: " + e.Calendar));
-        card.PointerPressed += (_, a) =>
-        {
-            a.Handled = true; Pop(new StackPanel { MinWidth = 200, Children = { Row("Make a note of it", null, () =>
-            {
-                ClosePop(); CloseWeek(); if (_board.Current.IsAuto) _board.FlyTo(_board.Root);
-                _board.AddElements([new Note { Title = e.Title, Body = string.Join("\n", new[] { e.AllDay ? null : Calendars.Time(e), e.Place }.OfType<string>()), Due = day }], _board.FreeSpot(), inside: false);
-            }) } }, a.GetPosition(this));
-        };
-        return card;
-    }
 
     // ---------- GitHub ----------
 

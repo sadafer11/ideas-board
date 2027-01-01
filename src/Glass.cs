@@ -50,6 +50,7 @@ public static class Wall
         if (theme >= 50) return theme - 50 is var k && k < 7 ? PlainWall + new[] { 0, 1, 4, 6, 5, 7, 8 }[k] : PlainOwn;
         return style == Skin.Liquid ? theme >= Waves.All.Length ? Own : Liquid + theme : theme;
     }
+    public static string NameOf(int which) => which == Own || which == LiquidOwn ? "My desktop" : which == PlainOwn ? "Your own color" : IsPlain(which) ? Plains[which - PlainWall].Name : which >= Liquid ? Waves.All[which - Liquid].Name : "Soft " + All[which].Name.ToLowerInvariant();
     /// A color of the person's own: light or dark enough for the words on it.
     public static Color OwnColor(double hue, double strength, bool dark) => dark ? new HslColor(1, hue, strength * 0.6, 0.11).ToRgb() : new HslColor(1, hue, strength * 0.85, 0.90).ToRgb();
     static (SKImage, Color) Flat(int k, bool dark, int wide)

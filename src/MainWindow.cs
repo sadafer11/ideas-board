@@ -83,18 +83,18 @@ public sealed partial class MainWindow : Window
         _notice = Panel(new StackPanel { Spacing = 6, Children = { _noticeText, _noticeRow } });
         _notice.IsVisible = false; _notice.Padding = new Thickness(14); _notice.Margin = new Thickness(14, BarHeight + 8, 14, 14);
         _notice.HorizontalAlignment = HorizontalAlignment.Center; _notice.VerticalAlignment = VerticalAlignment.Top;
-        if (problem != null) { _mayBackup = false; Tell(problem + " Menu, Backups has a copy of every day.", false, ("Open Backups", ShowBackups)); }
+        if (problem != null) { _mayBackup = false; Tell(problem + " Settings, Data has a copy of every day.", false, ("Open Backups", ShowBackups)); }
 
         _hint.Use(TextBlock.ForegroundProperty, "IbSoft"); _level.Use(TextBlock.ForegroundProperty, "IbInk"); _name.Use(TextBlock.ForegroundProperty, "IbInk"); _noticeText.Use(TextBlock.ForegroundProperty, "IbInk");
         _overlay.Children.Add(_tools); _overlay.Children.Add(_editor); BuildDraw();
-        BuildSearch(); BuildLog(); BuildWeek(); BuildSongs(); BuildMusic(); BuildSettings(); BuildPop(); BuildTour(); BuildPhoto(); _roller = new AlbumBar(_board) { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, IsVisible = false }; _map = new MiniMap(_board) { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 16, 18), IsVisible = false };
-        Content = new Grid { Children = { _board, _music, _roller, _corner, _hint, _map, _overlay, _dock, _pens, _photo, _bar, _ringLayer, _handle, _songs, _musicBox, _settings, _tour, _notice, _search, _log, _week, _shade, _popLayer } };
+        BuildSearch(); BuildLog(); BuildWeek(); BuildSettings(); BuildSongs(); BuildMusic(); BuildPop(); BuildTour(); BuildPhoto(); _roller = new AlbumBar(_board) { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, IsVisible = false }; _map = new MiniMap(_board) { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 16, 18), IsVisible = false };
+        Content = new Grid { Children = { _board, _music, _roller, _corner, _hint, _map, _overlay, _dock, _pens, _photo, _bar, _ringLayer, _handle, _songs, _tour, _notice, _shade, _popLayer } }; foreach (var s in Sides) ((Grid)Content).Children.Insert(((Grid)Content).Children.IndexOf(_tour), s.Box);
         KeepBars();
 
         _board.Writing = () => _editing != null || _popLayer.IsVisible;
         _board.ViewChanged += Sync; _board.ViewChanged += CheckPhoto; _board.PictureRequested += n => { if (!ShowPhoto(n)) { if (n.Kind == ElementKind.File) TellLost(n); else Tell("This picture is no longer on this PC.", true); } };
         _board.EditRequested += StartEdit; _board.Refused += t => Tell(t, true); _board.TagRequested += SearchTag; _board.RuleRequested += a => ShowRule(a, null);
-        _board.MenuRequested += ShowMenu; _board.SongsRequested = ShowSongs;
+        _board.MenuRequested += ShowMenu; _board.AddRequested += ShowAdd; _board.FindRequested += SearchIn; _board.SongsRequested = ShowSongs;
         _board.OpenRequested += OpenOutside; _board.FolderOpened += n => _ = ReadInto(n, true); _board.FolderRequested += n => { if (Sets.FolderOf(n) is { } f) OpenFolder(f); };
         _board.ArrowMenuRequested += ShowArrowMenu;
         _board.ContentChanged += SaveSoon; _board.Dropped += InAlbumNow; _board.MovedByMap += MovedNow;
@@ -113,10 +113,7 @@ public sealed partial class MainWindow : Window
             if (side == PointerUpdateKind.XButton1Pressed) { if (PutAway()) return; } else if (_photoOf != null || SongsOpen) return;
             _board.SideButton(e.GetCurrentPoint(this).Properties);
         }, RoutingStrategies.Tunnel);
-        // A click beside the settings puts them away; dragging the board leaves them open.
-        Point? beside = null;
-        _board.AddHandler(PointerPressedEvent, (_, e) => { _board.PutsAway = _editing != null || _settings.IsVisible; beside = _settings.IsVisible && e.GetCurrentPoint(_board).Properties.IsLeftButtonPressed ? e.GetPosition(_board) : null; FinishEdit(true); }, RoutingStrategies.Tunnel);
-        _board.AddHandler(PointerReleasedEvent, (_, e) => { if (beside is { } b && _settings.IsVisible && Math.Abs(e.GetPosition(_board).X - b.X) + Math.Abs(e.GetPosition(_board).Y - b.Y) < 5) ToggleSettings(); beside = null; }, RoutingStrategies.Bubble, true);
+        _board.AddHandler(PointerPressedEvent, (_, _) => { _board.PutsAway = _editing != null; FinishEdit(true); }, RoutingStrategies.Tunnel);
         PrepareDrop(); PrepareFolders(); _look.Tick += (_, _) => LookAgain();
         Closing += (_, e) => { _board.CancelLift(); FinishEdit(true); _save.Stop(); SaveNow(); CloseFloats(); _music.Leave(); if (StepBack(e)) return; if (_tray != null) _tray.IsVisible = false; Toast.Away(); };
         Opened += (_, _) => { if (_opened) return; _opened = true; SeeThrough(); _board.Focus(); PaintFrame(); StartFilms(); if (!_quiet) { StartConnections(); StartCapture(); } StartCare(); if (Store.Fresh) StartTour(); };
@@ -139,8 +136,8 @@ public sealed partial class MainWindow : Window
     /// passing: good news that goes away by itself.
     void Tell(string text, bool passing = false, (string Name, Action Act)? more = null)
     {
-        _noticeRow.Children.Clear(); if (more is { } m) _noticeRow.Children.Add(Btn(m.Name, m.Name, () => { _notice.IsVisible = false; m.Act(); }));
-        _noticeRow.Children.Add(Btn("Close", "Hide this message", () => _notice.IsVisible = false)); _noticeText.Text = text; _notice.IsVisible = true; _hush.Stop(); if (passing) _hush.Start();
+        _noticeRow.Children.Clear(); if (more is { } m) _noticeRow.Children.Add(Soft(Btn(m.Name, m.Name, () => { _notice.IsVisible = false; m.Act(); })));
+        _noticeRow.Children.Add(Soft(Btn("Close", "Hide this message", () => _notice.IsVisible = false))); _noticeText.Text = text; _notice.IsVisible = true; _hush.Stop(); if (passing) _hush.Start();
     }
     readonly StackPanel _noticeRow = new() { Orientation = Orientation.Horizontal, Spacing = 4 };
 
@@ -164,7 +161,7 @@ public sealed partial class MainWindow : Window
         _level.FontFamily = _name.FontFamily = Look.Project; _level.FontSize = Look.ProjectSize(19); _name.FontSize = Look.ProjectSize(20);
         _toolsFor = null; _toolsMark = null; _crumbFor = null; if (Drawing) MarkPens();
         _board.Restyle(); PaintFrame();
-        foreach (var i in new Visual[] { _bar, _photo, _dock, _pens, _corner, _overlay, _songs, _musicBox, _handle, _settings, _search, _log, _week }.SelectMany(v => v.GetSelfAndVisualDescendants2())) i.InvalidateVisual();
+        foreach (var i in new Visual[] { _bar, _photo, _dock, _pens, _corner, _overlay, _songs, _handle }.Concat(Sides.Select(s => s.Box)).SelectMany(v => v.GetSelfAndVisualDescendants2())) i.InvalidateVisual();
         foreach (var f in _floats) f.Restyle(); MusicLook(); Sync();
     }
 
@@ -318,10 +315,11 @@ public sealed partial class MainWindow : Window
     {
         bool ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control), shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
         if (_popLayer.IsVisible) { if (e.Key == Key.Escape) { ClosePop(); e.Handled = true; } return; }
-        if (_search.IsVisible) { SearchKey(e, ctrl); return; }
-        if (_week.IsVisible) { WeekKey(e, ctrl); return; }
-        if (SongsOpen && !_settings.IsVisible) { SongKey(e, ctrl); return; }
-        if (_log.IsVisible) { if (e.Key == Key.Escape || ctrl && e.Key == Key.H) CloseLog(); e.Handled = e.Key is not (Key.Tab or Key.PageUp or Key.PageDown); return; }
+        // A panel at the right has its own keys while it is in use. The board beside it stays usable.
+        if (InSide(_search)) { SearchKey(e, ctrl); if (e.Handled) return; if (!ctrl) return; }
+        if (InSide(_week)) { WeekKey(e, ctrl); if (e.Handled) return; }
+        if (ctrl && e.Key == Key.W && _week.Open) { CloseWeek(); e.Handled = true; return; } if (ctrl && e.Key == Key.H && _log.Open) { CloseLog(); e.Handled = true; return; }
+        if (SongsOpen && !(_side != null && _side != _musicSide && (e.Key == Key.Escape || _side.Box.IsKeyboardFocusWithin))) { SongKey(e, ctrl); return; }
         if (_photoOf != null && !ctrl && !e.KeyModifiers.HasFlag(KeyModifiers.Alt)) { PhotoKey(e); return; } if (_photoOf != null) ClosePhoto();
         if (_tour.IsVisible && _editing == null && e.Key is Key.Escape or Key.Enter) { if (e.Key == Key.Escape) EndTour(); else NextTour(); e.Handled = true; return; }
         if (_marking != null) return;
@@ -333,10 +331,11 @@ public sealed partial class MainWindow : Window
             return;
         }
         e.Handled = true;
-        if (_settings.IsVisible && e.Key == Key.Escape) { if (_connections && _app != null) OpenApp(null); else ToggleSettings(); return; }
+        if (e.Key == Key.Escape && _side != null && _side != _musicSide) { PutAway(); return; }
         // Inside the settings, plain keys belong to the control in use.
         if (_musicBox.IsKeyboardFocusWithin && !ctrl && e.Key is not (Key.F1 or Key.F2)) { if (e.Key == Key.Escape) { if (_mFind.IsFocused && !string.IsNullOrEmpty(_mFind.Text)) _mFind.Text = ""; else _board.Focus(); return; } if (e.Key == Key.Space && !_mFind.IsFocused) { MusicFlip(); return; } e.Handled = false; return; }
-        if (_settings.IsKeyboardFocusWithin && (!ctrl || FocusManager?.GetFocusedElement() is TextBox)) { e.Handled = false; return; }
+        if (!ctrl && (InSide(_log) || InSide(_week)) && e.Key is not (Key.F1 or Key.Home)) { e.Handled = false; return; }
+        if (_settings.Box.IsKeyboardFocusWithin && (!ctrl || FocusManager?.GetFocusedElement() is TextBox)) { e.Handled = false; return; }
         switch (e.Key)
         {
             case Key.Escape: if (!_board.CancelArrow() && !_board.CancelLift()) { if (_board.PickedMark != null) _board.PickMark(null); else if (Drawing) StopDrawing(); else if (_board.Selected != null) _board.Select(null); else _board.ZoomOut(); } break;

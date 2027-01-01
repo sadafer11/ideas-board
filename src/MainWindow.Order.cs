@@ -22,7 +22,7 @@ public sealed partial class MainWindow
             CloseSearch(); _board.SendTo(list, to); if (Sets.FolderOf(to) != null) return;
             Tell(what + (list.Count == 1 ? " is" : " are") + " now in “" + (to.Parent == null ? Boards.Open.Name : Search.TitleOf(to)) + "”. Ctrl+Z brings " + (list.Count == 1 ? "it" : "them") + " back.", true);
         }
-        ShowList("Send " + what + " to…", query =>
+        ShowList("Send to", "Send " + what + " to…", query =>
         {
             var words = Search.Words(query);
             void Place(Note n) => AddRow(n.Album != null ? "album" : n.IsProject ? "board" : "text", Marked(Search.TitleOf(n), words, 15), null, Search.PathOf(n.Parent), n.IsProject ? Count(n.Children.Count, "item") : "", () => Send(n));
@@ -45,7 +45,7 @@ public sealed partial class MainWindow
     {
         if (list.Count == 0) return; string what = list.Count == 1 ? "“" + Search.TitleOf(list[0]) + "”" : list.Count + " things"; var from = list[0].Parent;
         var all = new List<Note>(); void Walk(Note n) { foreach (var c in n.Children) { if (list.Contains(c)) continue; if (c.Album == null) Walk(c); else if (c != from && BoardView.CanHold(c, list)) all.Add(c); } } Walk(_board.Root);
-        ShowList("Put " + what + " in an album", query =>
+        ShowList("Put in an album", "Put " + what + " in an album", query =>
         {
             var words = Search.Words(query); var fits = all.Where(n => Search.Has(Search.TitleOf(n), words)).OrderByDescending(n => n.Modified).ToList(); string name = query.Trim();
             foreach (var n in fits) AddRow("album", Marked(Search.TitleOf(n), words, 15), null, Search.PathOf(n.Parent), Count(n.Children.Count, "item"), () => { CloseSearch(); _board.SendTo(list, n); if (Sets.FolderOf(n) == null) InAlbumNow(list.Count, n); });
@@ -98,7 +98,7 @@ public sealed partial class MainWindow
     void OpenBoard(BoardEntry b)
     {
         if (b == Boards.Open) return;
-        FinishEdit(true); ClosePop(); if (_search.IsVisible) CloseSearch(); if (_log.IsVisible) CloseLog(); if (_week.IsVisible) CloseWeek();
+        FinishEdit(true); ClosePop(); CloseSearch(); CloseLog(); CloseWeek();
         _board.CancelLift(); _save.Stop(); if (!SaveNow()) return;   // never leave a board that is not saved
         Boards.Choose(b); var file = Store.Load(out var problem); Activity.Load(); Trash.Load();
         _toolsFor = null; _crumbFor = null; NameBoard(); _board.Show(file); if (problem != null) Tell(problem);
