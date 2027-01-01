@@ -84,13 +84,13 @@ public sealed class Ring
         }
         public override void Render(DrawingContext g)
         {
-            var box = new Rect(Bounds.Size); g.FillRectangle(Brushes.Transparent, box); if (_seen == 0 || box.Width < 100) return; var at = box.Deflate(Out - 5); const double r = 12, l = 10;
+            var box = new Rect(Bounds.Size); g.FillRectangle(Brushes.Transparent, box); if (_seen == 0 || box.Width < 100) return; var at = box.Deflate(Out - 4); const double r = 10, l = 1;
             foreach (var (x, y) in new[] { (-1, -1), (1, -1), (-1, 1), (1, 1) })
             {
                 bool hot = _over == (x, y); var c = new Point(x < 0 ? at.X : at.Right, y < 0 ? at.Y : at.Bottom); var line = new StreamGeometry();
                 using (var d = line.Open()) { d.BeginFigure(new(c.X, c.Y - y * (r + l)), false); d.LineTo(new(c.X, c.Y - y * r)); d.ArcTo(new(c.X - x * r, c.Y), new Size(r, r), 0, false, x == y ? SweepDirection.Clockwise : SweepDirection.CounterClockwise); d.LineTo(new(c.X - x * (r + l), c.Y)); d.EndFigure(false); }
                 // Light with a dark edge, so that it is seen on any background.
-                g.DrawGeometry(null, new ImmutablePen(new ImmutableSolidColorBrush(Palette.Fade(Colors.Black, 0.4 * _seen)), hot ? 7 : 5, null, PenLineCap.Round), line); g.DrawGeometry(null, new ImmutablePen(new ImmutableSolidColorBrush(Palette.Fade(Colors.White, (hot ? 1 : 0.85) * _seen)), hot ? 4 : 2.5, null, PenLineCap.Round), line);
+                g.DrawGeometry(null, new ImmutablePen(new ImmutableSolidColorBrush(Palette.Fade(Colors.Black, (hot ? 0.35 : 0.2) * _seen)), hot ? 4.5 : 2.5, null, PenLineCap.Round), line); g.DrawGeometry(null, new ImmutablePen(new ImmutableSolidColorBrush(Palette.Fade(Colors.White, (hot ? 0.95 : 0.5) * _seen)), hot ? 2.5 : 1.5, null, PenLineCap.Round), line);
             }
         }
     }
