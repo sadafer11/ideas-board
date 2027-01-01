@@ -21,7 +21,7 @@ public abstract class Floating : Panel
 /// Above: it stands over the window, a little apart from it, and is no wider than it looks.
 public sealed class WindowPill : Floating
 {
-    public const double Off = 10, Row = 34, Gap = 13; readonly bool _above; public WindowPill(Control buttons, bool above = false) { _above = above; Children.Add(new Bubble(buttons, Row)); }
+    public const double Off = 10, Row = 34, Gap = 13; readonly bool _above; public WindowPill(Control buttons, bool above = false) { _above = above; Children.Add(new Bubble(buttons, Row) { Firm = above }); }
     public double Wide { get { Children[0].Measure(Size.Infinity); return Children[0].DesiredSize.Width; } }
     public override double HighAt(Size window) => _above ? Row + Gap : Off + Row + 4;
     protected override Size MeasureOverride(Size z) { Children[0].Measure(Size.Infinity); return new(0, HighAt(z)); }

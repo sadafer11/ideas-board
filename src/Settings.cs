@@ -48,6 +48,7 @@ public sealed class Settings
 
     /// The part of Windows that plays videos and music takes seconds to start. It starts a moment after the app, so that nobody waits for it.
     public bool PlayerReady { get; set; } = true;
+    public bool Subtitles { get; set; }            // under videos of YouTube
     public bool PlayInside { get; set; } = true;    // videos and PDFs open in a floating window, music in the panel at the right
     public Dictionary<string, double[]> Floats { get; set; } = [];   // where each kind of floating window was, and how large
     public Dictionary<string, double[]> Stops { get; set; } = [];   // where one stopped watching: the second, and when that was

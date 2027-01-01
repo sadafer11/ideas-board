@@ -18,7 +18,7 @@ public sealed partial class MainWindow
         if (Playable.From(n) is not { } what) return false; if (what.Kind == Playable.Music) return PlayNote(n); if (!what.IsPage && !File.Exists(what.Page.LocalPath)) return false;
         if (what.Kind != Playable.Picture && !FloatWindow.CanPlay) { Tell(NoPlayer); return false; }
         var key = what.Page.AbsoluteUri; if (_floats.FirstOrDefault(f => f.Key == key) is { } there) { if (there.WindowState == WindowState.Minimized) there.WindowState = WindowState.Normal; there.Activate(); return true; }
-        var w = new FloatWindow(what, key, Named(n), !_floats.Any(f => f.Plays)) { OpenPage = Start }; Leads(w, n, what); w.Started += _music.Pause;
+        var w = new FloatWindow(what, key, Named(n), !_floats.Any(f => f.Plays)) { OpenPage = Start }; Leads(w, n, what); w.Anew = () => Float(n); w.Started += _music.Pause;
         w.Place(this, MusicRoom, _floats.Count); _floats.Add(w); w.Closed += (_, _) => { _floats.Remove(w); SaveSoon(); }; w.Show(this); return true;
     }
     const string NoPlayer = "Playing here needs Microsoft WebView2, which is missing on this PC. It opens outside instead.";
