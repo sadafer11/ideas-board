@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>IdeasBoard</AssemblyName>
+    <RootNamespace>IdeasBoard</RootNamespace>
+    <Version>0.30.0</Version>
+    <AssemblyTitle>Ideas Board</AssemblyTitle>
+    <Product>Ideas Board</Product>
+    <ApplicationIcon>Fonts/icon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.*" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.*" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.*" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.*" />
+    <PackageReference Include="Ical.Net" Version="5.2.4" />
+    <PackageReference Include="Avalonia.Controls.WebView" Version="12.1.2" />
+    <PackageReference Include="z440.atl.core" Version="8.2.0" />
+    <PackageReference Include="Velopack" Version="1.2.161" />
+  </ItemGroup>
+  <ItemGroup><AvaloniaResource Include="Fonts/*.ttf;Fonts/icon.ico" /></ItemGroup>
+</Project>

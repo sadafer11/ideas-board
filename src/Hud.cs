@@ -1,0 +1,138 @@
+using System.Runtime.InteropServices;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+
+namespace IdeasBoard;
+
+/// A bar with buttons over a floating window, that can go away. Windows draws films over everything in their own window,
+/// so there the bar is a small window of its own, just as large as it looks.
+sealed class Hud
+{
+    readonly FloatWindow _of; readonly Control _body; readonly DispatcherTimer _fade = new(DispatcherPriority.Normal) { Interval = TimeSpan.FromMilliseconds(15) };
+    public Window? Own { get; private set; } public bool On { get; private set; } = true; PixelPoint _at; bool _gone, _away; long _last;
+
+    public Hud(FloatWindow of, Control body, bool own, bool top)
+    {
+        _of = of; _body = body; _fade.Tick += (_, _) => Fade();
+        if (!own) { body.VerticalAlignment = top ? VerticalAlignment.Top : VerticalAlignment.Bottom; ((Panel)of.Content!).Children.Add(body); return; }
+        body.VerticalAlignment = VerticalAlignment.Stretch; body.Height = double.NaN; if (body is Floating) body.LayoutUpdated += (_, _) => Outline();
+        Own = new Window { WindowDecorations = WindowDecorations.None, TransparencyLevelHint = [WindowTransparencyLevel.Transparent], Background = Brushes.Transparent, ShowActivated = false, ShowInTaskbar = false, CanResize = false, WindowStartupLocation = WindowStartupLocation.Manual, Content = body, Title = of.Title };
+        TextOptions.SetTextRenderingMode(Own, TextRenderingMode.Antialias); Own.AddHandler(InputElement.KeyDownEvent, of.OnKey, RoutingStrategies.Tunnel); Own.Closing += (_, e) => { if (!_gone && !e.IsProgrammatic) { e.Cancel = true; of.Close(); } };
+    }
+    public void Open(bool above) { if (Own is not { } w) return; w.Topmost = above; w.Show(_of); if (w.ActualTransparencyLevel == WindowTransparencyLevel.None) w.Use(Avalonia.Controls.Primitives.TemplatedControl.BackgroundProperty, "IbSolid"); }
+    public void Above(bool above) { if (Own != null) Own.Topmost = above; }
+    public void Gone() { _gone = true; _fade.Stop(); Own?.Close(); Own = null; }
+    public void Restyle() { if (Own is { } w) { w.FontFamily = Look.Buttons; foreach (var v in w.GetVisualDescendants()) v.InvalidateVisual(); } }
+
+    /// The window of a bar is never closed or hidden while the film is open: it only turns clear, and lets the pointer through.
+    /// Hiding and showing it again and again left it empty now and then.
+    public void Show(bool on)
+    {
+        if (on == On || _gone) return; On = on; _body.IsHitTestVisible = on; if (on) Away(false); _last = Environment.TickCount64; _fade.Start(); Fade();
+    }
+    void Fade()
+    {
+        long now = Environment.TickCount64; double by = Math.Clamp((now - _last) / 130.0, 0, 1); _last = now; _body.Opacity = Math.Clamp(_body.Opacity + (On ? by : -by), 0, 1); _body.InvalidateVisual();
+        if (_body.Opacity == (On ? 1 : 0)) { _fade.Stop(); if (!On) Away(true); }
+    }
+    [DllImport("user32.dll")] static extern int SetWindowRgn(nint window, nint shape, bool draw);
+    [DllImport("gdi32.dll")] static extern nint CreateRectRgn(int x, int y, int right, int bottom);
+    [DllImport("gdi32.dll")] static extern nint CreateRoundRectRgn(int x, int y, int right, int bottom, int w, int h);
+    [DllImport("gdi32.dll")] static extern int CombineRgn(nint into, nint a, nint b, int how);
+    [DllImport("gdi32.dll")] static extern bool DeleteObject(nint what);
+    string _outline = "";
+    /// Between bubbles the pointer reaches the film below.
+    void Outline()
+    {
+        if (!OperatingSystem.IsWindows() || _away || _gone || Own is not { } w || _body is not Floating all || w.TryGetPlatformHandle() is not { } h) return; double s = w.RenderScaling;
+        var said = s + "/" + string.Join("/", all.Children.Select(b => b.Bounds)); if (said == _outline) return; _outline = said; nint sum = CreateRectRgn(0, 0, 0, 0);
+        foreach (var b in all.All) { var r = b.Bounds.Inflate(1.5); int d = (int)(2 * (b.Around(b.Bounds.Size) + 1.5) * s); var one = CreateRoundRectRgn((int)(r.X * s), (int)(r.Y * s), (int)Math.Ceiling(r.Right * s) + 1, (int)Math.Ceiling(r.Bottom * s) + 1, d, d); CombineRgn(sum, sum, one, 2); DeleteObject(one); }
+        SetWindowRgn(h.Handle, sum, true);
+    }
+    void Away(bool away)
+    {
+        if (away == _away || Own is not { } w) return; _away = away;
+        if (!OperatingSystem.IsWindows()) w.Position = away ? new(-9000, -9000) : _at; else if (w.TryGetPlatformHandle() is { } h) SetWindowRgn(h.Handle, away ? CreateRectRgn(0, 0, 0, 0) : 0, true); _outline = ""; Outline();
+    }
+    public double High(Size window) => _body is Floating b ? b.HighAt(window) : FloatWindow.Top;
+    public void Shape(double corner) { if (_body is EdgeBar b && b.Corner != corner) { b.Corner = corner; b.InvalidateVisual(); } }
+    public void Place(PixelPoint at, Size size)
+    {
+        if (Own is not { } w) return; if (Math.Abs(w.Width - size.Width) > 0.5 || Math.Abs(w.Height - size.Height) > 0.5 || double.IsNaN(w.Width)) { w.Width = size.Width; w.Height = size.Height; }
+        _at = at; if (w.Position != at && (!_away || OperatingSystem.IsWindows())) w.Position = at;
+    }
+    public PixelRect Box() => Own is { } w ? new(_at, PixelSize.FromSize(w.ClientSize, w.RenderScaling)) : _body.IsEffectivelyVisible ? new(_body.PointToScreen(default), PixelSize.FromSize(_body.Bounds.Size, _of.RenderScaling)) : default;
+    /// Near one of its bubbles counts too, so that the way from the film to them does not make them go.
+    public bool Holds(PixelPoint p)
+    {
+        if (!On || !(Box() is var box && box.Contains(p))) return false; if (_body is not Floating all) return true;
+        var at = (p - box.Position).ToPoint(Own?.RenderScaling ?? _of.RenderScaling); return all.All.Any(b => b.Bounds.Inflate(12).Contains(at));
+    }
+}
+
+/// The face of a bar: a part of the edge of its window, as wide as the window and with the same round corners.
+sealed class EdgeBar : Decorator
+{
+    public const double Round = 8;   // as Windows rounds a window
+    /// Bare: it lies on the frame of the window and needs no face of its own.
+    public bool Top, Bare; public double Corner;
+    protected override Size MeasureOverride(Size z) { Child?.Measure(z.Deflate(new Thickness(6, 0))); return new(Child?.DesiredSize.Width ?? 0, double.IsNaN(Height) ? 0 : Height); }
+    protected override Size ArrangeOverride(Size z) { Child?.Arrange(new Rect(6, 0, Math.Max(0, z.Width - 12), z.Height)); return z; }
+    public override void Render(DrawingContext g)
+    {
+        double w = Bounds.Width, h = Bounds.Height, r = Corner; if (w < 20 || h < 10) return; if (Bare) { g.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size)); return; } var shape = new StreamGeometry();
+        using (var c = shape.Open())
+        {
+            if (Top) { c.BeginFigure(new(0, h), true); c.LineTo(new(0, r)); Arc(c, new(r, 0), r); c.LineTo(new(w - r, 0)); Arc(c, new(w, r), r); c.LineTo(new(w, h)); }
+            else { c.BeginFigure(new(0, 0), true); c.LineTo(new(w, 0)); c.LineTo(new(w, h - r)); Arc(c, new(w - r, h), r); c.LineTo(new(r, h)); Arc(c, new(0, h - r), r); }
+            c.EndFigure(true);
+        }
+        g.DrawGeometry(new ImmutableSolidColorBrush(Palette.Fade(Look.Glass ? Glass.Dye : Palette.Panel, Look.Liquid ? 0.72 : 0.88)), null, shape); double y = Top ? h - 0.5 : 0.5;
+        g.DrawLine(new ImmutablePen(new ImmutableSolidColorBrush(Palette.Fade(Palette.Edge, 0.55)), 1), new(0, y), new(w, y));
+    }
+    static void Arc(StreamGeometryContext c, Point to, double r) { if (r > 0) c.ArcTo(to, new Size(r, r), 0, false, SweepDirection.Clockwise); else c.LineTo(to); }
+}
+
+/// Where the pointer is on the screen, and whether its left button is down, whichever window has it.
+static class Pointing
+{
+    [StructLayout(LayoutKind.Sequential)] struct Spot { public int X, Y; }
+    [DllImport("user32.dll")] static extern bool GetCursorPos(out Spot p);
+    [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
+    [DllImport("user32.dll")] static extern int GetSystemMetrics(int what);
+    [DllImport("user32.dll")] static extern nint WindowFromPoint(Spot p);
+    [DllImport("user32.dll")] static extern nint GetAncestor(nint window, uint what);
+    [DllImport("libX11.so.6")] static extern nint XOpenDisplay(nint name);
+    [DllImport("libX11.so.6")] static extern nint XDefaultRootWindow(nint display);
+    [DllImport("libX11.so.6")] static extern bool XQueryPointer(nint display, nint window, out nint root, out nint child, out int x, out int y, out int wx, out int wy, out uint mask);
+    static nint _display; static bool _none;
+
+    public static bool Read(out PixelPoint at, out bool down)
+    {
+        at = default; down = false;
+        if (OperatingSystem.IsWindows())
+        {   // The main button can be the right one.
+            if (!GetCursorPos(out var p)) return false; at = new(p.X, p.Y); down = (GetAsyncKeyState(GetSystemMetrics(23) != 0 ? 2 : 1) & 0x8000) != 0; return true;
+        }
+        if (_none || !OperatingSystem.IsLinux()) return false;
+        try { if (_display == 0) _display = XOpenDisplay(0); if (_display == 0) { _none = true; return false; } if (!XQueryPointer(_display, XDefaultRootWindow(_display), out _, out _, out int x, out int y, out _, out _, out uint mask)) return false; at = new(x, y); down = (mask & 256) != 0; return true; }
+        catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException) { _none = true; return false; }
+    }
+
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(nint window, out uint process);
+    /// Whether something else lies in front there: another app, or one of these other windows of ours. A hint beside a button,
+    /// or a small helper window of the page, is a part of the window it belongs to.
+    public static bool Covered(PixelPoint p, IEnumerable<Window> others)
+    {
+        if (!OperatingSystem.IsWindows() || WindowFromPoint(new Spot { X = p.X, Y = p.Y }) is not (not 0 and var hit)) return false; var top = GetAncestor(hit, 2);
+        if (others.Any(w => w.TryGetPlatformHandle() is { } h && h.Handle == top)) return true;
+        GetWindowThreadProcessId(GetAncestor(top, 3), out uint whose); return whose != Environment.ProcessId;
+    }
+}
