@@ -46,6 +46,8 @@ public sealed class Settings
     public bool Guides { get; set; } = true;        // notes line up with each other while dragging
     public int Map { get; set; }                    // 0 when useful, 1 always, 2 never
 
+    /// The part of Windows that plays videos and music takes seconds to start. It starts a moment after the app, so that nobody waits for it.
+    public bool PlayerReady { get; set; } = true;
     public bool PlayInside { get; set; } = true;    // videos and PDFs open in a floating window, music in the panel at the right
     public Dictionary<string, double[]> Floats { get; set; } = [];   // where each kind of floating window was, and how large
     public Dictionary<string, double[]> Stops { get; set; } = [];   // where one stopped watching: the second, and when that was

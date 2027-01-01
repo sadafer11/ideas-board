@@ -22,6 +22,8 @@ sealed class Hud
     {
         _of = of; _body = body; _fade.Tick += (_, _) => Fade();
         if (!own) { body.VerticalAlignment = top ? VerticalAlignment.Top : VerticalAlignment.Bottom; ((Panel)of.Content!).Children.Add(body); return; }
+        // A hint has no room in a window as small as its bar: it would lie on the buttons beside it.
+        if (body is Floating) ToolTip.SetServiceEnabled(body, false);
         body.VerticalAlignment = VerticalAlignment.Stretch; body.Height = double.NaN; if (body is Floating) body.LayoutUpdated += (_, _) => Outline();
         Own = new Window { WindowDecorations = WindowDecorations.None, TransparencyLevelHint = [WindowTransparencyLevel.Transparent], Background = Brushes.Transparent, ShowActivated = false, ShowInTaskbar = false, CanResize = false, WindowStartupLocation = WindowStartupLocation.Manual, Content = body, Title = of.Title };
         TextOptions.SetTextRenderingMode(Own, TextRenderingMode.Antialias); Own.AddHandler(InputElement.KeyDownEvent, of.OnKey, RoutingStrategies.Tunnel); Own.Closing += (_, e) => { if (!_gone && !e.IsProgrammatic) { e.Cancel = true; of.Close(); } };
@@ -127,6 +129,29 @@ static class Pointing
     }
 
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(nint window, out uint process);
+    [DllImport("user32.dll")] static extern nint GetWindow(nint window, uint which); [DllImport("user32.dll")] static extern int GetWindowLongW(nint window, int what);
+    [DllImport("user32.dll")] static extern bool SetWindowPos(nint window, nint after, int x, int y, int w, int h, uint how);
+    /// Windows opens a window that belongs to another one now and then behind it, and leaves it there until something else changes their order.
+    /// These are put right in front of it, the last one foremost. Costs next to nothing when they are there already.
+    public static void InFront(Window of, params Window?[] bars)
+    {
+        if (!OperatingSystem.IsWindows() || of.TryGetPlatformHandle() is not { Handle: not 0 and var film }) return;
+        var want = bars.Select(b => b?.TryGetPlatformHandle()?.Handle ?? 0).Where(h => h != 0).ToHashSet(); var above = film; for (int i = 0; i < 40 && want.Count > 0 && (above = GetWindow(above, 3)) != 0; i++) want.Remove(above); if (want.Count == 0) return;
+        foreach (var b in bars) if (b?.TryGetPlatformHandle() is { Handle: not 0 and var bar })
+        {   // Behind the one that is right in front of the film now, so that other apps stay before all of it.
+            var front = film; while ((front = GetWindow(front, 3)) != 0 && bars.Any(o => o?.TryGetPlatformHandle()?.Handle == front)) { } if (front != 0 && !of.Topmost && (GetWindowLongW(front, -20) & 8) != 0) front = 0; SetWindowPos(bar, front, 0, 0, 0, 0, 0x213);
+        }
+    }
+    [StructLayout(LayoutKind.Sequential)] struct Threads { public int Size, Flags; public nint Active, Focus, Capture, Menu, Sizing, Caret; public int L, T, R, B; }
+    [DllImport("user32.dll")] static extern bool GetGUIThreadInfo(uint thread, ref Threads info);
+    [DllImport("user32.dll")] static extern bool PostMessageW(nint window, uint what, nint a, nint b);
+    /// Ends a press for the window that has it, far outside of it, so that nothing there is clicked.
+    public static void LetGo(PixelPoint p)
+    {
+        if (!OperatingSystem.IsWindows() || WindowFromPoint(new Spot { X = p.X, Y = p.Y }) is not (not 0 and var hit)) return;
+        var t = new Threads { Size = Marshal.SizeOf<Threads>() }; var whose = GetGUIThreadInfo(GetWindowThreadProcessId(hit, out _), ref t) && t.Capture != 0 ? t.Capture : hit; bool right = GetSystemMetrics(23) != 0;
+        PostMessageW(whose, right ? 0x205u : 0x202u, 0, unchecked((nint)(int)0xF000F000));
+    }
     /// Whether something else lies in front there: another app, or one of these other windows of ours. A hint beside a button,
     /// or a small helper window of the page, is a part of the window it belongs to.
     public static bool Covered(PixelPoint p, IEnumerable<Window> others)

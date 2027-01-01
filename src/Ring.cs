@@ -14,13 +14,13 @@ public sealed class Ring
 {
     /// How far it reaches out of the window, and into it where something of ours may lie there.
     public const double Out = 12, In = 6, Corner = 26;
-    readonly FloatWindow _of; readonly double _in; readonly bool _bar; readonly Window _own; readonly Face _face; bool _gone, _here = true; bool _clear = true; string _cut = ""; PixelPoint _at;
+    readonly FloatWindow _of; readonly double _in; readonly Window _own; readonly Face _face; bool _gone, _here = true; bool _clear = true; string _cut = ""; PixelPoint _at;
     /// Where one pulls: -1, 0 or 1 across and down.
     public Action<int, int>? Pulled;
 
-    public Ring(FloatWindow of, bool over, bool bar)
+    public Ring(FloatWindow of, bool over)
     {
-        _of = of; _in = over ? In : 0; _bar = bar; _face = new Face(this);
+        _of = of; _in = over ? In : 0; _face = new Face(this);
         _own = new Window { WindowDecorations = WindowDecorations.None, TransparencyLevelHint = [WindowTransparencyLevel.Transparent], Background = Brushes.Transparent, ShowActivated = false, ShowInTaskbar = false, CanResize = false, WindowStartupLocation = WindowStartupLocation.Manual, Content = _face, Title = of.Title };
         _own.AddHandler(InputElement.KeyDownEvent, of.OnKey, Avalonia.Interactivity.RoutingStrategies.Tunnel); _own.Closing += (_, e) => { if (!_gone && !e.IsProgrammatic) { e.Cancel = true; of.Close(); } };
     }
@@ -87,7 +87,7 @@ public sealed class Ring
             var box = new Rect(Bounds.Size); g.FillRectangle(Brushes.Transparent, box); if (_seen == 0 || box.Width < 100) return; var at = box.Deflate(Out - 5); const double r = 12, l = 10;
             foreach (var (x, y) in new[] { (-1, -1), (1, -1), (-1, 1), (1, 1) })
             {
-                if (y < 0 && _of._bar) continue; bool hot = _over == (x, y); var c = new Point(x < 0 ? at.X : at.Right, y < 0 ? at.Y : at.Bottom); var line = new StreamGeometry();
+                bool hot = _over == (x, y); var c = new Point(x < 0 ? at.X : at.Right, y < 0 ? at.Y : at.Bottom); var line = new StreamGeometry();
                 using (var d = line.Open()) { d.BeginFigure(new(c.X, c.Y - y * (r + l)), false); d.LineTo(new(c.X, c.Y - y * r)); d.ArcTo(new(c.X - x * r, c.Y), new Size(r, r), 0, false, x == y ? SweepDirection.Clockwise : SweepDirection.CounterClockwise); d.LineTo(new(c.X - x * (r + l), c.Y)); d.EndFigure(false); }
                 // Light with a dark edge, so that it is seen on any background.
                 g.DrawGeometry(null, new ImmutablePen(new ImmutableSolidColorBrush(Palette.Fade(Colors.Black, 0.4 * _seen)), hot ? 7 : 5, null, PenLineCap.Round), line); g.DrawGeometry(null, new ImmutablePen(new ImmutableSolidColorBrush(Palette.Fade(Colors.White, (hot ? 1 : 0.85) * _seen)), hot ? 4 : 2.5, null, PenLineCap.Round), line);

@@ -1,4 +1,4 @@
-﻿IDEAS BOARD - prototype 0.31
+IDEAS BOARD - prototype 0.31
 
 INSTALL IT (Windows 11, 64-bit)
 1. Close any older version first.
@@ -108,9 +108,12 @@ seconds on, and the speed (each press is the next one), with the sound at the ri
 away when the mouse rests. Drag the film to move its window, double-click it to fill the
 screen. Space plays and pauses, Left and Right move 10 seconds.
 YouTube and Vimeo keep their own buttons inside the picture; those sites ask for that. The
-window buttons are in a wide bar just above the film. Drag that bar to move the window.
+window buttons are in a small bar just above it. Drag the picture to move the window, from
+anywhere without buttons.
 To resize any of these windows, pull at a side or a corner. Point at the window and marks
 show where. Films and pictures keep their shape.
+The player gets ready shortly after the app starts, so that videos open at once. To save
+memory instead: Menu, Settings, Moving around, "Start videos at once", Off.
 Prefer everything outside? Menu, Settings, Moving around, "Videos, music and PDFs".
 
 EXPORT

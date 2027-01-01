@@ -100,6 +100,7 @@ public sealed partial class MainWindow : Window
         _board.ContentChanged += SaveSoon; _board.Dropped += InAlbumNow; _board.MovedByMap += MovedNow;
         _hush.Tick += (_, _) => { _hush.Stop(); _notice.IsVisible = false; };
         _save.Tick += (_, _) => { if (!_board.Busy) { _save.Stop(); SaveNow(); } };
+        _early.Tick += (_, _) => { if (_board.Busy || _editing != null) return; _early.Stop(); if (Settings.Now.PlayerReady && Settings.Now.PlayInside && _board.Has(Floats)) _music.Warm(); }; Opened += (_, _) => _early.Start();
         _warm.Tick += (_, _) => { if (SongsOpen && Environment.TickCount64 - _songsAt < 900) return; _warm.Stop(); _music.Warm(); };
         // What is being written is saved about every second, without waiting for the end of it.
         _writing.Tick += (_, _) => { _writing.Stop(); if (_editing != null || _marking != null) SaveSoon(); };
@@ -199,6 +200,7 @@ public sealed partial class MainWindow : Window
     // ---------- keeping the panels in step with the board ----------
 
     /// Gets the player ready once something that plays was chosen, but never while a list of songs is rising.
+    readonly DispatcherTimer _early = new() { Interval = TimeSpan.FromSeconds(2.5) };
     readonly DispatcherTimer _warm = new() { Interval = TimeSpan.FromMilliseconds(350) }; Note? _warmFor;
     void Sync()
     {

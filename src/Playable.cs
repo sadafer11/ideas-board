@@ -16,7 +16,7 @@ public sealed record Playable(string Kind, Uri Page, double W, double H, bool Is
     public static Playable? From(Note n) => n.Kind switch
     {
         ElementKind.Link when n.Url != null => FromUrl(n.Url),
-        ElementKind.File when n.FilePath != null => FromFile(n.FilePath) is { } p ? p.Kind == Picture && n.MediaW > 0 && !BoardView.IsIcon(n) ? p with { W = Snug(n).Width, H = Snug(n).Height } : p : null,
+        ElementKind.File when n.FilePath != null => FromFile(n.FilePath) is { } p ? p.Kind == Picture && n.MediaW > 0 && !BoardView.IsIcon(n) ? p with { W = Snug(n).Width, H = Snug(n).Height } : p.Kind == Video && n.MediaW > 0 && n.MediaH > 0 && !BoardView.IsIcon(n) ? p with { W = n.MediaW * Math.Min(640 / n.MediaW, 560 / n.MediaH), H = n.MediaH * Math.Min(640 / n.MediaW, 560 / n.MediaH) } : p : null,
         ElementKind.Image when n.Media != null && Path.Combine(Store.Media, n.Media) is var f => new(Picture, new Uri(f), Snug(n).Width, Snug(n).Height, false),
         _ => null,
     };
@@ -81,6 +81,8 @@ public sealed record Playable(string Kind, Uri Page, double W, double H, bool Is
 
     /// Asks a page from elsewhere how far its video is, and how long. It says nothing during an advert.
     public const string HowFar = "(()=>{const v=document.querySelector('video');return v&&isFinite(v.duration)&&!document.querySelector('.ad-showing')?Math.round(v.currentTime)+' '+Math.round(v.duration):''})()";
+    /// Only looks: 1 when there is no button, link, slider or menu of the page at this place.
+    public static string Free(double x, double y) => FormattableString.Invariant($"(()=>{{const e=document.elementFromPoint({x:0},{y:0}),v=document.querySelector('video'),c=e&&e.closest('button,a[href],input,select,textarea,iframe,[role=button],[role=slider],[role=menu],[role=dialog],[role=link],[draggable=true],[class*=progress],[class*=volume],[class*=chrome-bottom],[class*=controls],[class*=settings],[class*=-ad-]');return c&&!(v&&c.contains(v))?'0':'1'}})()");
     public const string Running = "(()=>{const v=document.querySelector('video');return v&&!v.paused?'1':''})()";
     public static (double At, double Long)? Far(string? said)
     {

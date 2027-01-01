@@ -112,6 +112,8 @@ public sealed partial class MainWindow
 
         Head("Videos, music and PDFs"); Say("Videos and PDFs open in a window you can move around, and music plays at the right of the board. Or all of it opens outside the app.");
         all.Children.Add(Choice(["In the app", "Outside"], s.PlayInside ? 0 : 1, i => { s.PlayInside = i == 0; _toolsFor = null; SaveSoon(); Sync(); }));
+        Head("Start videos at once"); Say("The player gets ready a moment after the app opens, so that the first video does not take seconds to start. It uses some memory for that.");
+        all.Children.Add(Choice(["On", "Off"], s.PlayerReady ? 0 : 1, i => { s.PlayerReady = i == 0; if (s.PlayerReady) _early.Start(); SaveSoon(); }));
 
         Head("When the app opens");
         all.Children.Add(Choice(["Where I left off", "Main board"], s.StartOnMain ? 1 : 0, i => { s.StartOnMain = i == 1; SaveSoon(); }));

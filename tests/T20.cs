@@ -27,5 +27,10 @@ public static class T20 {
   { Size S(double dx,double dy,int x,int y,double shape=16/9.0)=>FloatWindow.Pulled(new(640,360),dx,dy,x,y,shape,0,0,new(240,0),new(1200,700)); bool Is(Size a,double w,double h)=>Math.Abs(a.Width-w)<1&&Math.Abs(a.Height-h)<1;
     Ok(Is(S(160,0,1,0),800,450)&&Is(S(-160,0,-1,0),800,450)&&Is(S(0,90,0,1),800,450)&&Is(S(0,-90,0,-1),800,450),"any side can be pulled, and a film keeps its shape"); Ok(Is(S(160,90,1,1),800,450)&&Is(S(-160,-90,-1,-1),800,450),"and any corner"); Ok(S(9000,0,1,0) is var big&&big.Width<=1201&&big.Height<=701&&Math.Abs(S(-9000,0,1,0).Width-240)<1,"never too big or too small"); Ok(Is(S(100,50,1,1,0),740,410)&&Is(S(100,50,1,0,0),740,360),"pages go to any shape");
     var z=new Size(400,300); Ok(Ring.Side(new(2,150),z)==(-1,0)&&Ring.Side(new(398,298),z)==(1,1)&&Ring.Side(new(200,1),z)==(0,-1),"each part of the edge pulls its own side"); }
+  // films: their shape is known before they are there, and where a page may be held to move it
+  { var f=Path.Combine(Path.GetTempPath(),"shape.mp4"); Playable Of(double w,double h)=>Playable.From(new Note{Kind=ElementKind.File,Title="f",FilePath=f,FileName="shape.mp4",Media="t.jpg",MediaW=w,MediaH=h})!;
+    var wide=Of(1920,1080); var tall=Of(1080,1920); Ok(Math.Abs(wide.W-640)<1&&Math.Abs(wide.H-360)<1&&Math.Abs(tall.W-315)<1&&Math.Abs(tall.H-560)<1,"a film opens in its own shape"); Ok(Of(0,0) is{W:640,H:400},"and in the usual one when that is not known");
+    var js=Playable.Free(12.4,30.6); Ok(js.Contains("elementFromPoint(12,31)")&&js.Contains("button"),"a page is asked what is under the pointer");
+    var pill=new WindowPill(new Border{Width=120,Height=20},true); Ok(pill.HighAt(new(640,360))==WindowPill.Row+WindowPill.Gap&&pill.Wide>=120&&pill.Wide<200,"the small bar above a film is only as wide as its buttons"); }
   return bad; }
 }

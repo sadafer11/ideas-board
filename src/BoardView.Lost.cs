@@ -9,6 +9,7 @@ public sealed partial class BoardView
         return Sets.FolderOf(n) is { } f ? (n, f) : n.Kind == ElementKind.File && n.FilePath is { } p ? (n, p) : null;
     }
     public List<(Note Card, string Path)> Places() => Everything().Where(n => !IsReal(n)).Select(PlaceOf).OfType<(Note, string)>().ToList();
+    public bool Has(Func<Note, bool> what) => Everything().Any(what);
     public Note? CardOf(string path) => Everything().FirstOrDefault(n => n.Kind == ElementKind.File && path.Equals(n.FilePath, StringComparison.OrdinalIgnoreCase));
 
     /// These cards now stand for files and folders in another place. One step to undo.
