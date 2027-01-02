@@ -120,7 +120,7 @@ public sealed class FloatWindow : Window
         if (_shape > 0 && !down && WindowState == WindowState.Normal && ClientSize is { Width: > 0 } z && Math.Abs((z.Width - Across) / _shape + Down - z.Height) > 2) { if (Math.Abs(z.Width - _was.Width) >= Math.Abs(z.Height - _was.Height)) Fit(z.Width); else Fit((z.Height - Down) * _shape + Across); }
         else if (!down) _was = ClientSize;
     }
-    static readonly List<FloatWindow> All = []; bool _paused; double _left;
+    static readonly List<FloatWindow> All = []; public static bool Any => All.Count > 0; bool _paused; double _left;
     IEnumerable<Window> Others() { foreach (var f in All) if (f != this) { yield return f; if (f._bar.Own is { } a) yield return a; if (f._deck?.Own is { } b) yield return b; yield return f._ring.Own; } }
     PixelRect Box() => new(this.PointToScreen(default), PixelSize.FromSize(ClientSize, RenderScaling));
     /// The bars go where the window goes.

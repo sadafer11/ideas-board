@@ -369,7 +369,7 @@ public static class Store
     public static void Write(BoardFile f, string folder)
     {
         Directory.CreateDirectory(folder); string main = Path.Combine(folder, "board.json"), tmp = main + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(f, BoardJson.Default.BoardFile));
+        using (var to = File.Create(tmp)) JsonSerializer.Serialize(to, f, BoardJson.Default.BoardFile);
         if (File.Exists(main)) File.Replace(tmp, main, Path.Combine(folder, "board.previous.json")); else File.Move(tmp, main);
     }
 

@@ -23,12 +23,16 @@ public sealed partial class MainWindow
         };
         if (ProblemLog.StoppedBefore()) Tell("The app stopped by itself last time. Your board is as it was last saved, and the reason is in the problem log.", false, ("Open the log", OpenLog));
         WithWindows.Refresh(); if (Settings.Now.FromBrowser) { BrowserButton.Remove(); Settings.Now.FromBrowser = false; SaveSoon(); }
-        _minute.Tick += (_, _) => { Remind(); if (_day.Open && _dayOf != Dues.Today) FillDay(); if (DateTime.UtcNow - _looked > TimeSpan.FromHours(12)) _ = LookForNew(false); };
+        _minute.Tick += (_, _) => { if (_music.Rest()) _warmFor = null; TidyMemory(); Remind(); if (_day.Open && _dayOf != Dues.Today) FillDay(); if (DateTime.UtcNow - _looked > TimeSpan.FromHours(12)) _ = LookForNew(false); };
         _minute.Start(); DispatcherTimer.RunOnce(() => { Remind(); _ = LookForNew(false); }, TimeSpan.FromSeconds(6));
     }
 
     /// Started together with Windows: nothing to see but the icon next to the clock.
     public void StartQuiet() { _quiet = true; ShowTray(); StartCare(); StartConnections(); }
+
+    bool _swept;
+    /// While another app is in use, this one gives back the memory it has to spare, once.
+    void TidyMemory() { if (IsActive) { _swept = false; return; } if (_swept) return; _swept = true; GC.Collect(2, GCCollectionMode.Aggressive, true, true); }
 
     void OpenLog() { if (File.Exists(ProblemLog.FilePath)) Start(ProblemLog.FilePath); else Tell("Nothing has gone wrong so far, so there is no log.", true); }
 

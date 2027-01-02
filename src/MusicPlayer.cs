@@ -129,6 +129,13 @@ public sealed partial class MusicPlayer : Canvas
     Track? _last;
     /// The part that plays takes seconds to start the first time. Once someone looks at a film it starts already, where nobody sees it, and the film comes at once.
     public void Warm() { if (_file != null || _spot != null || !FloatWindow.CanPlay) return; try { (_file = Make(Way.File)).Navigate(new Uri("about:blank")); } catch (Exception e) when (e is InvalidOperationException or PlatformNotSupportedException or System.Runtime.InteropServices.COMException or DllNotFoundException) { _file = null; } }
+    int _unused;
+    /// Called every minute. What was made ready but plays nothing takes a lot of memory, so after a while it goes. True when it went: looking at something that plays gets it ready again.
+    public bool Rest()
+    {
+        if (_file == null || _way == Way.File || FloatWindow.Any) { _unused = 0; return false; } if (++_unused < 10) return false; _unused = 0;
+        Children.Remove(_file); _file = null; if (_frame is { } old) { Drop(old); _frame = null; } return true;
+    }
     /// Another device plays on when the app closes, just as with Spotify itself.
     public void Leave() { KeepStop(); if (_way != Way.Far) Pause(); }
 

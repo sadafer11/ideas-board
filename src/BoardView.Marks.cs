@@ -21,7 +21,7 @@ public sealed partial class BoardView
 
     // ---------- where they are ----------
 
-    Mark? _mark, _draft; Point _draftAt; List<Point>? _stroke; int _grip; string? _markBefore; Rect _markStart; bool _pulled, _erased;
+    Mark? _mark, _draft; Point _draftAt; List<Point>? _stroke; int _grip; Snap? _markBefore; Rect _markStart; bool _pulled, _erased;
     public Mark? PickedMark => _mark;
     public void PickMark(Mark? m) { if (_mark == m) return; _mark = m; if (m != null) { Select(null); _arrow = null; } Wake(); ViewChanged?.Invoke(); }
 
@@ -166,7 +166,7 @@ public sealed partial class BoardView
         if (_press == Press.Mark && _pulled && _markBefore != null) Back(_markBefore); else if (_press == Press.Draw && _erased && _markBefore != null) { Push(_markBefore); Changed(Current); }
         _draft = null; _stroke = null; _pulled = _erased = false; Wake();
     }
-    void Back(string before) { Push(before); _pulled = false; Undo(); if (_redo.Count > 0) _redo.RemoveAt(_redo.Count - 1); }
+    void Back(Snap before) { Push(before); _pulled = false; Undo(); if (_redo.Count > 0) _redo.RemoveAt(_redo.Count - 1); }
 
     // ---------- moving and changing ----------
 

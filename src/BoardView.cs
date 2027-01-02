@@ -51,14 +51,14 @@ public sealed partial class BoardView : Control
     bool _ticking; double _last;
     static double Now => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
     bool _placed, _pointerHere; Point _glow; double _glowPower;
-    readonly List<string> _undo = new(), _redo = new();
+    readonly List<Snap> _undo = new(), _redo = new();
 
     // mouse state
     enum Press { None, Pan, Note, Resize, Frame, Arrow, Shelf, Draw, Mark }
     Press _press; Point _pressAt, _mouse; Note? _pressNote, _hover, _resizing;
-    sealed class Lift { public required Note N; public required Note From; public double GX, GY, Scale, SX, SY; public required List<(Note N, int Index, double X, double Y)> All; public Note? Over; public double OverSince; public bool Into, Out, New, Drawer; public MapSpot? Map; public required string Before; }
+    sealed class Lift { public required Note N; public required Note From; public double GX, GY, Scale, SX, SY; public required List<(Note N, int Index, double X, double Y)> All; public Note? Over; public double OverSince; public bool Into, Out, New, Drawer; public MapSpot? Map; public required Snap Before; }
     Lift? _lift;
-    string? _resizeBefore; Rect _resizeStart;
+    Snap? _resizeBefore; Rect _resizeStart;
 
     public BoardView(BoardFile file)
     {
@@ -377,22 +377,22 @@ public sealed partial class BoardView : Control
     // ---------- editing ----------
 
     static readonly BoardJson Compact = new(new JsonSerializerOptions(BoardJson.Default.Options) { WriteIndented = false });
-    string Snapshot() => JsonSerializer.Serialize(Root, Compact.Note);
-    void Push(string before)
+    Snap Snapshot() => new(Root, Compact);
+    void Push(Snap before)
     {
         _undo.Add(before); _redo.Clear();
-        while (_undo.Count > 60 || (_undo.Count > 5 && _undo.Sum(u => (long)u.Length) > 80_000_000)) _undo.RemoveAt(0);
+        while (_undo.Count > 60 || (_undo.Count > 5 && _undo.Sum(u => u.Size) > 40_000_000)) _undo.RemoveAt(0);
     }
     void Changed(Note n) { Note.CountVersion++; n.Modified = DateTimeOffset.Now; LayOpen(); ContentChanged?.Invoke(); Wake(); ViewChanged?.Invoke(); if (!_quiet) TidySoon(n); }
 
     public bool CanUndo => _undo.Count > 0; public bool CanRedo => _redo.Count > 0;
     public void Undo() => Step(_undo, _redo);
     public void Redo() => Step(_redo, _undo);
-    void Step(List<string> from, List<string> to)
+    void Step(List<Snap> from, List<Snap> to)
     {
         if (from.Count == 0 || _slide != null || _lift != null || _resizing != null) return;
         to.Add(Snapshot()); Drawn? moved = _drawn.TryGetValue(from[^1], out var with) ? with : null; if (moved != null) _drawn.Add(to[^1], new(moved.Out, moved.In));
-        var root = JsonSerializer.Deserialize(from[^1], BoardJson.Default.Note)!;
+        var root = from[^1].Read();
         from.RemoveAt(from.Count - 1);
         root.Link(); if (moved != null) PutBack(moved, Root);
         // The usual outline may have been changed in between.

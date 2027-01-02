@@ -11,7 +11,7 @@ public sealed partial class BoardView
 
     /// What a step put in the drawer and took out of it. It goes with the step when that is undone.
     sealed record Drawn(List<DrawerItem> In, List<DrawerItem> Out);
-    readonly ConditionalWeakTable<string, Drawn> _drawn = new();
+    readonly ConditionalWeakTable<Snap, Drawn> _drawn = new();
 
     bool OverDrawer(Lift l)
     {

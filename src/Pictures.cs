@@ -15,12 +15,14 @@ public static class Pictures
     public static bool IsPicture(string path) => Types.Contains(Path.GetExtension(path).ToLowerInvariant());
 
     /// Three sizes of one picture. The tiny one is always kept, so that hundreds of posters can be in view at once.
-    /// The large one takes up to 25 times the room of the small one, so it is only read for a picture that is really shown that large.
-    sealed class Entry { public SKImage? Large, Small, Tiny; public bool Missing, Reading; public long Bytes, Used; }
+    /// The large one takes up to 25 times the room of the small one, so it is only read for a picture that is really shown that large,
+    /// no larger than it is needed, and let go again some time after it was last seen.
+    /// Level: what was read of it. 0 the tiny one, 1 the small one too, 2 a large one for a part of the window, 3 as large as it gets.
+    sealed class Entry { public SKImage? Large, Small, Tiny; public bool Missing, Reading; public long Bytes, Used, Seen; public int Level = -1; }
     static readonly Dictionary<string, Entry> Cache = new();
     static long _bytes, _clock;
     const long Budget = 500_000_000;
-    const int TinySide = 96, SmallSide = 480;
+    const int TinySide = 96, SmallSide = 480, PartSide = 1200, LargeSide = 2400;
     static readonly SemaphoreSlim Readers = new(3);
     public static event Action? Loaded;
 
@@ -35,9 +37,35 @@ public static class Pictures
         if (!Cache.TryGetValue(file, out var e)) Cache[file] = e = new Entry();
         missing = e.Missing; e.Used = ++_clock;
         if (size <= TinySide && e.Tiny != null) return e.Tiny;
-        bool large = size > SmallSide, there = large ? e.Large != null : size > TinySide ? e.Small != null : e.Tiny != null;
-        if (!there && !e.Missing && !e.Reading) Start(file, e, large ? 2 : size > TinySide ? 1 : 0);
-        return (large ? e.Large ?? e.Small : e.Small) ?? e.Tiny;
+        int level = size <= TinySide ? 0 : size <= SmallSide ? 1 : size <= PartSide ? 2 : 3;
+        if (level > 1) { e.Seen = Environment.TickCount64; if (!_looking && !Rest.IsEnabled) Rest.Start(); }
+        if (e.Level < level && !e.Missing && !e.Reading) Start(file, e, level);
+        return (level > 1 ? e.Large ?? e.Small : e.Small) ?? e.Tiny;
+    }
+
+    // ---------- letting go ----------
+
+    static DispatcherTimer? _rest; static DispatcherTimer Rest => _rest ??= Resting(); static bool _looking;
+    const int Unseen = 20_000;
+    static DispatcherTimer Resting() { var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(Unseen / 2) }; t.Tick += (_, _) => Look_(); return t; }
+    /// A board that nobody touches is not drawn, so what was not asked for may still be in view. It is drawn once more to find out.
+    static void Look_()
+    {
+        long now = Environment.TickCount64; var all = Cache.Values.Where(Heavy).ToList(); if (all.Count == 0) { Rest.Stop(); return; } if (all.All(e => now - e.Seen < Unseen)) return;
+        Rest.Stop(); _looking = true; Loaded?.Invoke();
+        DispatcherTimer.RunOnce(() => { _looking = false; LetGo(now); }, TimeSpan.FromSeconds(1));
+    }
+    static bool Heavy(Entry e) => e.Large != null && e.Large != e.Small;
+    /// Lets go of the large copies that were not seen since then. The small ones stay, so nothing is ever missing.
+    static void LetGo(long since)
+    {
+        bool any = false; foreach (var e in Cache.Values) if (Heavy(e) && !e.Reading && e.Seen < since) { e.Large = null; e.Level = 1; _bytes -= e.Bytes; e.Bytes = Room(e.Small!); _bytes += e.Bytes; any = true; } if (any) Sweep();
+    }
+    static bool _sweeping;
+    /// .NET does not know how large a picture is, so without this one that is let go could stay in memory for a long time.
+    public static void Sweep()
+    {
+        if (_sweeping) return; _sweeping = true; DispatcherTimer.RunOnce(() => { _sweeping = false; GC.Collect(2, GCCollectionMode.Forced, false); }, TimeSpan.FromSeconds(1.5));
     }
 
     static readonly Dictionary<string, Color> Tints = new();
@@ -58,21 +86,21 @@ public static class Pictures
     /// The file has changed, or has come back.
     public static void Again(string file) { if (Cache.Remove(file, out var e)) _bytes -= e.Bytes; }
 
-    /// level: 0 the tiny one, 1 the small one too, 2 all three.
     static void Start(string file, Entry e, int level)
     {
         e.Reading = true; _reading++;
         _ = Task.Run(async () =>
         {
             await Readers.WaitAsync();
-            SKImage? large = null, small = null, tiny = null;
-            try { (large, small, tiny) = Read(Path.Combine(Store.Media, file), level); } catch (Exception) { } finally { Readers.Release(); }
+            SKImage? large = null, small = null, tiny = null; int got = level;
+            try { (large, small, tiny, got) = Read(Path.Combine(Store.Media, file), level); } catch (Exception) { } finally { Readers.Release(); }
             Dispatcher.UIThread.Post(() =>
             {
                 e.Reading = false; _reading--; e.Missing = tiny == null; e.Tiny ??= tiny;
+                if (tiny != null) e.Level = Math.Max(e.Level, got);
                 if (small != null)
                 {
-                    _bytes -= e.Bytes; if (large != null) e.Large = large; e.Small = small;
+                    _bytes -= e.Bytes; if (large != null) e.Large = large; e.Small = large == small ? small : e.Small ?? small;
                     e.Bytes = Room(e.Small) + (e.Large == null || e.Large == e.Small ? 0 : Room(e.Large)); _bytes += e.Bytes; Trim();
                 }
                 Loaded?.Invoke();
@@ -87,20 +115,19 @@ public static class Pictures
         foreach (var e in Cache.Values.Where(e => e.Small != null).OrderBy(e => e.Used).ToList())
         {
             if (_bytes < Budget * 0.7 || e.Used > _clock - 40) break;
-            e.Large = e.Small = null; _bytes -= e.Bytes; e.Bytes = 0;
+            e.Large = e.Small = null; e.Level = 0; _bytes -= e.Bytes; e.Bytes = 0;
         }
-        GC.Collect(2, GCCollectionMode.Optimized, false);
+        Sweep();
     }
 
-    static (SKImage?, SKImage?, SKImage) Read(string path, int level)
+    static (SKImage?, SKImage?, SKImage, int) Read(string path, int level)
     {
-        using var codec = SKCodec.Create(path) ?? throw new InvalidDataException();
+        using var codec = SKCodec.Create(path) ?? throw new InvalidDataException(); int side = Math.Max(codec.Info.Width, codec.Info.Height);
         // A poster is hardly larger than the small copy would be, so there one copy does for both.
-        bool one = Math.Max(codec.Info.Width, codec.Info.Height) <= SmallSide * 1.25;
-        using var bitmap = Upright(codec, level == 2 || one ? 4800 : SmallSide * 2);
-        var tiny = Shrink(bitmap, TinySide); if (level == 0) return (null, null, tiny); if (level == 1 && !one) return (null, Shrink(bitmap, SmallSide), tiny);
-        var large = Shrink(bitmap, 2400);
-        return (large, one ? large : Shrink(bitmap, SmallSide), tiny);
+        bool one = side <= SmallSide * 1.25; if (level == 2 && side <= PartSide * 1.25) level = 3;
+        using var bitmap = Upright(codec, one ? 4800 : level switch { 3 => LargeSide * 2, 2 => PartSide * 2, _ => SmallSide * 2 });
+        var tiny = Shrink(bitmap, TinySide); if (level == 0) return (null, null, tiny, 0); if (one) { var all = Shrink(bitmap, LargeSide); return (all, all, tiny, 3); }
+        return (level == 1 ? null : Shrink(bitmap, level == 2 ? PartSide : LargeSide), Shrink(bitmap, SmallSide), tiny, level);
     }
 
     /// All of a picture, to look at closely, and the size it really has.
