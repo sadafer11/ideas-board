@@ -154,6 +154,11 @@ public sealed class Note
     /// The outline it has, or would have as a project. The usual one can be chosen for the main board; deeper down it is a rectangle.
     [JsonIgnore] public Shape Form => Shape ?? (OnMain ? Settings.Now.Shape : IdeasBoard.Shape.Rectangle);
     [JsonIgnore] public Rect Box => new(X, Y, W, H);
+    /// The room under a project that its name takes.
+    public const double NameRoom = 58;
+    [JsonIgnore] public double Foot => IsProject && Album == null ? NameRoom : 0;
+    /// The box with the name under it.
+    [JsonIgnore] public Rect Full => new(X, Y, W, H + Foot);
 
     /// The room this note takes as a project. For a plain note: what it will take once it gets its first note.
     [JsonIgnore] public Rect ProjectBox
@@ -187,7 +192,7 @@ public sealed class Note
 
     public void Link()
     {
-        Refit(); VK = K; VIX = IX; VIY = IY;   // up to version 1.4 what is inside could reach up to where the name is now
+        Refit(); VK = K; VIX = IX; VIY = IY;   // names of projects in here may need more room than they had
         foreach (var c in Children) { c.Parent = this; c.Link(); }
     }
 
@@ -248,12 +253,33 @@ public sealed class Note
     bool Part(Note o, double share)
     {
         const double gap = 16;
-        double dx = o.Box.Center.X - Box.Center.X, dy = o.Box.Center.Y - Box.Center.Y;
-        double ox = (W + o.W) / 2 + gap - Math.Abs(dx), oy = (H + o.H) / 2 + gap - Math.Abs(dy);
+        double dx = o.Box.Center.X - Box.Center.X, dy = o.Full.Center.Y - Full.Center.Y;
+        double ox = (W + o.W) / 2 + gap - Math.Abs(dx), oy = (Full.Height + o.Full.Height) / 2 + gap - Math.Abs(dy);
         if (ox <= 0.5 || oy <= 0.5) return false;
         if (ox < oy) { double s = dx < 0 ? -ox : ox; X -= s * share; o.X += s * (1 - share); }
         else { double s = dy < 0 ? -oy : oy; Y -= s * share; o.Y += s * (1 - share); }
         return true;
+    }
+
+    /// Up to version 1.4 a project had its name inside. What lies right under one moves down, and all that is below it along with it, so the arrangement stays.
+    public void Space()
+    {
+        foreach (var c in Children) c.Space(); if (Album != null) return;
+        foreach (var p in Children.Where(c => c.Foot > 0).OrderBy(c => c.Y + c.H).ToList())
+        {
+            var name = new Rect(p.X, p.Y + p.H, p.W, p.Foot); var hit = Children.Where(o => o != p && o.Y > p.Box.Center.Y && o.Y > name.Y - 30 && o.Box.Intersects(name)).ToList(); if (hit.Count == 0) continue;
+            double from = hit.Min(o => o.Y), by = name.Bottom - from; foreach (var o in Children) if (o != p && o.Y >= from) o.Y += by;
+            if (Marks != null) foreach (var m in Marks) if (m.Room.Y >= from) m.Y += by;
+        }
+        Refit(); VK = K; VIX = IX; VIY = IY;
+    }
+
+    /// Before this is put on a board: not on the name of a project there, nor with its own name on something.
+    public void OffNames(Note board)
+    {
+        if (board.Album != null) return;
+        foreach (var o in board.Children.Where(o => o != this && o.Foot > 0).OrderBy(o => o.Y)) if (Box.Intersects(new Rect(o.X, o.Y + o.H, o.W, o.Foot)) && Y > o.Box.Center.Y) Y = o.Y + o.H + o.Foot;
+        if (Foot > 0 && board.Children.Where(o => o != this && o.Y > Box.Center.Y && o.Box.Intersects(new Rect(X, Y + H, W, Foot))).Select(o => o.Y).DefaultIfEmpty(double.NaN).Min() is var top && !double.IsNaN(top)) Y = top - H - Foot;
     }
 
     /// A note that turned into a project needs more room: whatever is in the way steps aside.
@@ -276,7 +302,7 @@ public sealed class Note
         if (Children.Count == 0) return null;
         double x0 = double.MaxValue, y0 = double.MaxValue, x1 = double.MinValue, y1 = double.MinValue;
         void With(Rect r) { x0 = Math.Min(x0, r.X); y0 = Math.Min(y0, r.Y); x1 = Math.Max(x1, r.Right); y1 = Math.Max(y1, r.Bottom); }
-        foreach (var c in Children) { With(c.Box); if (c.Pins != null && Album == null) foreach (var m in c.Pins) With(m.Room.Translate(c.Box.Center - default(Point))); }
+        foreach (var c in Children) { With(c.Full); if (c.Pins != null && Album == null) foreach (var m in c.Pins) With(m.Room.Translate(c.Box.Center - default(Point))); }
         if (Marks != null) foreach (var m in Marks) With(m.Room);
         return (x0, y0, x1, y1);
     }
@@ -311,7 +337,7 @@ public sealed class SavedView
 
 public sealed class BoardFile
 {
-    public int Version { get; set; } = 3;
+    public int Version { get; set; } = 4;   // 4: the names of projects stand under them
     public bool Dark { get; set; }
     /// The usual outline of projects when it was saved. Another board may have changed that since.
     public Shape Shape { get; set; }
@@ -348,6 +374,7 @@ public static class Store
                 var f = JsonSerializer.Deserialize(File.ReadAllText(path), BoardJson.Default.BoardFile)
                         ?? throw new JsonException("empty file");
                 f.Root.Link();
+                if (f.Version == 3) try { File.Copy(path, Path.Combine(Boards.Folder, "board.from-1.4.json"), false); } catch (IOException) { }
                 if (f.Version < 3) try { File.Copy(path, Path.Combine(Folder, f.Version < 2 ? "board.from-0.2.json" : "board.from-0.3.json"), false); } catch (IOException) { }
                 return f;
             }

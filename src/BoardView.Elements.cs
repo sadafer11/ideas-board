@@ -39,7 +39,7 @@ public sealed partial class BoardView
             else if (i % across == 0) { x = left; y += high + 30; high = 0; }
             (n.X, n.Y) = Beside(board, n, x, y); x = n.X; y = n.Y;
             n.VK = n.K; n.Appear = 0.6;
-            x += n.W + 30; high = Math.Max(high, n.H); i++;
+            x += n.W + 30; high = Math.Max(high, n.Full.Height); i++;
             AddTo(board, n);
             if (record) Activity.Add(did, n);
         }
@@ -52,8 +52,8 @@ public sealed partial class BoardView
     static (double X, double Y) Beside(Note board, Note n, double x, double y)
     {
         // Something that is still to be written needs a little room to grow.
-        double w = n.W, h = Math.Max(n.H, n.HasSteps || n.Kind == ElementKind.Link ? 150 : 60);
-        bool Free(double px, double py) { var r = new Rect(px - 10, py - 10, w + 20, h + 20); foreach (var o in board.Children) if (o != n && o.Box.Intersects(r)) return false; foreach (var (m, on) in MarksOn(board)) if (on != n && m.Room.Translate(OriginOf(on)).Intersects(r)) return false; return true; }
+        double w = n.W, h = Math.Max(n.H, n.HasSteps || n.Kind == ElementKind.Link ? 150 : 60) + n.Foot;
+        bool Free(double px, double py) { var r = new Rect(px - 10, py - 10, w + 20, h + 20); foreach (var o in board.Children) if (o != n && o.Full.Intersects(r)) return false; foreach (var (m, on) in MarksOn(board)) if (on != n && m.Room.Translate(OriginOf(on)).Intersects(r)) return false; return true; }
         if (Free(x, y)) return (x, y);
         for (double d = 30; d < 3000; d += 30)
             for (int k = 0; k < 16; k++)
@@ -271,7 +271,7 @@ public sealed partial class BoardView
         var progress = project ? n.Progress : default;
         // Dates are said relative to today, so a new day lays them out again.
         int when = n.Due == null && n.Items?.Any(i => i.Due != null) != true ? 0 : Dues.Today.DayNumber * 2 + (n.DueDone ? 1 : 0) + (n.Due?.DayNumber ?? 0) * 4096;
-        var key = (n.Title, n.Body, n.W, project, lit, Look.Version + when, progress.Done, progress.All, project || n.Parent?.Album != null ? 0 : n.Least, n.Tags == null ? null : string.Join(' ', n.Tags));
+        var key = (n.Title, n.Body, n.W, project, lit, Look.Version + when, progress.Done, progress.All, project ? n.Children.Count : n.Parent?.Album != null ? 0 : n.Least, n.Tags == null ? null : string.Join(' ', n.Tags));
         if (t.Title != null && t.Key == key) return t;
         t.Title?.Dispose(); t.Body?.Dispose(); t.Side?.Dispose(); t.Extra?.Dispose(); t.Due?.Dispose(); t.Due = null; t.Tags?.Dispose(); t.Tags = null; t.TagParts = null; foreach (var row in t.Rows) row.Text.Dispose(); foreach (var cell in t.Cells) cell.Text.Dispose(); t.Cells.Clear(); t.Across.Clear(); t.Down.Clear(); t.Summed = false;
         t.Body = t.Side = t.Extra = null; t.Rows.Clear(); foreach (var bar in t.Bars) { bar.Name.Dispose(); bar.Count.Dispose(); } t.Bars.Clear(); t.PicH = t.Left = 0; t.Links = null; t.Key = key;
@@ -280,23 +280,16 @@ public sealed partial class BoardView
         IBrush ink = B(named ? Palette.Ink : Palette.Fade(Palette.SoftInk, 0.8)), soft = B(Palette.SoftInk), text = B(Palette.Mix(Palette.SoftInk, Palette.Ink, 0.5));
         if (project)
         {
-            // All of it stands in the strip at the top: the name, how much is done, and one quiet line under them.
-            var head = Shapes.Head(n.Form, n.ProjectBox); bool mid = Shapes.Middle(n.Form); double w = head.Width, size = Look.ProjectSize(Math.Min(25, body || n.Due != null || n.Tags is { Count: > 0 } || mid && progress.All > 0 ? Math.Max(13, (head.Height - 16) / 1.14) : head.Height * 0.7)), side2 = 0;
-            if (progress.All > 0) { t.Side = new TextLayout($"{progress.Done}/{progress.All}", ButtonFace, 12.5, soft, lineHeight: mid ? 15 : 17); if (!mid) side2 = t.Side.WidthIncludingTrailingWhitespace + 14; }
-            double room = Math.Max(20, w - side2); int lines = 1;
-            using (var whole = new TextLayout(title, ProjectFace, size, ink)) if (whole.WidthIncludingTrailingWhitespace is var long_ && long_ > room) { double by2 = Math.Max(0.72, (room - 1) / long_); size *= by2; double two = size * 2.28; if (long_ * by2 > room && two <= head.Height && (two + 16 <= head.Height + 1 || n.Due == null && n.Tags is not { Count: > 0 })) lines = 2; }
-            double line = size * 1.14; t.Title = new TextLayout(title, ProjectFace, size, ink, mid ? TextAlignment.Center : TextAlignment.Left, TextWrapping.Wrap, TextTrimming.CharacterEllipsis, maxWidth: room, maxLines: lines, lineHeight: line);
-            double y2 = t.Title.Height + 1, x2 = 0; var under = new List<(TextLayout Text, double X)>();
-            void Under(TextLayout l) { if (x2 > 0) x2 += 10; under.Add((l, x2)); x2 += l.WidthIncludingTrailingWhitespace; }
-            if (y2 + 15 <= head.Height + 1)
-            {
-                if (mid && t.Side != null) Under(t.Side);
-                if (n.Due is { } by) { bool ok = Dues.IsDone(n); Under(t.Due = new TextLayout(Dues.Say(by, ok, n.DueAt, n.Again), ButtonFace, 12.5, Dues.Presses(by, ok) ? B(Palette.Accent) : soft, TextAlignment.Left, TextWrapping.NoWrap, TextTrimming.CharacterEllipsis, maxWidth: w, maxLines: 1, lineHeight: 15)); }
-                if (n.Tags is { Count: > 0 } marked && w - x2 > 50) Under(t.Tags = Tags.Lay(marked, w - x2 - 10, ButtonFace, 12.5, TextAlignment.Left, out t.TagParts, 1));
-                if (body && w - x2 > 50) Under(t.Body = new TextLayout(Rich.Plain(n.Body).Split('\n')[0], TextFace, 12.5, soft, TextAlignment.Left, TextWrapping.NoWrap, TextTrimming.CharacterEllipsis, maxWidth: w - x2 - 10, maxLines: 1, lineHeight: 15));
-            }
-            t.Width = w; t.Height = t.Title.Height + (under.Count > 0 ? 16 : 0); t.UnderY = y2;
-            t.Under = under.Select(u => (u.Text, u.X + (mid ? (w - x2) / 2 : 0))).ToList();
+            // It stands under the shape: the name, and one quiet line. What was written about it takes the place of that line under the pointer.
+            double w = n.W, size = Look.ProjectSize(25); using (var whole = new TextLayout(title, ProjectFace, size, ink)) size *= Math.Clamp((w - 1) / Math.Max(1, whole.WidthIncludingTrailingWhitespace), 0.76, 1);
+            TextLayout Small(string s, IBrush b, double most) => new(s, TextFace, 13.5, b, TextAlignment.Left, TextWrapping.NoWrap, TextTrimming.CharacterEllipsis, maxWidth: most, maxLines: 1, lineHeight: 17);
+            t.Title = new TextLayout(title, ProjectFace, size, ink, TextAlignment.Center, TextWrapping.NoWrap, TextTrimming.CharacterEllipsis, maxWidth: w, maxLines: 1, lineHeight: 29);
+            double x = 0; var under = new List<(TextLayout Text, double X)>(); void Under(TextLayout l) { if (x > 0) x += 10; under.Add((l, x)); x += l.WidthIncludingTrailingWhitespace; }
+            if (n.Due is { } by) { bool ok = Dues.IsDone(n); Under(t.Due = Small(Dues.Say(by, ok, n.DueAt, n.Again), Dues.Presses(by, ok) ? B(Palette.Accent) : soft, w)); }
+            if (w - x > 50) Under(t.Side = Small(CountOf(n) + (progress.All > 0 ? $" · {progress.Done}/{progress.All} done" : ""), soft, w - x - 10));
+            if (n.Tags is { Count: > 0 } marked && w - x > 50) Under(t.Tags = Tags.Lay(marked, w - x - 10, TextFace, 13.5, TextAlignment.Left, out t.TagParts, 1));
+            if (body) t.Body = Small(Rich.Plain(n.Body).Split('\n')[0], soft, w);
+            t.Width = Math.Min(w, Math.Max(x, Math.Max(t.Title.WidthIncludingTrailingWhitespace, t.Body?.WidthIncludingTrailingWhitespace ?? 0))); t.Height = 46; t.Under = under.Select(u => (u.Text, u.X + (t.Width - x) / 2)).ToList();
             return t;
         }
 
