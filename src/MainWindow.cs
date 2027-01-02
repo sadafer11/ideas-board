@@ -99,7 +99,7 @@ public sealed partial class MainWindow : Window
         _board.ViewChanged += Sync; _board.ViewChanged += CheckPhoto; _board.PictureRequested += n => { if (!ShowPhoto(n)) { if (n.Kind == ElementKind.File) TellLost(n); else Tell("This picture is no longer on this PC.", true); } };
         _board.EditRequested += StartEdit; _board.Refused += t => Tell(t, true); _board.TagRequested += SearchTag; _board.RuleRequested += a => ShowRule(a, null);
         _board.MenuRequested += ShowMenu; _board.AddRequested += ShowAdd; _board.FindRequested += SearchIn;
-        _board.LockedUsed += (_, app) => TellOff(app); _board.OpenRequested += OpenOutside; _board.FolderOpened += n => _ = ReadInto(n, true); _board.FolderRequested += n => { if (Sets.FolderOf(n) is { } f) OpenFolder(f); };
+        _board.LiveOpened += OpenLive; _board.SongPressed += PressSong; _board.LockedUsed += (_, app) => TellOff(app); _board.OpenRequested += OpenOutside; _board.FolderOpened += n => _ = ReadInto(n, true); _board.FolderRequested += n => { if (Sets.FolderOf(n) is { } f) OpenFolder(f); };
         _board.ArrowMenuRequested += ShowArrowMenu; _board.LinksRequested += (n, p) => ShowLinks(n, p);
         _board.ContentChanged += SaveSoon; _board.ContentChanged += DayChanged; _board.ContentChanged += () => { if (WorkOpen) Dispatcher.UIThread.Post(FillWork); }; _board.CameBack += CameBack; _board.Dropped += InAlbumNow; _board.MovedByMap += MovedNow;
         _hush.Tick += (_, _) => { _hush.Stop(); _notice.IsVisible = false; };
@@ -120,7 +120,7 @@ public sealed partial class MainWindow : Window
         _board.AddHandler(PointerPressedEvent, (_, _) => { _board.PutsAway = _editing != null || _tabling != null; FinishEdit(true); }, RoutingStrategies.Tunnel);
         PrepareDrop(); PrepareFolders(); _look.Tick += (_, _) => LookAgain();
         Closing += (_, e) => { _board.CancelLift(); FinishEdit(true); _save.Stop(); SaveNow(); CloseFloats(); _music.Leave(); if (StepBack(e)) return; if (_tray != null) _tray.IsVisible = false; Toast.Away(); };
-        Opened += (_, _) => { if (_opened) return; _opened = true; SeeThrough(); _board.Focus(); PaintFrame(); StartFilms(); if (!_quiet) { StartConnections(); ShowTray(); } StartCare(); if (Store.Fresh) StartTour(); };
+        Opened += (_, _) => { if (_opened) return; _opened = true; SeeThrough(); _board.Focus(); PaintFrame(); StartFilms(); StartLive(); if (!_quiet) { StartConnections(); ShowTray(); } StartCare(); if (Store.Fresh) StartTour(); };
         _map.SizeChanged += (_, _) => { PlaceBars(); if (_tools.IsVisible && _toolsMark == null) PlaceTools(); };
         foreach (var p in new Control[] { _dock, _more, _find }) p.SizeChanged += (_, _) => Dispatcher.UIThread.Post(Places, DispatcherPriority.Loaded);
         PropertyChanged += (_, e) =>
@@ -287,7 +287,7 @@ public sealed partial class MainWindow : Window
 
     void StartEdit(Note n, bool isNew)
     {
-        if (n.MirrorOf != null) { _board.Reveal(_board.Real(n)); return; } if (!isNew && n.Album == null && _board.Blocks(n)) return;
+        if (n.MirrorOf != null) { _board.Reveal(_board.Real(n)); return; } if (!isNew && n.Album == null && _board.Blocks(n)) return; if (n.Live != null) { EditLive(n); return; }
         if (n.Shelf?.Of.StartsWith(BoardView.TodoList, StringComparison.Ordinal) == true) { Tell("These tasks live in Todoist, so change them there. Checking them off works from here.", true, ("Open Todoist", () => Start("https://app.todoist.com"))); return; }
         FinishEdit(true); ClosePop(); if (n.Table != null) { StartTable(n, isNew); return; }
         _editing = n; _editingNew = isNew;

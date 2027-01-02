@@ -85,6 +85,10 @@ public sealed partial class MainWindow
         Tile("kit", "Template", "A project with its first notes already in it (Ctrl+T)", () => ShowTemplates(at));
         Tile("sticky", "Sticky note", "A small paper that sticks to what you put it on", () => { if (at is { } spot) { StartDrawing(Tool.Move); if (Drawing) _board.PutSticky(spot); } else StartDrawing(Tool.Sticky); });
         Tile("draw", "Draw", "Arrows, lines, shapes and a pen", () => StartDrawing(Tool.Arrow));
+        Group("Live");
+        Tile("clock", "Countdown", "The days until a date", () => NewCountdown(at));
+        Tile("part", "Progress", "How far a project or a list is, wherever it lies", () => ChooseProgress(null, at));
+        Tile("music", "Song", "The song that is playing, with its buttons", () => AddSongCard(at));
         Group("Bring in");
         Tile("image", "Picture", "Pictures from this PC", () => PickFiles(true, at));
         Tile("out", "Link", "A web page, with its name and picture", () => _board.Begin(ElementKind.Link, at));
@@ -156,6 +160,11 @@ public sealed partial class MainWindow
             Icons(Color_([n])); Add("Turn on " + off, null, () => TurnOn(off)); Add("Tags…", null, () => ShowTags([n], p)); Add("Links…", LinkCount(n), () => ShowLinks(n, p));
             Line(); Add("Send to…", "Ctrl+M", () => ShowSend([n])); Add("Put in the drawer", null, () => PutAside([n])); if (!inAlbum) Add("Arrow to…", null, () => _board.BeginArrow(n)); if (n.Parent?.Parent != null) Add("Move out", null, () => _board.MoveOut([n])); Add("Delete", "Del", () => Delete([n])); Show(); return;
         }
+        if (n.Live is { } live)
+        {
+            Icons(Color_([n]), One(!inAlbum && _board.Sizable([n]), "fit", "Size", () => ShowSizes([n], p))); foreach (var (name, _, act) in LiveActions(n, live)) Add(name, null, act); Add("Tags…", null, () => ShowTags([n], p)); Add("Links…", LinkCount(n), () => ShowLinks(n, p));
+            Line(); Add("Send to…", "Ctrl+M", () => ShowSend([n])); Add("Put in the drawer", null, () => PutAside([n])); if (!inAlbum) { Add("Duplicate", "Ctrl+D", () => _board.Duplicate([n])); Add("Arrow to…", null, () => _board.BeginArrow(n)); } if (n.Parent?.Parent != null) Add("Move out", null, () => _board.MoveOut([n])); Add("Delete", "Del", () => Delete([n])); Show(); return;
+        }
         if (n.Album != null)
         {
             Icons(Color_([n]), One(n.Children.Count > 1, "tidy", "Rows", () => ShowTidy(n, null, p)), One(n.Children.Count > 1, "search", "Search", () => SearchIn(n)), One(n.Children.Count > 0, "export", "Export", () => ShowExport(n, p)));
@@ -214,6 +223,11 @@ public sealed partial class MainWindow
         if (_board.LockedBy(n) is { } off)
         {
             _toolRow.Children.Add(Btn("Turn on " + off, "It is turned off, so this cannot be used", () => TurnOn(off))); _toolRow.Children.Add(Btn("Color", "Change the color", () => ShowColors([n]))); _toolRow.Children.Add(Btn("Tags", "Words that hold things together, wherever they are", () => ShowTags([n])));
+            _toolRow.Children.Add(Btn("Links", "Link it to anything else on this board, and see what links to it", () => ShowLinks(n))); _toolRow.Children.Add(Btn("Send to", "Move it to another project (Ctrl+M)", () => ShowSend([n]))); _toolRow.Children.Add(Btn("Delete", "Move it to the trash (Delete)", () => Delete([n]))); More(); return;
+        }
+        if (n.Live is { } live)
+        {
+            foreach (var (name, tip, act) in LiveActions(n, live)) _toolRow.Children.Add(Btn(name, tip, act)); _toolRow.Children.Add(Btn("Color", "Change the color", () => ShowColors([n]))); _toolRow.Children.Add(Btn("Tags", "Words that hold things together, wherever they are", () => ShowTags([n])));
             _toolRow.Children.Add(Btn("Links", "Link it to anything else on this board, and see what links to it", () => ShowLinks(n))); _toolRow.Children.Add(Btn("Send to", "Move it to another project (Ctrl+M)", () => ShowSend([n]))); _toolRow.Children.Add(Btn("Delete", "Move it to the trash (Delete)", () => Delete([n]))); More(); return;
         }
         if (HasSongs(n)) _toolRow.Children.Add(Btn("Songs", "A list of its songs (Enter)", () => ShowSongs(n)));

@@ -69,6 +69,7 @@ public sealed class Note
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public TimeOnly? DueAt { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Repeat? Again { get; set; }        // how often it comes back after it was done
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public TableInfo? Table { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public LiveInfo? Live { get; set; }       // a card that keeps itself up to date
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<string>? Links { get; set; }  // other things on this board, wherever they lie. Seen from both ends
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<Arrow>? Arrows { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Hint { get; set; }      // what a starter note is for, shown in grey while it is empty
@@ -112,7 +113,7 @@ public sealed class Note
     [JsonIgnore] public double Appear = 1;
     [JsonIgnore] public double Color01 = Settings.Now.PicturesInColor ? 1 : 0;          // a grey picture turns to color as this goes to 1
 
-    [JsonIgnore] public bool Holds => Kind == ElementKind.Text;
+    [JsonIgnore] public bool Holds => Kind == ElementKind.Text && Live == null;
     /// What a picture on a board is cut to, or null when all of it is shown. The file stays as it is.
     [JsonIgnore] public Shape? Cut => Kind != ElementKind.Image || Parent?.Album != null ? null : Shape ?? (!Whole && OnMain && Settings.Now.RoundPictures ? IdeasBoard.Shape.Circle : null);
     [JsonIgnore] public bool IsRoundPicture => Cut == IdeasBoard.Shape.Circle;

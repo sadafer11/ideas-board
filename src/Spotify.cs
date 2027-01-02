@@ -38,7 +38,10 @@ public sealed record SpotifyPlaylist(string Id, string Title, string? By, int Co
 /// Complete is false when the list was longer than what was asked for.
 public sealed record SpotifyList(List<SpotifyItem> Items, bool Complete);
 
-/// Reads the person's own playlists and saved music, and starts songs in the app's own player. It changes nothing in the library. Needs Spotify Premium and a free app registration of their own.
+/// What a search found. More: there are more songs, from the place Next on.
+public sealed record SpotifyFound(List<SpotifyItem> Songs, List<SpotifyItem> Albums, List<SpotifyPlaylist> Lists, bool More, int Next);
+
+/// Reads the person's own playlists and saved music, searches, and starts songs in the app's own player. It changes nothing in the library. Needs Spotify Premium and a free app registration of their own.
 /// Not safe to use from several threads at once.
 public sealed partial class Spotify(HttpClient http, SpotifySignIn signIn, Action<SpotifySignIn> keep)
 {
@@ -146,19 +149,32 @@ public sealed partial class Spotify(HttpClient http, SpotifySignIn signIn, Actio
     async Task<SpotifyList> Items(string path, int most, CancellationToken stop, Action<int>? told = null)
     {
         var all = new List<SpotifyItem>();
-        bool complete = await Pages(path, most, row =>
-        {
-            if ((Part(row, "item") ?? Part(row, "track") ?? (Words(row, "type") == "track" ? row : (JsonElement?)null) ?? Part(row, "album")) is not { } i || Words(i, "name") is not { Length: > 0 } title) return false; // no longer on Spotify
-            var kind = Words(i, "type") switch { "album" => SpotifyKind.Album, "episode" => SpotifyKind.Episode, _ => SpotifyKind.Song };
-            var album = Part(i, "album"); var show = Part(i, "show");
-            var by = kind == SpotifyKind.Episode ? Words(show, "name") ?? "" : i.TryGetProperty("artists", out var a) && a.ValueKind == JsonValueKind.Array ? string.Join(", ", a.EnumerateArray().Select(x => Words(x, "name")).OfType<string>()) : "";
-            var id = Words(i, "id"); var sort = kind switch { SpotifyKind.Album => "album", SpotifyKind.Episode => "episode", _ => "track" };
-            var shots = Shots(i); if (shots.Count == 0) shots = Shots(album); if (shots.Count == 0) shots = Shots(show);
-            all.Add(new(id, kind, title, by, Words(album, "name"), DateTimeOffset.TryParse(Words(row, "added_at"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var t) ? t : null,
-                Whole(i, "duration_ms") is > 0 and var ms ? TimeSpan.FromMilliseconds(ms) : null, id == null ? null : $"https://open.spotify.com/{sort}/{id}", shots)); if (all.Count % 50 == 0) told?.Invoke(all.Count);
-            return true;
-        }, stop);
+        bool complete = await Pages(path, most, row => { if (ItemOf(row) is not { } i) return false; all.Add(i); if (all.Count % 50 == 0) told?.Invoke(all.Count); return true; }, stop);
         return new(all, complete);
+    }
+
+    /// A song, an album or an episode, as Spotify tells it in any of its lists. Null when it is gone.
+    static SpotifyItem? ItemOf(JsonElement row)
+    {
+        if ((Part(row, "item") ?? Part(row, "track") ?? (Words(row, "type") is "track" or "album" ? row : (JsonElement?)null) ?? Part(row, "album")) is not { } i || Words(i, "name") is not { Length: > 0 } title) return null; // no longer on Spotify
+        var kind = Words(i, "type") switch { "album" => SpotifyKind.Album, "episode" => SpotifyKind.Episode, _ => SpotifyKind.Song };
+        var album = Part(i, "album"); var show = Part(i, "show");
+        var by = kind == SpotifyKind.Episode ? Words(show, "name") ?? "" : i.TryGetProperty("artists", out var a) && a.ValueKind == JsonValueKind.Array ? string.Join(", ", a.EnumerateArray().Select(x => Words(x, "name")).OfType<string>()) : "";
+        var id = Words(i, "id"); var sort = kind switch { SpotifyKind.Album => "album", SpotifyKind.Episode => "episode", _ => "track" };
+        var shots = Shots(i); if (shots.Count == 0) shots = Shots(album); if (shots.Count == 0) shots = Shots(show);
+        return new(id, kind, title, by, Words(album, "name"), DateTimeOffset.TryParse(Words(row, "added_at"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var t) ? t : null,
+            Whole(i, "duration_ms") is > 0 and var ms ? TimeSpan.FromMilliseconds(ms) : null, id == null ? null : $"https://open.spotify.com/{sort}/{id}", shots);
+    }
+
+    /// Anything on Spotify with these words. It gives ten of each kind at a time; from: how many songs were there already, which then come alone.
+    public async Task<SpotifyFound> Search(string words, int from = 0, CancellationToken stop = default)
+    {
+        words = words.Trim(); if (words.Length > 200) words = words[..200];
+        using var said = await Ask("search?q=" + Uri.EscapeDataString(words) + "&type=" + (from > 0 ? "track" : "track,album,playlist") + "&limit=10&offset=" + from.ToString(CultureInfo.InvariantCulture), stop); var r = said.RootElement;
+        List<JsonElement> Rows(string kind) => Part(r, kind) is { } p && p.TryGetProperty("items", out var v) && v.ValueKind == JsonValueKind.Array ? v.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Object).ToList() : [];
+        var lists = Rows("playlists").Where(p => Words(p, "id") != null && Words(p, "name") != null).Select(p => new SpotifyPlaylist(Words(p, "id")!, Words(p, "name")!, Words(Part(p, "owner"), "display_name"), (int)Whole(Part(p, "items") ?? Part(p, "tracks") ?? default, "total"), false, "https://open.spotify.com/playlist/" + Words(p, "id"), Shots(p))).ToList();
+        int songs = Part(r, "tracks") is { } all && all.TryGetProperty("items", out var some) && some.ValueKind == JsonValueKind.Array ? some.GetArrayLength() : 0;
+        return new(Rows("tracks").Select(ItemOf).OfType<SpotifyItem>().Where(i => i.Url != null).ToList(), Rows("albums").Select(ItemOf).OfType<SpotifyItem>().Where(i => i.Url != null).ToList(), lists, songs > 0 && from + songs < Math.Min(1000, Whole(Part(r, "tracks")!.Value, "total")), from + songs);
     }
 
     async Task<string> Me(CancellationToken stop) { using var doc = await Ask("me", stop); return Words(doc.RootElement, "id") ?? ""; }

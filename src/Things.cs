@@ -190,6 +190,20 @@ public static class Sets
         finally { OneAsk.Release(); }
     }
 
+    static Piece OfList(SpotifyPlaylist p) => new() { Title = p.Title, Url = p.Url, Pictures = p.Pictures, Info = new() { Of = Spotify, Id = p.Id, By = p.By, Fact = p.Count == 0 ? null : p.Count + (p.Count == 1 ? " song" : " songs") } };
+    /// Looks for anything on Spotify. from: for more songs than were found before.
+    public static async Task<(Found? Got, string? Problem)> FindMusic(string words, int from, CancellationToken stop)
+    {
+        if (_signIn == null) return (null, "Connect Spotify first, in Add-ins."); await OneAsk.WaitAsync(stop);
+        try
+        {
+            if (_signIn == null) return (null, null); _music ??= new Spotify(Films.Http, _signIn, s => KeepSignIn(s)); var music = _music;
+            var (got, problem) = await Connection.Try(() => music.Search(words, from, stop)); return got == null ? (null, problem ?? "Spotify did not answer.") : (new(got.Songs.Select(OfMusic).ToList(), got.Albums.Select(OfMusic).ToList(), got.Lists.Select(OfList).ToList(), got.More, got.Next), null);
+        }
+        finally { OneAsk.Release(); }
+    }
+    public sealed record Found(List<Piece> Songs, List<Piece> Albums, List<Piece> Lists, bool More, int Next);
+
     static Piece OfMusic(SpotifyItem i) => new() { Title = i.Title, Url = i.Url!, Pictures = i.Pictures, Info = new() { Of = Spotify, Id = i.Id!, By = i.By, Album = i.Kind == SpotifyKind.Song ? i.Album : null, Fact = i.Length is { } l ? Long(l) : null, On = i.Added is { } t ? DateOnly.FromDateTime(t.LocalDateTime) : null } };
 
     static readonly Dictionary<string, (DateTime At, List<Piece> Songs, bool Whole)> _songs = new();

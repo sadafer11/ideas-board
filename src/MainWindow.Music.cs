@@ -56,7 +56,7 @@ public sealed partial class MainWindow
         _handle = Panel(new StackPanel { Spacing = 2, Children = { show, FarButton(), flip, _mNext2 } }); _handle.HorizontalAlignment = HorizontalAlignment.Right; _handle.VerticalAlignment = VerticalAlignment.Center; _handle.Margin = new Thickness(0, 0, 12, 0); _handle.IsVisible = false; foreach (var b in new[] { flip, _mNext2 }) b.HorizontalAlignment = HorizontalAlignment.Center;
         foreach (var b in new[] { show, flip, _mNext2 }) ToolTip.SetPlacement(b, PlacementMode.Left);
 
-        _mScroll.ScrollChanged += (_, _) => SeeRows(); _mScroll.SizeChanged += (_, _) => SeeRows(); _mFind.TextChanged += (_, _) => FillRows(); _mFind.KeyDown += (_, e) => { if (e.Key is Key.Down or Key.Enter) { _mRows.Focus(); e.Handled = true; } };
+        _mScroll.ScrollChanged += (_, _) => SeeRows(); _mScroll.SizeChanged += (_, _) => SeeRows(); _mFind.TextChanged += (_, _) => { LookOnSpotify(); FillRows(); }; _mFind.KeyDown += (_, e) => { if (e.Key is Key.Down or Key.Enter) { _mRows.Focus(); e.Handled = true; } };
         _mRows.Plays += i => RowPlays(i); _mRows.Opens += RowOpens; _mRows.Extras += RowExtra; _mRows.More += (i, p) => ShowRowMenu(i, _mRows.TranslatePoint(p, _frame) ?? default); _mRows.Moves += (from, to) => { int first = RowAt(0); if (first >= 0) _music.Queue.Move(first + from, first + to); };
         _music.Changed += MusicChanged; _music.Moved += MusicMoved; _music.Started += () => { foreach (var f in _floats) f.Pause(); }; _music.Wrong = NotPlayed; _music.Skipped = (why, t) => Tell(why == "gone" ? "“" + t.Title + "” is no longer where it was, so the next song plays." : "“" + t.Title + "” could not be played here, so the next song plays.", true); _music.OpenPage = Start; _music.HorizontalAlignment = HorizontalAlignment.Stretch; Pictures.Loaded += () => { if (_musicOpen) PaintMusic(); };
         foreach (var v in new Control[] { _popLayer, _tour }) v.PropertyChanged += (_, e) => { if (e.Property == IsVisibleProperty) PlacePage(); };
@@ -109,7 +109,7 @@ public sealed partial class MainWindow
     void MusicLoud(double v) { _mVolume.Value = v; _mLoud.Name2 = v > 0 ? "speaker" : "mute"; _mLoud.InvalidateVisual(); if (_music.There) { _music.SoundThere(v); return; } Settings.Now.Loud = v; _music.Sound(v); SaveSoon(); }
     void MusicChanged()
     {
-        var now = _music.Now; var q = _music.Queue; var inside = _music.Inside; _mTitle.Text = inside?.Title ?? now?.Title ?? ""; _mBy.Text = _music.Waiting && now?.IsWhole == true && inside == null ? "Starting…" : inside?.By ?? (now == null ? "" : now.By.Length > 0 ? now.By : now.Album); ToolTip.SetTip(_mTitle, _mTitle.Text == "" ? null : _mTitle.Text);
+        TellSong(true); var now = _music.Now; var q = _music.Queue; var inside = _music.Inside; _mTitle.Text = inside?.Title ?? now?.Title ?? ""; _mBy.Text = _music.Waiting && now?.IsWhole == true && inside == null ? "Starting…" : inside?.By ?? (now == null ? "" : now.By.Length > 0 ? now.By : now.Album); ToolTip.SetTip(_mTitle, _mTitle.Text == "" ? null : _mTitle.Text);
         foreach (var i in new[] { _mPlay, _mPlay2 }) { i.Name2 = _music.Still ? "play" : "pause"; i.InvalidateVisual(); } DeviceChanged(); _mLoud.Name2 = _mVolume.Value > 0 ? "speaker" : "mute";
         void Mark(Button b, bool on, string tip) { if (on) { b.Use(Button.ForegroundProperty, "IbAccent"); b.Use(Button.BackgroundProperty, "IbChosen"); } else { b.Use(Button.ForegroundProperty, "IbInk"); b.Background = Brushes.Transparent; } ToolTip.SetTip(b, tip); }
         Mark(_mMix, q.Mixed, q.Mixed ? "Back to the usual order" : "Mix the songs"); _mAgain.Name2 = q.Again == MusicQueue.Repeat.One ? "repeat1" : "repeat"; Mark(_mRepeat, q.Again != MusicQueue.Repeat.Off, q.Again switch { MusicQueue.Repeat.Off => "Repeat all of them", MusicQueue.Repeat.All => "Repeat this song", _ => "Stop repeating" });
@@ -120,12 +120,13 @@ public sealed partial class MainWindow
     }
     void MusicMoved()
     {
+        TellSong();
         double l = _music.Long; _mOf.Text = Playable.Clock(l); _mTime.High = Math.Max(1, l); if (_mTime.Held || DateTime.UtcNow - _mMoved < TimeSpan.FromMilliseconds(600)) return; _mTime.Value = _music.At; _mAt.Text = Playable.Clock(_music.At);
     }
     async Task MusicArt(string key, Track? t, SpotifyPlayer.Song? inside)
     {
         string? file = inside == null ? t?.Cover : null; var url = inside != null ? inside.Art : t?.Pictures.FirstOrDefault(); if (file == null && !string.IsNullOrEmpty(url)) file = Films.Kept(url)?.File; if (file != null || string.IsNullOrEmpty(url)) Show(file); else try { var got = await Films.Poster(url); if (key == _mArt) Show(got?.File); } catch (Exception e) when (e is System.Net.Http.HttpRequestException or OperationCanceledException or IOException or UnauthorizedAccessException) { if (key == _mArt) Show(null); }
-        void Show(string? f) { _mFiles = f == null ? [] : [f]; _mCover.Files = _mSmall.Files = _mFiles; PaintMusic(); }
+        void Show(string? f) { _mFiles = f == null ? [] : [f]; _mCover.Files = _mSmall.Files = _mFiles; PaintMusic(); TellSong(true); }
     }
     void PaintMusic() => _musicSide.Tint(_mFiles.Count > 0 && Pictures.Get(_mFiles[0], 90, out _) is { } art ? Pictures.Tint(_mFiles[0], art) : (Color?)null);
 
@@ -186,7 +187,7 @@ public sealed partial class MainWindow
 
     void FillRows()
     {
-        if (!_musicOpen) return; if (_spotTab != AddIns.On(AddIns.Spotify)) { PutTabs(); return; } var find = _mFind.Text ?? ""; var now = _music.Now; string note = "", act = "", act2 = ""; _mAct = _mAct2 = null; _mFindBox.IsVisible = _tab > 0; _mSum.IsVisible = _mClear.IsVisible = _mAdd.IsVisible = _tab == 0; _mAny.IsVisible = _mSort.IsVisible = _mFolders.IsVisible = _tab == 2; _mFind.PlaceholderText = _tab == 1 ? "Find in your library" : "Find a song"; List<TrackLine> all = [];
+        if (!_musicOpen) return; if (_spotTab != AddIns.On(AddIns.Spotify)) { PutTabs(); return; } var find = _mFind.Text ?? ""; var now = _music.Now; string note = "", act = "", act2 = ""; _mAct = _mAct2 = null; _mFindBox.IsVisible = _tab > 0; _mSum.IsVisible = _mClear.IsVisible = _mAdd.IsVisible = _tab == 0; _mAny.IsVisible = _mSort.IsVisible = _mFolders.IsVisible = _tab == 2; _mFind.PlaceholderText = _tab == 1 ? "Search Spotify" : "Find a song"; List<TrackLine> all = [];
         _mRows.Extra = _tab == 0 ? "close" : "plus"; _mRows.CanMove = _tab == 0 && _music.Inside == null; _mRows.OpensAtOnce = _tab == 1; _mRows.Still = _music.Still; _mRows.Playing = _tab == 1 ? _mFrom ?? (now?.Live == true ? now.From : now?.Uri) : _tab == 2 ? now?.Key : null;
         TrackLine Line(Track t) => new(t.Title, t.By.Length > 0 ? t.By : t.Album, t.Length > 0 ? Playable.Clock(t.Length) : "", t.Cover, t.Pictures, t, Key: t.Key);
         if (_tab == 0)
@@ -199,8 +200,9 @@ public sealed partial class MainWindow
         {
             var sets = Sets.From(Sets.Spotify).ToList(); var words = Search.Fold(find).Split(' ', StringSplitOptions.RemoveEmptyEntries); bool Fits(string t) => words.Length == 0 || Search.Fold(t) is var f && words.All(f.Contains);
             if (sets.Find(s => s.Id == Sets.Liked) is { Things.Count: > 0 } liked && Fits("Liked songs")) all.Add(new("Liked songs", SongList.Sum(liked.Things, liked.Whole), Pictures: liked.Things.Select(t => t.Pictures).FirstOrDefault(p => p.Count > 0), Of: liked, Key: LikedKey));
-            foreach (var (id, head) in new[] { (Sets.Lists, "Playlists"), (Sets.Albums, "Albums") }) { var some = (sets.Find(s => s.Id == id)?.Things ?? []).Where(p => Fits(p.Title + " " + p.Info.By)).ToList(); if (some.Count == 0) continue; all.Add(new(head, Head: true)); all.AddRange(some.Select(p => new TrackLine(p.Title, string.Join("  ·  ", new[] { p.Info.By, id == Sets.Lists ? p.Info.Fact : null }.Where(s => !string.IsNullOrEmpty(s))), Pictures: p.Pictures, Of: p, Key: SpotifyPlayer.Uri_(p.Url) ?? ""))); }
-            if (all.Count == 0) { note = find != "" && sets.Count > 0 ? "Nothing in your library fits these words." : Sets.HasSpotify ? "Your playlists, albums and liked songs are not on this PC yet." : "Connect Spotify to play your playlists, albums and liked songs here. It needs Premium."; if (sets.Count == 0) { act = Sets.HasSpotify ? "Get my music" : "Connect Spotify"; _mAct = () => { if (Sets.HasSpotify) ShowThings(Sets.Spotify); else { ShowConnections(); OpenApp(AddIns.Spotify); } }; } }
+            foreach (var (id, head) in new[] { (Sets.Lists, "Your playlists"), (Sets.Albums, "Your albums") }) { var some = (sets.Find(s => s.Id == id)?.Things ?? []).Where(p => Fits(p.Title + " " + p.Info.By)).ToList(); if (some.Count == 0) continue; all.Add(new(head, Head: true)); all.AddRange(some.Select(p => new TrackLine(p.Title, string.Join("  ·  ", new[] { p.Info.By, id == Sets.Lists ? p.Info.Fact : null }.Where(s => !string.IsNullOrEmpty(s))), Pictures: p.Pictures, Of: p, Key: SpotifyPlayer.Uri_(p.Url) ?? ""))); }
+            if (words.Length > 0 && Sets.HasSpotify) { bool mine = all.Count > 0; FoundRows(all, mine); if (all.Count == 0) note = _foundNote; }
+            else if (all.Count == 0) { note = find != "" && sets.Count > 0 ? "Nothing in your library fits these words." : Sets.HasSpotify ? "Your playlists, albums and liked songs are not on this PC yet." : "Connect Spotify to play your playlists, albums and liked songs here. It needs Premium."; if (sets.Count == 0) { act = Sets.HasSpotify ? "Get my music" : "Connect Spotify"; _mAct = () => { if (Sets.HasSpotify) ShowThings(Sets.Spotify); else { ShowConnections(); OpenApp(AddIns.Spotify); } }; } }
         }
         else
         {
@@ -217,7 +219,7 @@ public sealed partial class MainWindow
         var l = _mRows.All[i]; if (_tab > 0 && l.Key != "" && l.Key == _mRows.Playing) { _music.Flip(); return true; }
         switch (l.Of)
         {
-            case Track t when _tab == 0: _music.PlayAt(_music.Queue.Songs.IndexOf(t)); _mScroll.Offset = default; break; case Track: PlaySounds(i); break;
+            case Track t when _tab == 0: _music.PlayAt(_music.Queue.Songs.IndexOf(t)); _mScroll.Offset = default; break; case Track t when _tab == 1: Play([t], 0); break; case Track: PlaySounds(i); break; case MoreSongs: _ = FindMore(); break;
             case ThingSet s: PlayLiked(s); break; case Piece p: _ = PlayWhole(Track.Of(p)); break;
         }
         return true;
@@ -244,8 +246,8 @@ public sealed partial class MainWindow
         {
             int q = _music.Queue.Songs.IndexOf(t), first = _music.Queue.At + 1, last = _music.Queue.Songs.Count - 1; if (q > first) { Add("Play next", null, () => _music.Queue.Move(q, first)); Add("Move up", "Alt+Up", () => _music.Queue.Move(q, q - 1)); } if (q < last) Add("Move down", "Alt+Down", () => _music.Queue.Move(q, q + 1)); Add("Take out of the queue", "Del", () => _music.Remove(_music.Queue.Songs.IndexOf(t)));
         }
-        else { void Put(bool next) { switch (l.Of) { case Track k: Queue([k], next); break; case ThingSet s: Queue(s.Things.Select(Track.Of), next); break; case Piece p: QueueWhole(Track.Of(p), next); break; } } Add("Play next", null, () => Put(true)); Add("Add to the queue", null, () => Put(false)); if (_tab == 1) Add("Show its songs", "Enter", () => RowOpens(i)); }
-        Part(menu); if (l.Of is Track one) AboutTrack(one, Add); else if (l.Of is Piece of) Add("Open in Spotify", null, () => OutThere(of.Url)); Pop(menu, at + new Vector(4, 4));
+        else { void Put(bool next) { switch (l.Of) { case Track k: Queue([k], next); break; case ThingSet s: Queue(s.Things.Select(Track.Of), next); break; case Piece p: QueueWhole(Track.Of(p), next); break; } } Add("Play next", null, () => Put(true)); Add("Add to the queue", null, () => Put(false)); if (_tab == 1 && l.Of is not Track) Add("Show its songs", "Enter", () => RowOpens(i)); }
+        Part(menu); if (l.Of is Track one) AboutTrack(one, Add); else if (l.Of is Piece of) { Add("Put on the board", null, () => { _board.AddElements([Sets.Card(of)], new Point((_board.Bounds.Width - MusicRoom) / 2, _board.Bounds.Height / 2), inside: false); SaveSoon(); Tell(of.Title + " is on the board.", true); }); Add("Open in Spotify", null, () => OutThere(of.Url)); } Pop(menu, at + new Vector(4, 4));
     }
     void AboutTrack(Track t, Action<string, string?, Action> add)
     {

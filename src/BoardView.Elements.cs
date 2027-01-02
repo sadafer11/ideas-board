@@ -144,14 +144,14 @@ public sealed partial class BoardView
         var ids = new Dictionary<string, string>();
         void Fresh(Note k) { var was = k.Id; k.Id = Guid.NewGuid().ToString("N"); k.MirrorOf = null; k.Created = k.Modified = DateTimeOffset.Now; ids[was] = k.Id; if (Sets.FolderOf(k) == null) k.Shelf = null; k.Items?.ForEach(i => i.Id = null); foreach (var x in k.Children) Fresh(x); }
         // Arrows inside the copy go between the copies.
-        void Lead(Note k) { k.Arrows?.RemoveAll(a => !ids.ContainsKey(a.To)); k.Arrows?.ForEach(a => a.To = ids[a.To]); if (k.Arrows?.Count == 0) k.Arrows = null; if (k.Links != null) k.Links = k.Links.Select(l => ids.GetValueOrDefault(l, l)).ToList(); foreach (var x in k.Children) Lead(x); }
+        void Lead(Note k) { k.Arrows?.RemoveAll(a => !ids.ContainsKey(a.To)); k.Arrows?.ForEach(a => a.To = ids[a.To]); if (k.Arrows?.Count == 0) k.Arrows = null; if (k.Live?.To is { } follows) k.Live.To = ids.GetValueOrDefault(follows, follows); if (k.Links != null) k.Links = k.Links.Select(l => ids.GetValueOrDefault(l, l)).ToList(); foreach (var x in k.Children) Lead(x); }
         Fresh(c); Lead(c); c.Link(); MeasureAll(c);
         return c;
     }
 
     public void Open(Note n)
     {
-        if (Blocks(n)) return;
+        if (Blocks(n)) return; if (n.Live != null) { LiveOpened?.Invoke(Real(n)); return; }
         if (n.MirrorOf != null && n.Kind is ElementKind.Text or ElementKind.Checklist or ElementKind.Roadmap or ElementKind.Table) { Reveal(Real(n)); return; }
         switch (n.Kind)
         {
@@ -267,7 +267,7 @@ public sealed partial class BoardView
     /// Lays out the words. Anything but a project or a picture is exactly as high as its words.
     internal static TextCache Measure(Note n)
     {
-        var t = n.Text ??= new TextCache();
+        var t = n.Text ??= new TextCache(); if (n.Live is { } live) return MeasureLive(n, live, t);
         bool project = n.IsProject, lit = !project && (n.Color != 0 || n.CustomHue != null);
         var progress = project ? n.Progress : default;
         // Dates are said relative to today, so a new day lays them out again.

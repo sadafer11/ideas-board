@@ -508,6 +508,7 @@ public sealed partial class BoardView : Control
         if (LinkMarkAt(p) is { } linked) { _press = Press.None; e.Pointer.Capture(null); Select(linked); LinksRequested?.Invoke(linked, p + new Vector(8, 14)); return; }
         if (PressMark(p, e)) return;
         var hit = ChildAt(p);
+        if (hit != null && SongAt(hit, p) is { } button) { _press = Press.None; e.Pointer.Capture(null); SongPressed?.Invoke(button); return; }
         if (hit != null && ItemAt(hit, p) is { } item)
         {
             _press = Press.None; e.Pointer.Capture(null);
@@ -598,7 +599,7 @@ public sealed partial class BoardView : Control
                 if (h != _hover) { _hover = h; Wake(); }
                 // In an open folder a button lights up under the pointer, and its bar for scrolling comes.
                 if (_opens.Count > 0) { var part = (_hits.FirstOrDefault(k => k.R.Contains(p)).R, Rolls(p)); if (part != _under) { _under = part; Wake(); } }
-                Cursor = _from != null || Tool is not (Tool.None or Tool.Move) ? Cross : GripAt(p) >= 0 ? Corner_ : MarkAt(p) != null ? Hand : h != null && (WebAt(h, p) != null || TagAt(h, p) != null) ? Hand : OnAlbumPart(p) || h?.Album != null ? Hand : OnHandle(p) ? Corner_ : OnLinkHandle(p) ? Cross : h == null && ArrowAt(p) != null ? Hand : h != null && ItemAt(h, p) != null ? Hand : Cursor.Default;
+                Cursor = _from != null || Tool is not (Tool.None or Tool.Move) ? Cross : GripAt(p) >= 0 ? Corner_ : MarkAt(p) != null ? Hand : h != null && (SongAt(h, p) != null || WebAt(h, p) != null || TagAt(h, p) != null) ? Hand : OnAlbumPart(p) || h?.Album != null ? Hand : OnHandle(p) ? Corner_ : OnLinkHandle(p) ? Cross : h == null && ArrowAt(p) != null ? Hand : h != null && ItemAt(h, p) != null ? Hand : Cursor.Default;
                 break;
         }
     }
@@ -994,7 +995,7 @@ public sealed partial class BoardView : Control
                     foreach (var (line, x) in t.Under) line.Draw(g, new Point(x, t.UnderY));
                 }
             }
-            else DrawPlain(g, n, t);
+            else if (n.Live is { } live) DrawLive(g, n, live, t); else DrawPlain(g, n, t);
         }
     }
 
