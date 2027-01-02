@@ -35,7 +35,7 @@ public sealed partial class MainWindow
         _mTime.Changed += v => { _mMoved = DateTime.UtcNow; _mAt.Text = Playable.Clock(v); _music.Seek(v); };
         _mMix = Big(new Icon("shuffle", 18, true), "", 38, () => { _music.Queue.Mix(!_music.Queue.Mixed); }); _mRepeat = Big(_mAgain, "", 38, () => _music.Repeat((MusicQueue.Repeat)(((int)_music.Queue.Again + 1) % 3)));
         _mNext = Big(new Icon("next", 20, true), "The next song", 42, _music.Next); var back = Big(new Icon("before", 20, true), "The song before, or the start of this one", 42, _music.Back);
-        var play = new Bubble(Strong(Big(_mPlay, "Play or pause", 54, MusicFlip)), 58) { Quiet = true, VerticalAlignment = VerticalAlignment.Center };
+        var play = new Bubble(Playing(Big(_mPlay, "Play or pause", 54, MusicFlip)), 58) { Main = true, VerticalAlignment = VerticalAlignment.Center };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, HorizontalAlignment = HorizontalAlignment.Center, Children = { _mMix, back, play, _mNext, _mRepeat } };
         var loud = Big(_mLoud, "Sound on or off", 32, () => { if (_mVolume.Value > 0) { _mBefore = _mVolume.Value; MusicLoud(0); } else MusicLoud(_mBefore > 0 ? _mBefore : 1); }); _mVolume.Changed += MusicLoud; var sound = new DockPanel { Children = { loud, _mVolume } }; _mSound = (sound, loud);
         var words = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center, Children = { _mTitle, _mBy } }; _face = new PlayerFace(_mCover, words, time, buttons, sound);

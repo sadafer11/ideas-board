@@ -9,8 +9,9 @@ namespace IdeasBoard;
 public sealed class Bubble : Decorator
 {
     /// Flat: a panel with more than one control, with the corners of a panel. Filled: what is in it takes all of it.
-    public bool Flat, Firm, Quiet; public bool Filled { init => (Child!.VerticalAlignment, Child.HorizontalAlignment) = (Avalonia.Layout.VerticalAlignment.Stretch, Avalonia.Layout.HorizontalAlignment.Stretch); }
+    public bool Flat, Firm, Quiet, Main; public bool Filled { init => (Child!.VerticalAlignment, Child.HorizontalAlignment) = (Avalonia.Layout.VerticalAlignment.Stretch, Avalonia.Layout.HorizontalAlignment.Stretch); }
     /// Quiet: it has no face, because what is in it stands in bubbles of its own.
+    /// Main: play. In Crystal it is a raised drop of the same glass; in the other looks the button itself is filled.
     /// Firm: words of the board may lie behind it, so less of them comes through.
     /// 0: as high as it is told to be.
     public double High { get; }
@@ -21,7 +22,12 @@ public sealed class Bubble : Decorator
     public static double Corner(double high) => Math.Min(high / 2, Rounds.Value(Rounds.All_));
     public override void Render(DrawingContext g)
     {
-        if (Quiet) return; var box = new Rect(Bounds.Size); double r = Around(box.Size); g.DrawRectangle(Brushes.Transparent, null, new RoundedRect(box, r));
+        if (Quiet || Main && !Look.Liquid) return; var box = new Rect(Bounds.Size); double r = Around(box.Size); g.DrawRectangle(Brushes.Transparent, null, new RoundedRect(box, r));
+        if (Main)
+        {   // A little more light than the panel it lies on, and the same bright edge.
+            var light = new ImmutableLinearGradientBrush([new ImmutableGradientStop(0, Palette.Fade(Colors.White, Palette.Dark ? 0.20 : 0.72)), new ImmutableGradientStop(1, Palette.Fade(Colors.White, Palette.Dark ? 0.07 : 0.38))], 1, null, null, GradientSpreadMethod.Pad, new RelativePoint(0, 0, RelativeUnit.Relative), new RelativePoint(0, 1, RelativeUnit.Relative));
+            g.DrawRectangle(light, Glass.Rim(1.4), new RoundedRect(box.Deflate(0.7), r)); return;
+        }
         if (!Look.Glass)
         {   // Dots: a plain face with a clear line.
             g.DrawRectangle(new ImmutableSolidColorBrush(Palette.Fade(Palette.Panel, 0.95)), new ImmutablePen(new ImmutableSolidColorBrush(Palette.Edge), 1), new RoundedRect(box.Deflate(0.5), r)); return;

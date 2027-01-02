@@ -53,6 +53,7 @@ public sealed class Settings
     /// The part of Windows that plays videos and music takes seconds to start. It starts a moment after the app, so that nobody waits for it.
     public bool PlayerReady { get; set; } = true;
     public bool Subtitles { get; set; }            // under videos of YouTube
+    public int Sharp { get; set; }                // how many lines a video of YouTube should have; 0 when YouTube chooses
     public bool PlayInside { get; set; } = true;    // videos and PDFs open in a floating window, music in the panel at the right
     public Dictionary<string, double[]> Floats { get; set; } = [];   // where each kind of floating window was, and how large
     public Dictionary<string, double[]> Stops { get; set; } = [];   // where one stopped watching: the second, and when that was
@@ -103,7 +104,7 @@ public sealed class Settings
         Accent = Math.Clamp(Accent, 0, Palette.Accents.Length - 1);
         Lettering = Math.Clamp(Lettering, 0, Look.Mixes.Length - 1);
         Bend = In(Bend, 0, 0.9, 0.45); DotGap = In(DotGap, 9, 22, 12.5); React = In(React, 0, 2, 1); ZoomSeconds = In(ZoomSeconds, 0.15, 1.2, 0.52);
-        TurnedOff ??= []; Map = Math.Clamp(Map, 0, 2);
+        if (!Playable.Sharps.Contains(Sharp)) Sharp = 0; TurnedOff ??= []; Map = Math.Clamp(Map, 0, 2);
         if (!IdeasBoard.Reminders.Hours.Contains(RemindAt)) RemindAt = 9;
         if (!Enum.IsDefined(Shape)) Shape = Shape.Circle;
         if (!Enum.IsDefined(Mode)) Mode = Mode.Light; if (!Enum.IsDefined(Style)) Style = Skin.Glass;

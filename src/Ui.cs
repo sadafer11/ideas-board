@@ -210,6 +210,8 @@ public static class Ui
         Set(Palette.Accent, "IbAccent", "SystemControlFocusVisualPrimaryBrush");
         Set(Palette.OnAccent, "IbOnAccent");
         Set(Palette.Mix(Palette.Accent, Palette.Ink, 0.16), "IbAccentPointerOver"); Set(Palette.Mix(Palette.Accent, Palette.Ink, 0.28), "IbAccentPressed");
+        bool clear = Look.Liquid; Set(clear ? Colors.Transparent : Palette.Accent, "IbPlay"); Set(clear ? Palette.Ink : Palette.OnAccent, "IbOnPlay");
+        Set(clear ? Palette.Fade(Palette.Ink, 0.075) : Palette.Mix(Palette.Accent, Palette.Ink, 0.16), "IbPlayPointerOver"); Set(clear ? Palette.Fade(Palette.Ink, 0.17) : Palette.Mix(Palette.Accent, Palette.Ink, 0.28), "IbPlayPressed");
         Set(Palette.Root, "IbGround");
         Set(Palette.Fade(Palette.Ink, 0.10), "ButtonBackgroundPointerOver", "MenuFlyoutItemBackgroundPointerOver", "IbChosen");
         Set(Palette.Fade(Palette.Ink, 0.17), "ButtonBackgroundPressed", "MenuFlyoutItemBackgroundPressed");
@@ -258,13 +260,16 @@ public static class Ui
         return b;
     }
 
-    public static Button Strong(Button b)
+    public static Button Strong(Button b) => Filled(b, "IbAccent", "IbOnAccent");
+    /// Play and pause: filled like that, but in Crystal glass like everything there.
+    public static Button Playing(Button b) => Filled(b, "IbPlay", "IbOnPlay");
+    static Button Filled(Button b, string ground, string ink)
     {
-        b.Use(Button.BackgroundProperty, "IbAccent").Use(Button.ForegroundProperty, "IbOnAccent");
+        b.Use(Button.BackgroundProperty, ground).Use(Button.ForegroundProperty, ink);
         foreach (var state in new[] { "PointerOver", "Pressed" })
             b.Styles.Add(new Style(x => x.OfType<Button>().Class(":" + state.ToLowerInvariant()).Template().Name("PART_ContentPresenter"))
             {
-                Setters = { new Setter(Avalonia.Controls.Presenters.ContentPresenter.BackgroundProperty, new DynamicResourceExtension("IbAccent" + state)), new Setter(Avalonia.Controls.Presenters.ContentPresenter.ForegroundProperty, new DynamicResourceExtension("IbOnAccent")) },
+                Setters = { new Setter(Avalonia.Controls.Presenters.ContentPresenter.BackgroundProperty, new DynamicResourceExtension(ground + state)), new Setter(Avalonia.Controls.Presenters.ContentPresenter.ForegroundProperty, new DynamicResourceExtension(ink)) },
             });
         return b;
     }

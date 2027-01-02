@@ -84,8 +84,8 @@ public sealed class FloatWindow : Window
         Scale(Ui.Unit); ShowPin(); Restyle();
         PropertyChanged += (_, e) => { if (e.Property == WindowStateProperty || e.Property == ActualTransparencyLevelProperty) SeeThrough(); if (e.Property == OffScreenMarginProperty) _all.Margin = OffScreenMargin; if (e.Property == WindowStateProperty) { ShowWhole(); if (Page) Edge(); if (Framed) _stage.Margin = WindowState == WindowState.Normal ? new Thickness(Rim, Bar_, Rim, Rim) : new Thickness(0, Bar_, 0, 0); Arrange_(); } };
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel); PositionChanged += (_, _) => Arrange_(); Resized += (_, _) => Arrange_();
-        Closing += (_, _) => Remember(); Closed += (_, _) => { All.Remove(this); _watch.Stop(); _hold.Stop(); _ease.Stop(); _bar.Gone(); _deck?.Gone(); _ring.Gone(); Clean(); };
-        Opened += (_, _) => { All.Add(this); Round(); _was = ClientSize; _until = Now + 5; Room(); _ring.Open(Topmost); _bar.Open(Topmost); _deck?.Open(Topmost); Arrange_(); Pointing.InFront(this, _ring.Own, _bar.Own, _deck?.Own); _watch.Start(); if (FromWeb) _hold.Start(); }; _hold.Tick += (_, _) => Hold(); _watch.Tick += (_, _) => Watch(); _ease.Tick += (_, _) => Ease();
+        Closing += (_, _) => Remember(); Closed += (_, _) => { All.Remove(this); _watch.Stop(); _hold.Stop(); _ease.Stop(); _choose.Stop(); _bar.Gone(); _deck?.Gone(); _ring.Gone(); Clean(); };
+        Opened += (_, _) => { All.Add(this); Round(); _was = ClientSize; _until = Now + 5; Room(); _ring.Open(Topmost); _bar.Open(Topmost); _deck?.Open(Topmost); Arrange_(); Pointing.InFront(this, _ring.Own, _bar.Own, _deck?.Own); _watch.Start(); if (FromWeb) _hold.Start(); }; _hold.Tick += (_, _) => Hold(); _watch.Tick += (_, _) => Watch(); _ease.Tick += (_, _) => Ease(); _choose.Tick += (_, _) => { _choose.Stop(); _seen = 0; ShowSharp(); Run("sharper(" + Settings.Now.Sharp + ")"); };
         if (what.Kind == Playable.Picture) ShowPicture();
         // The part that plays takes a moment to start. The controls are drawn before that, so they are there at once.
         else Opened += (_, _) => DispatcherTimer.RunOnce(() => { if (All.Contains(this)) ShowPage(plays); }, TimeSpan.FromMilliseconds(70));
@@ -205,7 +205,7 @@ public sealed class FloatWindow : Window
     {
         if (!Pointing.Read(out var p, out bool down)) return;
         if (!down) { _pressed = false; _free = null; return; }
-        if (!_pressed) { _pressed = true; if (!_moving && !_theirs && (_under != null || WindowState == WindowState.Normal) && Box().Contains(p) && _deck?.Holds(p) != true && !_bar.Holds(p) && !Pointing.Covered(p, Others())) 
+        if (!_pressed) { _pressed = true; if (!_moving && (_under != null || WindowState == WindowState.Normal) && Box().Contains(p) && _deck?.Holds(p) != true && !_bar.Holds(p) && !Pointing.Covered(p, Others())) 
             {
                 // Twice in the same place fills the screen, as with a film from this PC.
                 if (_under != null && Now - _lastAt < 0.4 && Math.Abs(p.X - _last.X) + Math.Abs(p.Y - _last.Y) < 8 * RenderScaling) { _lastAt = 0; Grow(); return; } (_last, _lastAt) = (p, Now);
@@ -263,11 +263,11 @@ public sealed class FloatWindow : Window
     PlayPanel PlayRow()
     {
         Button B(Button b, double wide = 34) { b.Width = wide; b.Height = b.MinHeight = 34; b.MinWidth = 0; b.Padding = default; b.HorizontalContentAlignment = HorizontalAlignment.Center; b.VerticalContentAlignment = VerticalAlignment.Center; b[!Border.CornerRadiusProperty] = Rounds.Of(Rounds.All_); Named(b); return b; }
-        var play = B(Strong(Btn(_playIcon, "Play or pause (Space)", () => Run("flip()"))), 38); play.Height = 38; var main = new Bubble(play, 40) { Quiet = true, Margin = new Thickness(5, 0) }; var back = B(IconBtn("skipback", "10 seconds back (Left)", () => Run("go(m.currentTime-10)"))); var on = B(IconBtn("skipon", "10 seconds on (Right)", () => Run("go(m.currentTime+10)")));
+        var play = B(Playing(Btn(_playIcon, "Play or pause (Space)", () => Run("flip()"))), 38); play.Height = 38; var main = new Bubble(play, 40) { Main = true, Margin = new Thickness(5, 0) }; var back = B(IconBtn("skipback", "10 seconds back (Left)", () => Run("go(m.currentTime-10)"))); var on = B(IconBtn("skipon", "10 seconds on (Right)", () => Run("go(m.currentTime+10)")));
         _repeat = B(IconBtn("repeat", "Play it over and over", () => { _loops = !_loops; ShowLoops(); Run("m.loop=" + (_loops ? "true" : "false")); }));
-        _speed = Words("1×", 13, "IbInk"); _speed.FontWeight = FontWeight.SemiBold; var speed = B(Btn(_speed, "How fast it plays. Each press is the next speed.", () => Speed(Playable.NextSpeed(_rate))), 44);
+        _speed = Words("1×", 13, "IbInk"); _speed.FontWeight = FontWeight.SemiBold; var speed = B(Btn(_speed, "How fast it plays. Each press is the next speed.", () => Speed(Playable.NextSpeed(_rate))), 40);
         Button Said() { var said = Words("CC", 12, "IbInk"); said.FontWeight = FontWeight.Bold; _words = B(Btn(said, "Subtitles on or off", () => { Settings.Now.Subtitles = !Settings.Now.Subtitles; ShowWords(); Run("words(" + (Settings.Now.Subtitles ? "true" : "false") + ")"); })); ShowWords(); return _words; }
-        Button Fine() { var said = Words("HD", 12, "IbInk"); said.FontWeight = FontWeight.Bold; return _fine = B(Btn(said, FineTip, () => Theirs(!_theirs))); }
+        Button Fine() { _sharp = Words("", 12, "IbInk"); _sharp.FontWeight = FontWeight.Bold; _fine = B(Btn(_sharp, "", Sharper), 40); ShowSharp(); return _fine; }
         var loud = B(Btn(_loud, "Sound", () => { if (_under?.Beside == false) { _under.Open(); return; } if (_volume.Value > 0) { _before = _volume.Value; Sound(0); } else Sound(_before > 0 ? _before : 1); })); var whole = _whole3 = B(Btn(_whole2, "Fill the screen", Grow));
         _name.FontSize = 14; _name.Margin = default; _name.TextAlignment = TextAlignment.Center;
         // A film of this PC has no subtitles that could be turned on here.
@@ -284,9 +284,10 @@ public sealed class FloatWindow : Window
     }
     /// A hint has no room in the window of the buttons, so it stands where the name is while the pointer is on a button.
     void Named(Button b) { b.PointerEntered += (_, _) => _name.Text = ToolTip.GetTip(b) as string ?? Title; b.PointerExited += (_, _) => _name.Text = Title; }
-    /// YouTube lets no app choose how sharp a film is. Only its own menu can, so that is shown for as long as one wants it. YouTube keeps what was chosen there.
-    const string FineTip = "Video quality, in YouTube's own menu"; Button? _fine; bool _theirs;
-    void Theirs(bool on) { _theirs = on; if (on) _fine!.Use(Button.BackgroundProperty, "IbChosen"); else _fine!.Background = Brushes.Transparent; string tip = on ? "Back to the app's own buttons only" : FineTip; ToolTip.SetTip(_fine, tip); _name.Text = on ? "Press the gear in the picture, then Quality" : Title; Run("theirs(" + (on ? "true" : "false") + ")"); }
+    /// How sharp a film of YouTube is. Each press is the next choice; the film starts again at its place once the choice has rested for a moment.
+    Button? _fine; TextBlock? _sharp; int _seen, _most; readonly DispatcherTimer _choose = new() { Interval = TimeSpan.FromMilliseconds(900) };
+    void Sharper() { Settings.Now.Sharp = Playable.NextSharp(Settings.Now.Sharp, _most); ShowSharp(); _name.Text = ToolTip.GetTip(_fine!) as string; _choose.Stop(); _choose.Start(); }
+    void ShowSharp() { _sharp!.Text = Playable.SharpWord(Settings.Now.Sharp); var was = ToolTip.GetTip(_fine!) as string; var tip = Playable.SharpTip(Settings.Now.Sharp, _choose.IsEnabled ? 0 : _seen, _most); ToolTip.SetTip(_fine!, tip); if (was != null && _name.Text == was) _name.Text = tip; }
     void ShowWords() { if (Settings.Now.Subtitles) _words!.Use(Button.BackgroundProperty, "IbChosen"); else _words!.Background = Brushes.Transparent; }
     Button? _repeat, _words; TextBlock? _speed; bool _loops; double _rate = 1;
     void ShowLoops() { if (_loops) _repeat!.Use(Button.BackgroundProperty, "IbChosen"); else _repeat!.Background = Brushes.Transparent; }
@@ -313,7 +314,7 @@ public sealed class FloatWindow : Window
     {
         double from = anew ? 0 : Playable.From(Settings.Now.Stops, Key); _again.IsVisible = from > 0; if (!_ours) { _web!.Navigate(_what.Opens(plays, from)); return; }
         _go = plays; _here = false; var old = _frame; var folder = Path.Combine(Path.GetTempPath(), "IdeasBoardPlayer"); Directory.CreateDirectory(folder); var frame = Path.Combine(folder, Guid.NewGuid().ToString("N") + ".html");
-        File.WriteAllText(frame, _what.Tube ? _what.TubeFrame(Title ?? "", plays, Settings.Now.Loud, Settings.Now.Subtitles, from) : _what.Frame(Title ?? "", plays, Settings.Now.Loud, from)); _frame = frame; _web!.Navigate(new Uri(frame)); if (old != null) Drop(old);
+        File.WriteAllText(frame, _what.Tube ? _what.TubeFrame(Title ?? "", plays, Settings.Now.Loud, Settings.Now.Subtitles, from, Settings.Now.Sharp) : _what.Frame(Title ?? "", plays, Settings.Now.Loud, from)); _frame = frame; _web!.Navigate(new Uri(frame)); if (old != null) Drop(old);
     }
     static void Drop(string file) { try { File.Delete(file); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
     void Again() { _again.IsVisible = false; Settings.Now.Stops.Remove(Key); _stop = 0; if (_ours) Run("go(0)"); else Load(true, true); Arrange_(); }
@@ -399,6 +400,7 @@ public sealed class FloatWindow : Window
             case "grow": Grow(); break;
             case "size": _until = Now + 3; if (_what.Kind == Playable.Video && n[0] > 0 && n[1] > 0) { _shape = n[0] / n[1]; Fit(Width); } break;
             case "subs": if (_words != null) { _words.Opacity = n[0] > 0 ? 1 : 0.45; ToolTip.SetTip(_words, n[0] > 0 ? "Subtitles on or off" : "This video has no subtitles"); } break;
+            case "sharp": (_seen, _most) = ((int)n[0], (int)n[1]); if (_fine != null) ShowSharp(); break;
             case "drag": Carry(); break;
             case "at":
                 _paused = n[2] > 0; if (_paused == _playing) { _playing = !_paused; if (_playing) Started?.Invoke(); }

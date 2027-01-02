@@ -26,7 +26,7 @@ public sealed class PlayPanel : Floating
     public override IEnumerable<Bubble> All => Full ? _each : [_card];
 
     double High => Full ? Line : Tall;
-    public override double HighAt(Size window) { if (_card.Flat == Full) { _card.Flat = !Full; _card.Quiet = Full; _card.InvalidateVisual(); _body.InvalidateArrange(); } return Full ? Below : Gap + Tall + 4; }
+    public override double HighAt(Size window) { if (_card.Flat == Full) { _card.Flat = !Full; _card.Quiet = Full; if (_play is Bubble p) { p.Quiet = Full; p.InvalidateVisual(); } _card.InvalidateVisual(); _body.InvalidateArrange(); } return Full ? Below : Gap + Tall + 4; }
     double Wide(double z) => Full ? Math.Max(100, z - 2 * Edge) : Math.Min(Most, z);
     protected override Size MeasureOverride(Size z) { _card.Measure(new Size(Wide(double.IsInfinity(z.Width) ? 640 : z.Width), High)); return new(0, HighAt(z)); }
     protected override Size ArrangeOverride(Size z) { double w = Wide(z.Width); _card.Arrange(new Rect(Full ? Edge : (z.Width - w) / 2, Full ? Edge : Gap, w, High)); _each = Behind(Full ? _body.Places.Select(r => r.Translate(new Vector(Edge, Edge))).ToList() : []); return z; }

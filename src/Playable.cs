@@ -126,37 +126,39 @@ public sealed record Playable(string Kind, Uri Page, double W, double H, bool Is
     public bool Many => Tube && Page.Query.Contains("list=");
     /// A small page of our own with YouTube's player in it, without YouTube's buttons. It is told what to do the way YouTube describes for apps.
     /// For the app it is used just like the page around a film from this PC.
-    public string TubeFrame(string title, bool plays, double volume, bool words, double from = 0)
+    public string TubeFrame(string title, bool plays, double volume, bool words, double from = 0, int sharp = 0)
     {
         static string S(string s) => System.Text.Json.JsonSerializer.Serialize(s); var ask = Asked(Page.Query); var id = Page.AbsolutePath.Split('/').Last(); string? list = ask.GetValueOrDefault("list");
         double shape = H <= W ? 16 / 9.0 : W / (double)H; static string F(double v) => v.ToString("0.####", CultureInfo.InvariantCulture); int start = from > 0 ? (int)from : int.TryParse(ask.GetValueOrDefault("start"), out int t) ? t : 0;
         return "<!doctype html><meta charset=utf-8><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' https://www.youtube.com; frame-src https://www.youtube-nocookie.com\"><title>" + System.Net.WebUtility.HtmlEncode(title)
-            + "</title><style>html,body{height:100%;margin:0;background:#000;overflow:hidden}iframe{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw," + F(shape * 100) + "vh);height:min(100vh," + F(100 / shape) + "vw);border:0}</style><div id=p></div><script>const wish={" + (id == "videoseries" ? "" : "videoId:" + S(id) + ",") + "playerVars:{controls:0,playsinline:1,fs:0" + (plays ? ",autoplay:1" : "") + (words ? ",cc_load_policy:1" : "") + (start > 0 ? ",start:" + start.ToString(CultureInfo.InvariantCulture) : "") + (list != null ? ",listType:'playlist',list:" + S(list) : "") + "}},shape=" + F(shape) + ",loud=" + Loudness(volume).ToString(CultureInfo.InvariantCulture) + """
-            ;const say=t=>invokeCSharpAction(t);let y=null,state=-1,last='',again=false,rate=1,sound=loud,turn=0;
+            + "</title><style>html,body{height:100%;margin:0;background:#000;overflow:hidden}iframe{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw," + F(shape * 100) + "vh);height:min(100vh," + F(100 / shape) + "vw);border:0}</style><div id=p></div><script>const wish={" + (id == "videoseries" ? "" : "videoId:" + S(id) + ",") + "playerVars:{controls:0,playsinline:1,fs:0" + (plays ? ",autoplay:1" : "") + (words ? ",cc_load_policy:1" : "") + (start > 0 ? ",start:" + start.ToString(CultureInfo.InvariantCulture) : "") + (list != null ? ",listType:'playlist',list:" + S(list) : "") + "}},shape=" + F(shape) + ",wanted=" + sharp + ",loud=" + Loudness(volume).ToString(CultureInfo.InvariantCulture) + """
+            ;const say=t=>invokeCSharpAction(t);let y=null,state=-1,last='',again=false,rate=1,sound=loud,turn=0,quality='';
             const m={get currentTime(){return y&&y.getCurrentTime()||0},get duration(){return y&&y.getDuration()||0},get paused(){return state!==1&&state!==3},play(){y&&y.playVideo()},pause(){y&&y.pauseVideo()},
               set volume(v){sound=v>0?Math.max(1,Math.round(v*100)):0;if(y){y.setVolume(sound);if(sound)y.unMute()}},set playbackRate(v){rate=v;y&&y.setPlaybackRate(v)},set loop(v){again=v;y&&y.setLoop(v)}};
             const now=()=>{const t='at '+m.currentTime+' '+m.duration+' '+(m.paused?1:0);if(y&&t!==last)say(last=t)},flip=()=>{m.paused?m.play():m.pause()},go=t=>{y&&y.seekTo(Math.max(0,Math.min(t,m.duration||0)),true);now()},before=()=>y&&y.previousVideo(),after=()=>y&&y.nextVideo();
             // The player starts again at the same place, for what it takes only then.
-            const anew=()=>{const v=wish.playerVars,at=Math.floor(m.currentTime),n=v.list?y.getPlaylistIndex():0;v.autoplay=m.paused?0:1;v.controls=own?1:0;if(cc)v.cc_load_policy=1;else delete v.cc_load_policy;v.start=at;y.destroy();y=null;state=-1;told='';turn=n>0?{list:v.list,listType:'playlist',index:n,startSeconds:at}:0;onYouTubeIframeAPIReady()};
+            const anew=()=>{const v=wish.playerVars,at=Math.floor(m.currentTime),n=v.list?y.getPlaylistIndex():0;v.autoplay=m.paused?0:1;if(cc)v.cc_load_policy=1;else delete v.cc_load_policy;v.start=at;y.destroy();y=null;state=-1;told='';turn=n>0?{list:v.list,listType:'playlist',index:n,startSeconds:at}:0;onYouTubeIframeAPIReady()};
             // YouTube remembers by itself whether subtitles were on, so leaving the wish out does not turn them off: the player has to be told. mine: the language to come back to.
-            let cc=!!wish.playerVars.cc_load_policy,own=false,told='',tried='',mine=null;
+            let cc=!!wish.playerVars.cc_load_policy,told='',tried='',mine=null;
             const one=()=>{const d=y&&y.getVideoData&&y.getVideoData();return d&&d.video_id||'?'},opt=k=>y&&y.getOption&&y.getOption('captions',k),all=()=>opt('tracklist')||[],cur=()=>{const t=opt('track');return t&&t.languageCode?t:null};
             const put=()=>{if(!cc){y.setOption('captions','track',{});return true}const l=all(),me=(navigator.language||'').split('-')[0];mine=mine||l.find(t=>t.languageCode.split('-')[0]===me)||l[0];if(!mine)return false;y.setOption('captions','track',mine);return true};
-            const words=on=>{cc=on;if(!y||put()||own)return;if(tried===one())say('subs 0');else{tried=one();anew()}};
-            const heard=()=>{if(!y||own||told===one())return;if(!all().length&&!cur())return;told=one();mine=cur();say('subs 1');put()};
-            // Only YouTube's own menu can change how sharp the film is. With it, its buttons are in the picture.
-            const theirs=on=>{own=on;if(y)anew()};
+            const words=on=>{cc=on;if(!y||put())return;if(tried===one())say('subs 0');else{tried=one();anew()}};
+            const heard=()=>{if(!y||told===one())return;if(!all().length&&!cur())return;told=one();mine=cur();say('subs 1');put()};
+            // No app may choose how sharp the film is: YouTube goes by how large its player is. So the player is laid out as large as that takes, and drawn in the size of the window. 0: as large as it looks.
+            const sharper=q=>{if(q===sharp)return;sharp=q;place();if(y)anew()},names={highres:4320,hd2160:2160,hd1440:1440,hd1080:1080,hd720:720,large:480,medium:360,small:240,tiny:144};
+            const seen=()=>{if(!y||!y.getPlaybackQuality)return;const all=(y.getAvailableQualityLevels()||[]).map(n=>names[n]||0),t='sharp '+(state===1||state===2?names[y.getPlaybackQuality()]||0:0)+' '+Math.max(0,...all);if(t!==quality)say(quality=t)};
             // The picture gets smaller to leave these parts of the page free, and large again a moment after the buttons began to go. It is only scaled, so the player lays nothing out anew.
-            let free=null;const room=(l,t,r,b,slow)=>{free=[l,t,r,b];const f=document.getElementById('p');if(!f)return;const calm=!slow||matchMedia('(prefers-reduced-motion:reduce)').matches,wide=Math.min(innerWidth,innerHeight*shape),k=Math.min(1,(1-l-r)*innerWidth/wide,(1-t-b)*innerHeight*shape/wide);
-              f.style.transition='transform '+(calm?'0s':'.36s')+' cubic-bezier(.25,.7,.2,1) '+(calm||l+t+r+b>0?'0s':'.12s');f.style.transform='translate(-50%,-50%) translate('+(l-r)*50+'vw,'+(t-b)*50+'vh) scale('+k+')'};
-            addEventListener('resize',()=>{if(free)room(...free,0)});
-            setInterval(now,250);
+            let free=[0,0,0,0],sharp=wanted,came=false;const place=()=>room(...free,0),room=(l,t,r,b,slow)=>{free=[l,t,r,b];const f=document.getElementById('p');if(!f)return;const short=sharp/devicePixelRatio,laid=sharp?short*Math.max(1,shape):0,calm=!slow||matchMedia('(prefers-reduced-motion:reduce)').matches,wide=Math.min(innerWidth,innerHeight*shape),k=Math.min(1,(1-l-r)*innerWidth/wide,(1-t-b)*innerHeight*shape/wide);
+              if(laid){f.style.width=laid+'px';f.style.height=laid/shape+'px'}else f.style.width=f.style.height='';
+              f.style.transition='transform '+(calm?'0s':'.36s')+' cubic-bezier(.25,.7,.2,1) '+(calm||l+t+r+b>0?'0s':'.12s');f.style.transform='translate(-50%,-50%) translate('+(l-r)*50+'vw,'+(t-b)*50+'vh) scale('+k*(laid?wide/laid:1)+')'};
+            addEventListener('resize',place);
+            setInterval(()=>{now();seen()},250);
             function onYouTubeIframeAPIReady(){new YT.Player('p',Object.assign({host:'https://www.youtube-nocookie.com',width:'100%',height:'100%',events:{
-              onReady:e=>{y=e.target;y.setVolume(sound);if(again)y.setLoop(true);if(turn){const t=turn;turn=0;wish.playerVars.autoplay?y.loadPlaylist(t):y.cuePlaylist(t)}if(free)room(...free,0);say('size 0 0');now()},
-              onStateChange:e=>{state=e.data;if(state===1&&!own&&y&&y.getPlaybackRate()!==rate)y.setPlaybackRate(rate);if(state===0&&again&&!wish.playerVars.list){y.seekTo(0,true);y.playVideo()}now()},
+              onReady:e=>{y=e.target;came=true;y.setVolume(sound);if(again)y.setLoop(true);if(turn){const t=turn;turn=0;wish.playerVars.autoplay?y.loadPlaylist(t):y.cuePlaylist(t)}place();say('size 0 0');now()},
+              onStateChange:e=>{state=e.data;if(state===1&&y&&y.getPlaybackRate()!==rate)y.setPlaybackRate(rate);if(state===0&&again&&!wish.playerVars.list){y.seekTo(0,true);y.playVideo()}now()},
               onApiChange:heard,
-              onError:e=>{if(e.data===153)say('plain')}}},wish))}
-            setTimeout(()=>{if(!y)say('plain')},12000);</script><script src="https://www.youtube.com/iframe_api" onerror="say('plain')"></script>
+              onError:e=>{if(e.data===153)say('plain')}}},wish));place()}
+            setTimeout(()=>{if(!came)say('plain')},12000);</script><script src="https://www.youtube.com/iframe_api" onerror="say('plain')"></script>
             """;
     }
     /// YouTube takes whole numbers up to 100, and hears nothing below 1.
@@ -167,13 +169,19 @@ public sealed record Playable(string Kind, Uri Page, double W, double H, bool Is
     {
         if (body == null || body.Length > 200) return null; var parts = body.Split(' '); var numbers = new double[parts.Length - 1];
         for (int i = 1; i < parts.Length; i++) if (!double.TryParse(parts[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out numbers[i - 1]) || !double.IsFinite(numbers[i - 1]) || numbers[i - 1] < 0) return null;
-        return (parts[0], numbers) is var h && (h.Item1, numbers.Length) is ("at", 3) or ("size", 2) or ("subs", 1) or ("cannot" or "plain" or "grow" or "close" or "drag" or "ended" or "next" or "before", 0) ? h : null;
+        return (parts[0], numbers) is var h && (h.Item1, numbers.Length) is ("at", 3) or ("size" or "sharp", 2) or ("subs", 1) or ("cannot" or "plain" or "grow" or "close" or "drag" or "ended" or "next" or "before", 0) ? h : null;
     }
 
     /// 75 as 1:15, and 3700 as 1:01:40.
     /// The speeds of a film, in the order the button goes through them.
     public static readonly double[] Speeds = [1, 1.25, 1.5, 2, 0.5, 0.75];
     public static double NextSpeed(double now) => Speeds[(Array.IndexOf(Speeds, now) + 1) % Speeds.Length];
+    /// How sharp a film of YouTube should be, in lines of its picture, in the order the button goes through them. 0: YouTube chooses.
+    public static readonly int[] Sharps = [0, 1080, 1440, 2160, 480, 720];
+    /// most: what this film has, or 0 when that is not known yet.
+    public static int NextSharp(int now, int most) { int i = Array.IndexOf(Sharps, now); do i = (i + 1) % Sharps.Length; while (most > 0 && Sharps[i] > most); return Sharps[i]; }
+    public static string SharpWord(int lines) => lines == 0 ? "Auto" : lines == 2160 ? "4K" : lines.ToString(CultureInfo.InvariantCulture);
+    public static string SharpTip(int wish, int now, int most) { string P(int v) => v == 2160 ? "4K" : v + "p"; return (wish == 0 ? "Quality: YouTube chooses" : most > 0 && wish > most ? "Quality: this video goes up to " + P(most) : "Quality: " + P(wish)) + (now > 0 ? ", now " + P(now) : ""); }
     public static string SpeedWord(double v) => v.ToString("0.##", CultureInfo.InvariantCulture) + "×";
     public static string Clock(double seconds) { var t = TimeSpan.FromSeconds(Math.Clamp(seconds, 0, 359999)); return t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : $"{t.Minutes}:{t.Seconds:00}"; }
 }
