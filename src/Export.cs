@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Media;
+using Avalonia.Media.TextFormatting;
 using Avalonia.Skia.Helpers;
 using SkiaSharp;
 
@@ -75,7 +76,7 @@ public sealed partial class BoardView
         else
         {
             var b = n.ContentBounds()!.Value; var part = new Rect(new Point(b.x0, b.y0), new Point(b.x1, b.y1));
-            if (n.Parent != null) { Measure(n); var w = WordsRect(n, n.Box, 1); var area = n.Area; part = part.Union(new Rect((w.X - area.X) / n.K + n.IX, (w.Y - area.Y) / n.K + n.IY, w.Width / n.K, w.Height / n.K)); }
+            if (n.Parent != null) part = new Rect(part.X, part.Y - PaperName, Math.Max(360, part.Width), part.Height + PaperName);
             all.Add(new Sheet(n, part.Inflate(n.Parent == null ? 70 : 56)));
         }
         if (deep) foreach (var c in n.Children.Where(c => c.IsProject).OrderBy(c => Math.Floor(c.Y / 300)).ThenBy(c => c.X)) Sheets(c, true, one, all);
@@ -94,6 +95,7 @@ public sealed partial class BoardView
         _paper = null;
     }
 
+    const double PaperName = 90;
     void DrawPaper(DrawingContext g)
     {
         var view = new Rect(0, 0, VW, VH); var n = _cam.Board;
@@ -103,6 +105,12 @@ public sealed partial class BoardView
             DrawRows(g, n, _cam, view, view, view, 1); return;
         }
         Ground(g, n, view, 1); DrawInside(g, _cam, view, 1, 0);
-        if (n.Parent != null) { var up = _cam.ToParent(); DrawWords(g, n, CardRect(n, up), up.S, 1); }
+        if (n.Parent == null || _paper is not { } sheet) return;
+        // The name of the project stands at the top of its page.
+        using (g.PushTransform(Matrix.CreateScale(_cam.S, _cam.S)))
+        {
+            double w = Math.Max(20, sheet.Part.Width - 112); using var name = new TextLayout(Search.TitleOf(n), ProjectFace, Look.ProjectSize(36), B(Palette.Ink), TextAlignment.Left, TextWrapping.NoWrap, TextTrimming.CharacterEllipsis, maxWidth: w, maxLines: 1, lineHeight: 42); name.Draw(g, new Point(56, 50));
+            if (!string.IsNullOrWhiteSpace(n.Body)) using (var about = new TextLayout(Rich.Plain(n.Body).Split('\n')[0], TextFace, 17, B(Palette.SoftInk), TextAlignment.Left, TextWrapping.NoWrap, TextTrimming.CharacterEllipsis, maxWidth: w, maxLines: 1, lineHeight: 22)) about.Draw(g, new Point(56, 94));
+        }
     }
 }

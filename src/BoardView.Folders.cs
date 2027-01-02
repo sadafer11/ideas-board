@@ -68,7 +68,9 @@ public sealed partial class BoardView
     /// The board that albums inside each other lie on.
     static Note Under(Note n) { while (n.Album != null && n.Parent != null) n = n.Parent; return n; }
     static Camera Around(Camera c) { while (c.Board.Album != null && c.Board.Parent != null) c = c.ToParent(); return c; }
-    static bool IsFolder(Note n) => Sets.FolderOf(n) != null;
+    internal static bool IsFolder(Note n) => Sets.FolderOf(n) != null;
+    /// Its color as the menus show it.
+    internal static Color DotOf(Note n) => IsFolder(n) ? Palette.Folder(n).Front : Palette.Card(n);
     internal static bool IsTile(Note n) => n.Kind == ElementKind.File && n.Thing?.Of == Sets.Folder;
 
     /// Makes an album of a card that stands for a folder.
@@ -143,8 +145,8 @@ public sealed partial class BoardView
     /// A folder with the first things in it looking out.
     void DrawFolder(DrawingContext g, Note n, Point mid, double s, double fan)
     {
-        double w = 178 * s, h = 124 * s, tab = 15 * s, r = 13 * s; var all = new Rect(mid.X - w / 2, mid.Y - h / 2 + 14 * s, w, h); var led = Palette.Led(n);
-        Color back = Palette.Mix(Palette.Card(n), led, 0.42), front = Palette.Mix(Palette.Card(n), led, 0.16);
+        double w = 178 * s, h = 124 * s, tab = 15 * s, r = 13 * s; var all = new Rect(mid.X - w / 2, mid.Y - h / 2 + 14 * s, w, h);
+        var (front, back) = Palette.Folder(n);
         g.DrawRectangle(B(back), null, new RoundedRect(new Rect(all.X, all.Y - tab, w * 0.42, tab * 2 + r), r * 0.8)); g.DrawRectangle(B(back), null, new RoundedRect(all, r));
         var inside = InAlbum(n).Where(c => c.Album == null).OrderByDescending(c => c.Media != null && !IsIcon(c) ? 2 : IsTile(c) && SignOf(c.Title) == "image" ? 1 : 0).Take(3).ToList(); double k = s * 0.6;
         for (int i = inside.Count - 1; i >= 0; i--)
@@ -153,6 +155,6 @@ public sealed partial class BoardView
             using (g.PushTransform(Matrix.CreateRotation(turn * Math.PI / 180) * Matrix.CreateTranslation(mid.X + dx, mid.Y + 14 * s - up * s))) DrawCover(g, inside[i], k, Palette.Mix(Palette.Panel, Palette.Edge, 0.15));
         }
         double lip = (inside.Count > 0 ? 34 : 20) * s; var face = new Rect(all.X, all.Y + lip, w, h - lip);
-        g.DrawRectangle(B(front), new ImmutablePen(new ImmutableSolidColorBrush(Palette.Fade(Colors.White, Palette.Dark ? 0.14 : 0.55)), Math.Max(0.5, 1.2 * s)), new RoundedRect(face, r));
+        g.DrawRectangle(B(front), new ImmutablePen(new ImmutableSolidColorBrush(Palette.Fade(Colors.White, 0.28)), Math.Max(0.5, 1.2 * s)), new RoundedRect(face, r));
     }
 }

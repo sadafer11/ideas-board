@@ -41,6 +41,8 @@ public static class Shapes
         (w, h) = f switch { Shape.Circle => (w * 0.839, h * 0.5315), Shape.Pill => (w - h * 0.42, h * 0.76), _ => (w - 16, h - 16) };
         return new Rect(b.Center.X - w / 2, b.Center.Y - h / 2, w, h);
     }
+    /// Round outlines have less room for words than the others.
+    public static bool Middle(Shape f) => f is Shape.Circle or Shape.Pill;
 
     public static bool Contains(Shape f, Rect b, Point p)
     {

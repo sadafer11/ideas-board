@@ -85,6 +85,10 @@ public sealed partial class MainWindow
         Tile("kit", "Template", "A project with its first notes already in it (Ctrl+T)", () => ShowTemplates(at));
         Tile("sticky", "Sticky note", "A small paper that sticks to what you put it on", () => { if (at is { } spot) { StartDrawing(Tool.Move); if (Drawing) _board.PutSticky(spot); } else StartDrawing(Tool.Sticky); });
         Tile("draw", "Draw", "Arrows, lines, shapes and a pen", () => StartDrawing(Tool.Arrow));
+        Group("Live");
+        Tile("clock", "Countdown", "The days until a date", () => NewCountdown(at));
+        Tile("part", "Progress", "How far a project or a list is, wherever it lies", () => ChooseProgress(null, at));
+        Tile("music", "Song", "The song that is playing, with its buttons", () => AddSongCard(at));
         Group("Bring in");
         Tile("image", "Picture", "Pictures from this PC", () => PickFiles(true, at));
         Tile("out", "Link", "A web page, with its name and picture", () => _board.Begin(ElementKind.Link, at));
@@ -139,7 +143,7 @@ public sealed partial class MainWindow
             }
             if (row.Children.Count == 0) return; menu.Children.Insert(0, row); menu.Children.Insert(1, Gap());
         }
-        (Control, string, Action)? One(bool on, string icon, string name, Action act) => on ? (new Icon(icon, 18, true), name, act) : null; (Control, string, Action)? Color_(List<Note> list) => (Dot(Palette.Card(list[0]), false, 18), "Color", () => ShowColors(list));
+        (Control, string, Action)? One(bool on, string icon, string name, Action act) => on ? (new Icon(icon, 18, true), name, act) : null; (Control, string, Action)? Color_(List<Note> list) => (Dot(BoardView.DotOf(list[0]), false, 18), "Color", () => ShowColors(list));
 
         if (_board.Current.Rule != null && n != _board.Current) { Icons(Color_(several), One(true, "week", "Date", () => AskDate(several, null, p))); MirrorMenu(several, p, Add, Line); Show(); return; }
         if (several.Count > 1)
@@ -150,6 +154,16 @@ public sealed partial class MainWindow
             if (TracksOn(several) is { Count: > 0 }) { Line(); Add("Play these", null, () => Play(TracksOn(several), 0)); Add("Add them to the queue", null, () => Queue(TracksOn(several), false)); }
             Line(); Add("Copy", "Ctrl+C", () => CopyNotes(several)); Add("Duplicate", "Ctrl+D", () => _board.Duplicate(several)); Add("Delete " + several.Count + " notes", "Del", () => Delete(several));
             if (n.Parent?.Parent != null) Rare("Move out", null, () => _board.MoveOut(several)); Show(); return;
+        }
+        if (_board.LockedBy(n) is { } off)
+        {   // Only what has nothing to do with the add-in.
+            Icons(Color_([n])); Add("Turn on " + off, null, () => TurnOn(off)); Add("Tags…", null, () => ShowTags([n], p)); Add("Links…", LinkCount(n), () => ShowLinks(n, p));
+            Line(); Add("Send to…", "Ctrl+M", () => ShowSend([n])); Add("Put in the drawer", null, () => PutAside([n])); if (!inAlbum) Add("Arrow to…", null, () => _board.BeginArrow(n)); if (n.Parent?.Parent != null) Add("Move out", null, () => _board.MoveOut([n])); Add("Delete", "Del", () => Delete([n])); Show(); return;
+        }
+        if (n.Live is { } live)
+        {
+            Icons(Color_([n]), One(!inAlbum && _board.Sizable([n]), "fit", "Size", () => ShowSizes([n], p))); foreach (var (name, _, act) in LiveActions(n, live)) Add(name, null, act); Add("Tags…", null, () => ShowTags([n], p)); Add("Links…", LinkCount(n), () => ShowLinks(n, p));
+            Line(); Add("Send to…", "Ctrl+M", () => ShowSend([n])); Add("Put in the drawer", null, () => PutAside([n])); if (!inAlbum) { Add("Duplicate", "Ctrl+D", () => _board.Duplicate([n])); Add("Arrow to…", null, () => _board.BeginArrow(n)); } if (n.Parent?.Parent != null) Add("Move out", null, () => _board.MoveOut([n])); Add("Delete", "Del", () => Delete([n])); Show(); return;
         }
         if (n.Album != null)
         {
@@ -206,6 +220,16 @@ public sealed partial class MainWindow
             _toolRow.Children.Add(Btn("Delete", "Move them to the trash (Delete)", () => Delete(_board.Picked))); More();
             return;
         }
+        if (_board.LockedBy(n) is { } off)
+        {
+            _toolRow.Children.Add(Btn("Turn on " + off, "It is turned off, so this cannot be used", () => TurnOn(off))); _toolRow.Children.Add(Btn("Color", "Change the color", () => ShowColors([n]))); _toolRow.Children.Add(Btn("Tags", "Words that hold things together, wherever they are", () => ShowTags([n])));
+            _toolRow.Children.Add(Btn("Links", "Link it to anything else on this board, and see what links to it", () => ShowLinks(n))); _toolRow.Children.Add(Btn("Send to", "Move it to another project (Ctrl+M)", () => ShowSend([n]))); _toolRow.Children.Add(Btn("Delete", "Move it to the trash (Delete)", () => Delete([n]))); More(); return;
+        }
+        if (n.Live is { } live)
+        {
+            foreach (var (name, tip, act) in LiveActions(n, live)) _toolRow.Children.Add(Btn(name, tip, act)); _toolRow.Children.Add(Btn("Color", "Change the color", () => ShowColors([n]))); _toolRow.Children.Add(Btn("Tags", "Words that hold things together, wherever they are", () => ShowTags([n])));
+            _toolRow.Children.Add(Btn("Links", "Link it to anything else on this board, and see what links to it", () => ShowLinks(n))); _toolRow.Children.Add(Btn("Send to", "Move it to another project (Ctrl+M)", () => ShowSend([n]))); _toolRow.Children.Add(Btn("Delete", "Move it to the trash (Delete)", () => Delete([n]))); More(); return;
+        }
         if (HasSongs(n)) _toolRow.Children.Add(Btn("Songs", "A list of its songs (Enter)", () => ShowSongs(n)));
         bool plays = Settings.Now.PlayInside && Floats(n); if (plays) _toolRow.Children.Add(Btn(FloatWord(n), (Playable.From(n)?.Kind == Playable.Music ? "At the right of the board" : "In a window you can move around") + (HasSongs(n) ? "" : " (Enter)"), () => { if (!HasSongs(n)) _board.Open(n); else if (!Float(n)) OpenElsewhere(n); })); if (plays && Track.Of(n) is { } song) _toolRow.Children.Add(Btn("Add to queue", "It plays after what is in the queue", () => QueueWhole(song, false)));
         if (!n.HasSteps && n.Table == null) _toolRow.Children.Add(plays ? Btn(n.Kind == ElementKind.Link ? "In browser" : "Open outside", n.Kind == ElementKind.Link ? "Open in your browser" : "Open in its usual app", () => OpenElsewhere(n)) : Btn("Open", n.Kind switch { ElementKind.Image => "Look at the whole picture (Enter)", ElementKind.Link => OtherApps.InSteam(n) != null && OtherApps.Has("steam") ? "Open in Steam (Enter)" : "Open in your browser (Enter)", ElementKind.File => Looks(n) ? "Look at the whole picture (Enter)" : "Open in its usual app (Enter)", _ => n.Album != null ? "Open the album (Enter)" : "Go inside (Enter)" }, () => _board.Open(n)));
@@ -217,7 +241,7 @@ public sealed partial class MainWindow
         _toolRow.Children.Add(Btn(n.Kind == ElementKind.Image ? "Caption" : "Edit", "Change the text (F2)", () => StartEdit(n, false)));
         if (n.Kind != ElementKind.Image)
         {
-            var color = Btn(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7, Children = { Dot(Palette.Card(n), false, 16), new TextBlock { Text = "Color" } } }, "Change the color", () => ShowColors([n]));
+            var color = Btn(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7, Children = { Dot(BoardView.DotOf(n), false, 16), new TextBlock { Text = "Color" } } }, "Change the color", () => ShowColors([n]));
             _toolRow.Children.Add(color);
         }
         if (n.Rule != null) _toolRow.Children.Add(Btn("What it shows", "Choose what this album fills itself with", () => ShowRule(n, null))); else _toolRow.Children.Add(Btn("Tags", "Words that hold things together, wherever they are", () => ShowTags([n])));
@@ -254,7 +278,7 @@ public sealed partial class MainWindow
         for (int i = 0; i < Palette.Names.Length; i++)
         {
             int c = i;
-            dots.Add(Dot(Palette.Swatch(c), false, 26));
+            dots.Add(Dot(several.All(BoardView.IsFolder) ? Palette.FolderSwatch(c) : Palette.Swatch(c), false, 26));
             var b = Btn(dots[c], Palette.Names[c], () => { _board.SetColor(several, c); Mark(); });
             b.Padding = new Thickness(7);
             grid.Children.Add(b);

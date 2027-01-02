@@ -159,7 +159,7 @@ public sealed partial class BoardView
 
     // ---------- opening and closing ----------
 
-    public void ToggleAlbum(Note a) { if (a.Album!.Open) CloseAlbum(a, true); else FlyTo(a); }
+    public void ToggleAlbum(Note a) { if (a.Album!.Open) CloseAlbum(a, true); else if (!Blocks(a)) FlyTo(a); }
     /// An album with nothing but songs from Spotify is a list of them.
     public static bool IsSongs(Note a) => a.Album != null && a.Rule == null && a.Children.Count > 0 && a.Children.All(IsSong);
     static bool IsSong(Note n) => n.Kind == ElementKind.Link && SpotifyPlayer.Uri_(n.Url) is { } u && (u.StartsWith("spotify:track:", StringComparison.Ordinal) || u.StartsWith("spotify:episode:", StringComparison.Ordinal));
@@ -395,8 +395,8 @@ public sealed partial class BoardView
             else if (show > 0)
                 using (g.PushOpacity(show))
                 {
-                    Line(g, Search.TitleOf(n), ProjectFace, Look.ProjectSize(26), Palette.Ink, r.Center.X, r.Y + 212 * s, s, AlbumInfo.PileW - 6, true);
-                    Line(g, a.Open ? "Click to close" : CountOf(n), ButtonFace, 13, Palette.SoftInk, r.Center.X, r.Y + 248 * s, s, AlbumInfo.PileW, true);
+                    Line(g, Search.TitleOf(n), ProjectFace, Look.ProjectSize(26), Palette.Dull ? Palette.Fade(Palette.Ink, 0.5) : Palette.Ink, r.Center.X, r.Y + 212 * s, s, AlbumInfo.PileW - 6, true);
+                    Line(g, LockedBy(n) is { } off ? off + " add-in is off" : a.Open ? "Click to close" : CountOf(n), ButtonFace, 13, Palette.SoftInk, r.Center.X, r.Y + 248 * s, s, AlbumInfo.PileW, true);
                 }
         }
     }
@@ -428,7 +428,7 @@ public sealed partial class BoardView
     /// What a thing looks like from outside, around the point 0, 0.
     void DrawCover(DrawingContext g, Note n, double s, Color rim)
     {
-        double w = 118, h = 168; bool pic = n.MediaW > 0 && n.Media != null || n.IsCard || n.Thing != null && n.Kind == ElementKind.Link;
+        using var faded = Fade(g, n); double w = 118, h = 168; bool pic = n.MediaW > 0 && n.Media != null || n.IsCard || n.Thing != null && n.Kind == ElementKind.Link;
         if (!n.IsCard && pic) { double f = n.CoverShape > 0 ? n.CoverShape : n.MediaH / n.MediaW; if (f < 1) { w = 150; h = Math.Max(92, w * f); } else h = Math.Min(168, w * f); }
         var box = new Rect(-w * s / 2, -h * s / 2, w * s, h * s); double corner = Rounds.Value(Rounds.Item) * s;
         g.DrawRectangle(B(rim), null, new RoundedRect(box.Inflate(2.2 * s), corner + 2.2 * s));

@@ -120,6 +120,7 @@ public sealed class Search
     {
         ElementKind.Checklist => "Checklist", ElementKind.Roadmap => "Roadmap", ElementKind.Table => "Table", ElementKind.Image => n.FileName ?? "Picture",
         ElementKind.Link => n.Url is { } u ? Web.Site(u) : "Link", ElementKind.File => n.FileName ?? "File",
+        _ when n.Live is { } live => live.Of switch { LiveInfo.Count => "Countdown", LiveInfo.Part => live.Target(n) is { } to ? TitleOf(to) : "Progress", _ => "Song playing now" },
         _ => n.Parent == null ? "Main board" : "Untitled",
     };
 

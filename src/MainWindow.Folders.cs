@@ -21,6 +21,7 @@ public sealed partial class MainWindow
 
     async Task ChooseFilesFor(Note a)
     {
+        if (_board.Blocks(a)) return;
         var got = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "Add files to " + Search.TitleOf(a), AllowMultiple = true });
         await PutInto(got.Select(f => f.TryGetLocalPath()), a);
     }
@@ -29,6 +30,7 @@ public sealed partial class MainWindow
     /// Copies files into the real folder behind an album, and shows them there.
     async Task CopyInto(IReadOnlyList<(string Path, string Name)> files, Note a)
     {
+        if (_board.Blocks(a)) return;
         if (files.Count == 0 || Sets.FolderOf(a) is not { } folder) return; string name = Search.TitleOf(a);
         Tell(files.Count == 1 ? "Copying “" + files[0].Name + "”…" : "Copying " + files.Count + " files…"); var r = await Task.Run(() => RealFiles.Copy(files, folder));
         // It may have been undone or read anew in the meantime.

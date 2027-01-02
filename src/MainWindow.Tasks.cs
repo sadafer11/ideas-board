@@ -33,7 +33,7 @@ public sealed partial class MainWindow
 
     async void TickTask(Note list, CheckItem step, bool done)
     {
-        if (step.Id is not { } id || list.Shelf?.Of.StartsWith(BoardView.TodoList, StringComparison.Ordinal) != true || TodoistNow() is not { } api) return; if (!AddIns.On(AddIns.Todoist)) { Tell("Todoist is turned off, so this only changed here.", true); return; } _ticks++;
+        if (step.Id is not { } id || list.Shelf?.Of.StartsWith(BoardView.TodoList, StringComparison.Ordinal) != true || TodoistNow() is not { } api) return; if (!AddIns.On(AddIns.Todoist)) return; _ticks++;
         var (_, problem) = await Connection.Try(async () => { await (done ? api.Complete(id) : api.Reopen(id)); return ""; });
         if (problem != null) { _board.PutBack(id, !done); Tell(problem); return; }
         // A task that repeats is open again, on its next day.

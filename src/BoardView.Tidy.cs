@@ -42,13 +42,13 @@ public sealed partial class BoardView
         var at = new Dictionary<Note, Point>(); double narrow = list.Min(n => n.W), wide = list.Max(n => n.W);
         if (!list.Any(n => n.IsProject) && wide <= narrow * 1.6 && list.Count > 3)
         {   // Notes of about one width: columns, each new note under the shortest one.
-            const double gapX = 44, gapY = 38; double area = list.Sum(n => (n.H + gapY) * (wide + gapX));
+            const double gapX = 44, gapY = 38; double area = list.Sum(n => (n.Full.Height + gapY) * (wide + gapX));
             int columns = Math.Clamp((int)Math.Round(Math.Sqrt(area * 1.6) / (wide + gapX)), 1, list.Count); var high = new double[columns];
-            foreach (var n in list) { int c = 0; for (int i = 1; i < columns; i++) if (high[i] < high[c] - 1) c = i; at[n] = new Point(c * (wide + gapX), high[c]); high[c] += n.H + gapY; }
+            foreach (var n in list) { int c = 0; for (int i = 1; i < columns; i++) if (high[i] < high[c] - 1) c = i; at[n] = new Point(c * (wide + gapX), high[c]); high[c] += n.Full.Height + gapY; }
             return (new Size(columns * (wide + gapX) - gapX, high.Max() - gapY), at);
         }
-        foreach (var (spot, k) in Rows(list.Select(n => new Size(n.W, n.H)).ToList(), 46, true)) at[list[k]] = new Point(spot.X, spot.Y);
-        return (new Size(at.Max(p => p.Value.X + p.Key.W), at.Max(p => p.Value.Y + p.Key.H)), at);
+        foreach (var (spot, k) in Rows(list.Select(n => new Size(n.W, n.Full.Height)).ToList(), 46, true)) at[list[k]] = new Point(spot.X, spot.Y);
+        return (new Size(at.Max(p => p.Value.X + p.Key.W), at.Max(p => p.Value.Y + p.Key.Full.Height)), at);
     }
 
     /// Boxes in rows, together about as wide as a window. middle: line up the middles of each row.
@@ -85,7 +85,7 @@ public sealed partial class BoardView
         double x0 = list.Min(n => n.X), y0 = list.Min(n => n.Y); var to = Arrange(list, way);
         if (part)
         {   // The rest of the board stays: find the nearest place where the new arrangement fits.
-            var whole = new Note { W = to.Max(p => p.Value.X + p.Key.W), H = to.Max(p => p.Value.Y + p.Key.H) };
+            var whole = new Note { W = to.Max(p => p.Value.X + p.Key.W), H = to.Max(p => p.Value.Y + p.Key.Full.Height) };
             var others = new Note(); others.Children.AddRange(board.Children.Where(c => !list.Contains(c))); (x0, y0) = Beside(others, whole, x0, y0);
         }
         var moves = list.Select(n => (n, new Point(n.X, n.Y), to[n] + new Vector(x0, y0))).Where(m => Math.Abs(m.Item2.X - m.Item3.X) + Math.Abs(m.Item2.Y - m.Item3.Y) > 0.5).ToList();
@@ -133,7 +133,7 @@ public sealed partial class BoardView
     /// Puts notes into another project or on the main board. The view stays where it is.
     public void SendTo(IReadOnlyList<Note> list, Note target)
     {
-        list = Reals(list); if (Busy || !CanHold(target, list)) return; if (IsFolder(target)) { FilesDropped?.Invoke(list, target); return; }
+        list = Reals(list); if (Busy || !CanHold(target, list)) return; if (IsFolder(target)) { if (!Blocks(target)) FilesDropped?.Invoke(list, target); return; }
         list = list.Where(n => n.Parent != null && n.Parent != target && !Within(target, n)).ToList(); if (list.Count == 0) return;
         Push(Snapshot()); Selected = null;
         list = list.Select(Take).ToList();

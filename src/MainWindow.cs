@@ -99,7 +99,7 @@ public sealed partial class MainWindow : Window
         _board.ViewChanged += Sync; _board.ViewChanged += CheckPhoto; _board.PictureRequested += n => { if (!ShowPhoto(n)) { if (n.Kind == ElementKind.File) TellLost(n); else Tell("This picture is no longer on this PC.", true); } };
         _board.EditRequested += StartEdit; _board.Refused += t => Tell(t, true); _board.TagRequested += SearchTag; _board.RuleRequested += a => ShowRule(a, null);
         _board.MenuRequested += ShowMenu; _board.AddRequested += ShowAdd; _board.FindRequested += SearchIn;
-        _board.OpenRequested += OpenOutside; _board.FolderOpened += n => _ = ReadInto(n, true); _board.FolderRequested += n => { if (Sets.FolderOf(n) is { } f) OpenFolder(f); };
+        _board.LiveOpened += OpenLive; _board.SongPressed += PressSong; _board.LockedUsed += (_, app) => TellOff(app); _board.OpenRequested += OpenOutside; _board.FolderOpened += n => _ = ReadInto(n, true); _board.FolderRequested += n => { if (Sets.FolderOf(n) is { } f) OpenFolder(f); };
         _board.ArrowMenuRequested += ShowArrowMenu; _board.LinksRequested += (n, p) => ShowLinks(n, p);
         _board.ContentChanged += SaveSoon; _board.ContentChanged += DayChanged; _board.ContentChanged += () => { if (WorkOpen) Dispatcher.UIThread.Post(FillWork); }; _board.CameBack += CameBack; _board.Dropped += InAlbumNow; _board.MovedByMap += MovedNow;
         _hush.Tick += (_, _) => { _hush.Stop(); _notice.IsVisible = false; };
@@ -120,7 +120,7 @@ public sealed partial class MainWindow : Window
         _board.AddHandler(PointerPressedEvent, (_, _) => { _board.PutsAway = _editing != null || _tabling != null; FinishEdit(true); }, RoutingStrategies.Tunnel);
         PrepareDrop(); PrepareFolders(); _look.Tick += (_, _) => LookAgain();
         Closing += (_, e) => { _board.CancelLift(); FinishEdit(true); _save.Stop(); SaveNow(); CloseFloats(); _music.Leave(); if (StepBack(e)) return; if (_tray != null) _tray.IsVisible = false; Toast.Away(); };
-        Opened += (_, _) => { if (_opened) return; _opened = true; SeeThrough(); _board.Focus(); PaintFrame(); StartFilms(); if (!_quiet) { StartConnections(); ShowTray(); } StartCare(); if (Store.Fresh) StartTour(); };
+        Opened += (_, _) => { if (_opened) return; _opened = true; SeeThrough(); _board.Focus(); PaintFrame(); StartFilms(); StartLive(); if (!_quiet) { StartConnections(); ShowTray(); } StartCare(); if (Store.Fresh) StartTour(); };
         _map.SizeChanged += (_, _) => { PlaceBars(); if (_tools.IsVisible && _toolsMark == null) PlaceTools(); };
         foreach (var p in new Control[] { _dock, _more, _find }) p.SizeChanged += (_, _) => Dispatcher.UIThread.Post(Places, DispatcherPriority.Loaded);
         PropertyChanged += (_, e) =>
@@ -220,7 +220,8 @@ public sealed partial class MainWindow : Window
         if (_board.Selected is { } one && one != _warmFor) { _warmFor = one; if (Settings.Now.PlayInside && one.Kind is ElementKind.Link or ElementKind.File && Plays(one)) { _warm.Stop(); _warm.Start(); } }
         var path = new List<Note>();
         for (Note? n = _board.Current; n != null; n = n.Parent) path.Insert(0, n);
-        var text = string.Join("\n", path.Select(n => n.Id + n.Title));
+        var inside = _board.Current is { Parent: not null, Album: null, Guest: false } into ? into : null; var steps = inside?.Progress ?? default;
+        var text = string.Join("\n", path.Select(n => n.Id + n.Title)) + "\n" + steps + inside?.Body + inside?.Due + inside?.DueAt + inside?.DueDone + (inside?.Tags == null ? "" : string.Join(' ', inside.Tags)) + Dues.Today;
         if (_crumbFor != _board.Current || _crumbText != text)
         {
             _crumbFor = _board.Current; _crumbText = text;
@@ -231,9 +232,13 @@ public sealed partial class MainWindow : Window
             {
                 if (_crumbs.Children.Count > 0) _crumbs.Children.Add(Words(path.Count > 5 && n == shown[1] ? "›  …  ›" : "›", 13, "IbSoft"));
                 var name = n.Parent == null ? Boards.Open.Name : n.Title == "" ? "Untitled" : n.Title;
-                var b = Btn(new TextBlock { Text = name, MaxWidth = 170, TextTrimming = TextTrimming.CharacterEllipsis }, "Go to " + name, () => { FinishEdit(true); _board.FlyTo(n); });
+                var b = Btn(new TextBlock { Text = name, MaxWidth = 170, TextTrimming = TextTrimming.CharacterEllipsis }, "Go to " + name, () => { FinishEdit(true); if (n == _board.Current && n is { Parent: not null, Album: null, Guest: false }) StartEdit(n, false); else _board.FlyTo(n); });
                 if (n == _board.Current) { b.FontFamily = Look.Project; b.FontSize = Look.ProjectSize(21); b.Padding = new Thickness(10, 3); }
-                _crumbs.Children.Add(b);
+                _crumbs.Children.Add(b); if (n != inside) continue;
+                // What is known about the project you are in stands here and not over its notes.
+                var facts = new List<string>(); if (!string.IsNullOrWhiteSpace(n.Body)) facts.Add(Rich.Plain(n.Body)); if (n.Tags is { Count: > 0 }) facts.Add(string.Join("  ", n.Tags.Select(t => "#" + t))); facts.Add("Click to change the name or the words"); ToolTip.SetTip(b, string.Join("\n", facts));
+                string state = (steps.All > 0 ? $"{steps.Done}/{steps.All}" : "") + (n.Due is { } by ? (steps.All > 0 ? " · " : "") + Dues.Say(by, Dues.IsDone(n), n.DueAt, n.Again) : "");
+                if (state != "") { var said = Words(state, 13, "IbSoft"); said.VerticalAlignment = VerticalAlignment.Center; said.Margin = new Thickness(0, 0, 8, 0); _crumbs.Children.Add(said); }
             }
         }
         _hint.Text = Drawing ? "Right-drag to move the board, Esc when you are done" : _board.Linking ? "Click the note it goes to, or an empty spot for a new one" : _board.Current.Parent == null ? "Right-click to add something" : _board.Current.Album != null ? "Scroll to see more, click outside to close" : "Esc or scroll back to go out";
@@ -282,7 +287,7 @@ public sealed partial class MainWindow : Window
 
     void StartEdit(Note n, bool isNew)
     {
-        if (n.MirrorOf != null) { _board.Reveal(_board.Real(n)); return; }
+        if (n.MirrorOf != null) { _board.Reveal(_board.Real(n)); return; } if (!isNew && n.Album == null && _board.Blocks(n)) return; if (n.Live != null) { EditLive(n); return; }
         if (n.Shelf?.Of.StartsWith(BoardView.TodoList, StringComparison.Ordinal) == true) { Tell("These tasks live in Todoist, so change them there. Checking them off works from here.", true, ("Open Todoist", () => Start("https://app.todoist.com"))); return; }
         FinishEdit(true); ClosePop(); if (n.Table != null) { StartTable(n, isNew); return; }
         _editing = n; _editingNew = isNew;

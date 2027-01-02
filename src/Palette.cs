@@ -5,6 +5,9 @@ namespace IdeasBoard;
 public static class Palette
 {
     public static bool Dark;
+    /// Everything drawn while this is set has no color. For what belongs to an add-in that is turned off.
+    public static bool Dull;
+    static Color Plain(Color c) { if (!Dull) return c; var y = (byte)(0.213 * c.R + 0.715 * c.G + 0.072 * c.B); return Mix(Root, Color.FromArgb(c.A, y, y, y), 0.6); }
     public static readonly string[] Names = { "Paper", "Butter", "Apricot", "Rose", "Lilac", "Sky", "Lagoon", "Moss", "Clay", "Coral", "Orchid", "Iris", "Mint", "Citron", "Stone" };
 
     // Card = a note seen from outside. Board = the same note once you are inside it.
@@ -20,7 +23,7 @@ public static class Palette
     public static Color Custom(double hue, double strength) => Dark
         ? new HslColor(1, hue, strength * 0.42, 0.30).ToRgb() : new HslColor(1, hue, strength * 0.80, 0.77).ToRgb();
 
-    public static Color Card(Note n) => n.CustomHue is { } h ? Custom(h, Math.Clamp(n.CustomStrength, 0, 1)) : Swatch(n.Color);
+    public static Color Card(Note n) => Plain(n.CustomHue is { } h ? Custom(h, Math.Clamp(n.CustomStrength, 0, 1)) : Swatch(n.Color));
     public static Color Board(Note n) => Mix(Root, Card(n), 0.40);
     /// A project seen from outside.
     public static Color Disc(Note n) => Mix(Root, Card(n), 0.26);
@@ -35,6 +38,19 @@ public static class Palette
         if (LedCache.Count > 500) LedCache.Clear();
         var (_, c, h) = ToOklch(key.Item1);
         return LedCache[key] = FromOklch(dark ? 0.76 : 0.56, stone ? c : Math.Min(c * (dark ? 2.4 : 1.9), 0.19), h);
+    }
+
+    static readonly Dictionary<Color, (Color Front, Color Back)> FolderCache = new();
+    /// A folder looks the same in dark and in light: the hue that was chosen, neither dull nor glaring. Nothing is written on it, so it need not follow the mode.
+    public static (Color Front, Color Back) Folder(Note n) { var (front, back) = Of(n); return (Plain(front), Plain(back)); }
+    static (Color Front, Color Back) Of(Note n) => Folder(n.CustomHue is { } own ? new HslColor(1, own, Math.Clamp(n.CustomStrength, 0, 1) * 0.80, 0.77).ToRgb() : LightCard[I(n.Color)]);
+    public static Color FolderSwatch(int c) => Folder(LightCard[I(c)]).Front;
+    static (Color Front, Color Back) Folder(Color of)
+    {
+        if (FolderCache.TryGetValue(of, out var hit)) return hit; if (FolderCache.Count > 500) FolderCache.Clear();
+        var (l, c, h) = ToOklch(of); double turn = h * 180 / Math.PI; if (turn is > 70 and < 105) h = (70 + (turn - 70) * 0.5) * Math.PI / 180;   // a yellow this deep turns green, so it leans to amber
+        double strong = c < 0.02 ? c : Math.Min(c * 1.25, 0.115), light = c < 0.02 ? l > 0.9 ? 0.77 : 0.64 : 0.75;
+        return FolderCache[of] = (FromOklch(light, strong, h), FromOklch(light - 0.11, strong, h));
     }
 
     static (double L, double C, double H) ToOklch(Color k)
@@ -101,7 +117,7 @@ public static class Palette
     public static Color SoftInk { get; private set; }
     public static Color Edge { get; private set; }
     public static Color OnAccent { get; private set; }
-    public static Color Accent { get; private set; }
+    static Color _accent; public static Color Accent { get => Plain(_accent); private set => _accent = value; }
     public static Color Panel { get; private set; }
     static Palette() => Apply(false);
     public static Color Mix(Color a, Color b, double t) => Color.FromArgb(

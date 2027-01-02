@@ -33,7 +33,7 @@ public sealed partial class MainWindow
             (_weekBtn = Named("week", "Calendar", "Due dates and your calendars, by day, week, month or year (Ctrl+W)", ToggleWeek, _named)),
             (_logBtn = Named("days", "Activity", "What you did, day by day (Ctrl+H)", ToggleLog, _named)),
             (_musicBtn = Named("music", "Music", "What plays and what comes next, at the right of the board (Ctrl+J)", ToggleMusic, _named)),
-            (_menuBtn = Named("menu", "Menu", "Connections, templates, trash, settings and more", ShowAppMenu, _named)),
+            (_menuBtn = Named("menu", "Menu", "Add-ins, templates, trash, settings and more", ShowAppMenu, _named)),
         }
     };
 
@@ -98,7 +98,7 @@ public sealed partial class MainWindow
     {
         FinishEdit(true); var menu = new StackPanel { MinWidth = 250 };
         void Add(string icon, string text, string? keys, Action act) => menu.Children.Add(Row(text, keys, () => { ClosePop(); act(); }, icon));
-        Add("link", "Connections", null, ShowConnections); Add("tag", "Tags", null, ShowAllTags); Add("kit", "Templates", "Ctrl+T", () => ShowTemplates(null)); Add("trash", "Trash", null, ShowTrash);
+        Add("link", "Add-ins", null, ShowConnections); Add("tag", "Tags", null, ShowAllTags); Add("kit", "Templates", "Ctrl+T", () => ShowTemplates(null)); Add("trash", "Trash", null, ShowTrash);
         Part(menu); if (_board.CanGoBack) Add("back", "Back", "Alt+Left", _board.GoBack); if (_board.CanGoForward) Add("redo", "Forward", "Alt+Right", _board.GoForward); Add("fit", "Whole main board", "Home", () => _board.FlyTo(_board.Root)); Add("board", "Your boards", null, ShowBoards);
         Part(menu); Add("smart", Palette.Dark ? "Switch to light" : "Switch to dark", null, () => { Settings.Now.Mode = Palette.Dark ? Mode.Light : Mode.Dark; Changed(); FillSettings(); }); Add("list", "All keys", "F1", ShowShortcuts); Add("settings", "Settings", "Ctrl+,", () => ShowSettings(_page));
         From(_menuBtn, () => Pop(menu, default));

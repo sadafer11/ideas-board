@@ -58,14 +58,14 @@ public sealed partial class MainWindow
     void Turn(App a)
     {
         if (!a.Connected) { OpenApp(a.Name); return; }
-        AddIns.Turn(a.Name, !a.On); _toolsFor = null; SaveSoon(); FillSettings(); Sync(); _board.InvalidateVisual(); if (_week.Open) FillWeek(); if (a.On) { _setsPause = default; if (a.Name == AddIns.Calendar) _ = FreshCalendars(0); }
+        AddIns.Turn(a.Name, !a.On); AddInTurned(a); SaveSoon(); FillSettings(); Sync(); if (a.On) { _setsPause = default; if (a.Name == AddIns.Calendar) _ = FreshCalendars(0); }
     }
 
     static Ellipse Light(bool on) => new Ellipse { Width = 7, Height = 7, VerticalAlignment = VerticalAlignment.Center }.Use(Avalonia.Controls.Shapes.Shape.FillProperty, on ? "IbAccent" : "IbEdge");
 
     Control Icons((string Group, App[] Apps)[] groups)
     {
-        var all = new StackPanel { Margin = new Thickness(0, 0, 0, 12) }; var say = Words("Choose the apps you want. The ones that are off have no buttons. Click one to see how it works.", 12.5, "IbSoft", Look.Text); say.TextWrapping = TextWrapping.Wrap; say.Margin = new Thickness(8, 2, 8, 0); all.Children.Add(say);
+        var all = new StackPanel { Margin = new Thickness(0, 0, 0, 12) }; var say = Words("Each app is an add-in. Turn on the ones you want. The ones that are off show nowhere in the app, and what they put on your board turns grey until they are on again.", 12.5, "IbSoft", Look.Text); say.TextWrapping = TextWrapping.Wrap; say.Margin = new Thickness(8, 2, 8, 0); all.Children.Add(say);
         foreach (var (name, apps) in groups) { all.Children.Add(Side.Heading(name)); foreach (var a in apps) all.Children.Add(Side.Line(new AppIcon(a.Name, 38), Side.Name(a.Name), a.Short, Switch(a.On, a.Name, () => Turn(a)), () => OpenApp(a.Name))); }
         return all;
     }
@@ -79,7 +79,7 @@ public sealed partial class MainWindow
         var words = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0), Children = { Words(a.Name, Look.ProjectSize(21), "IbInk", Look.Project), state } };
         var head = new DockPanel { Margin = new Thickness(0, 8, 0, 14), Children = { Docked(new AppIcon(a.Name, 64), Dock.Left) } }; if (a.Connected) head.Children.Add(Docked(Switch(a.On, a.Name, () => Turn(a)), Dock.Right)); head.Children.Add(words);
         var top = new StackPanel { Spacing = 8, Children = { head, Text(a.Brings, "IbInk") } }; if (!a.Connected) top.Children.Add(Text("What it needs: " + a.Needs));
-        if (a.Connected && !a.On) { p.Head("Turned off"); p.Say("Its buttons are hidden, and it is not read. " + (AddIns.NeedsNoAccount(a.Name) ? "What it put on your board stays there." : "What it put on your board stays there, and so does the connection.")); p.Add(p.Main("Turn on", "Shows its buttons again", () => Turn(a))); }
+        if (a.Connected && !a.On) { p.Head("Turned off"); p.Say("Its buttons are hidden, and it is not read. " + "What it put on your board stays there, grey, and cannot be opened until you turn this on." + (AddIns.NeedsNoAccount(a.Name) ? "" : " You stay connected.")); p.Add(p.Main("Turn on", "Everything works again as before", () => Turn(a))); }
         else a.Fill(p);
         p.Right.Margin = new Thickness(0, 14, 0, 0); return new StackPanel { Margin = new Thickness(8, 0, 8, 18), Children = { top, p.Right, below } };
     }

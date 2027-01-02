@@ -1,4 +1,4 @@
-IDEAS BOARD 1.4.1
+IDEAS BOARD 1.6.0
 
 INSTALL IT (Windows 11, 64-bit)
 1. Close any older version first.
@@ -14,7 +14,7 @@ Extract the zip and double-click IdeasBoard.exe. Everything works, but that copy
 cannot update itself. Don't run it together with the installed one; they share your boards.
 
 WHERE THE BUTTONS ARE
-Top right        Today, Calendar, Activity, Music, and Menu with the rest: connections,
+Top right        Today, Calendar, Activity, Music, and Menu with the rest: add-ins,
                  templates, trash, your boards, light or dark, settings, all keys.
                  Today, Calendar, Activity, Music, Search and Settings all open at the right, one at a time
 Bottom middle    Add, the way back out, and for what is open: Tidy up, Tasks, Draw, Export, and ...
@@ -46,11 +46,19 @@ notes keep their size. In a small window the app grows only as far as there is r
 ADD THINGS
 Add button                   note, checklist, roadmap, table, template, picture, link, file,
                              paste, album, and a button for every app that is on.
-                             More apps opens Connections
+                             More apps opens Add-ins
 Right-click empty space      the same, placed right there
 Template (in that menu)      a project with its first notes ready, 10 kinds
 Drop or Ctrl+V               pictures, files, folders, links and text from anywhere
 Folder (Add button)          a folder of this PC, as an album
+
+LIVE CARDS (Add button, Live)
+Countdown   the days until a date. With a time, the last day is counted in hours and minutes.
+            One that repeats, such as a birthday, goes on to the next time by itself.
+Progress    how far a project or a list is, wherever it lies on the board. Double-click the
+            card to go there.
+Song        what is playing now, with its cover and the buttons for back, play and next. It shows
+            songs of this PC and of Spotify.
 
 TABLES
 Add, Table puts one on the board; double-click it to write in it. Tab goes to the next cell,
@@ -82,6 +90,7 @@ SIZES AND COLORS
 Click a note, project, picture or drawing and press Size: small, medium, large or extra
 large. Select several to give them all the same size, or press All like the largest.
 Only as tall as the words takes the empty room in a note away again.
+Folders have the same color in dark and in light.
 Color has Back to grey, and so has your own background color in Settings.
 
 THE DRAWER
@@ -99,7 +108,9 @@ three pages:
 Queue       what comes next. Drag a song to another place, take it out with the cross,
             or press ... for more. Plus adds files from this PC. Clear empties it
 Spotify     your liked songs, playlists and albums, once Spotify is connected. Click the cover
-            to play one, or its name to see its songs. Plus puts it in the queue
+            to play one, or its name to see its songs. Plus puts it in the queue.
+            Type in the box to search all of Spotify: your own library comes first, then
+            songs, albums and playlists. ... puts any of them on the board
 This PC     the songs and other sound files in your Music folder, with their covers. The
             folder button adds other folders. Find, sort, or play all of them mixed
 Songs of Spotify and of this PC can be in one queue. On the board, a click on a song, album
@@ -268,16 +279,17 @@ Ctrl+J  music         Ctrl+C, X, V, D  copy, cut, paste, duplicate
 Alt+Left, Right  back, forward         Ctrl+B, I  bold, slanted
 Ctrl+Z, Y  undo, redo                  Ctrl +, -  zoom
 
-CONNECTIONS (Menu, Connections)
-All the apps the board can work with, as icons. Click one to see what it brings and how to
-connect it, step by step. The switch under an icon turns the app on or off.
-Off means: no buttons for it anywhere, and it is not read. What it put on your board stays,
-and so does the connection, so you can turn it on again at any time.
+ADD-INS (Menu, Add-ins)
+All the apps the board can work with. Click one to see what it brings and how to connect it,
+step by step. The switch beside it turns it on or off.
+Off means that it shows nowhere in the app, and it is not read. What it put on your board stays
+there, grey, and cannot be opened or played. You can still move it, send it or delete it. Click
+Turn on, and everything works as before. You stay connected meanwhile.
 Books, YouTube, Folders and GitHub need no account, so they are on from the start.
 The others turn on when you connect them.
 
 FILMS
-Menu, Connections, Letterboxd. Your Letterboxd username is all it takes to start: it brings
+Menu, Add-ins, Letterboxd. Your Letterboxd username is all it takes to start: it brings
 your 10 newest films with posters, and every new one after that.
 Both of these are optional:
 - Your whole history: open the zip from letterboxd.com (Settings, Data, Export your
@@ -291,12 +303,12 @@ from Letterboxd in the Watchlist: your browser downloads a new export and the bo
 reads it by itself. The file then moves out of Downloads into the app's own folder,
 where only the newest one is kept. Exports that were in Downloads before are not touched,
 so you can delete those yourself. You must be signed in to Letterboxd in that browser. If nothing
-happens, open the zip by hand in Connections.
+happens, open the zip by hand in Add-ins.
 Films you add or remove here do not change on Letterboxd: repeat them there.
 
 BOOKS, CALENDAR AND GITHUB
 Books       Goodreads offers a file only. Export it on goodreads.com (My Books, Import and
-            export) and open it in Connections, or drop it on the board. Covers come from
+            export) and open it in Add-ins, or drop it on the board. Covers come from
             Open Library, one by one. Add, Book finds any other book.
 Calendar    Paste the "Secret address in iCal format" from Google Calendar. On its website:
             Settings, your calendar's name on the left, Integrate calendar.
