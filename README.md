@@ -1,6 +1,18 @@
 # Ideas Board
 
-A zoomable board for Windows 11 where every note can be a board of its own.
+A visual workspace for Windows 11. Your notes, tasks, calendar, files, music and the apps you use sit together on one zoomable board, where every note can be a board of its own.
+
+## What it does
+
+- **Plan and write**: notes, checklists, roadmaps and project templates, with drawings and arrows between them.
+- **Keep track of dates**: due dates, reminders, and a calendar by day, week, month or year that also shows your events from Google, Outlook or Apple.
+- **Work with your files**: pictures, PDFs, links and real folders of your PC, including OneDrive and Google Drive folders.
+- **Find and sort**: one search for everything, tags, albums that fill themselves, and a drawer for things that get their place later.
+- **Bring in your apps**: Todoist, Notion, GitHub and Figma for work; Spotify, YouTube, Steam, Letterboxd, Trakt and Goodreads for the rest. Each one is optional.
+- **Play while you work**: a music panel with a queue, and videos in windows you can put anywhere.
+- **Make it yours**: three looks, light or dark, your own background and the size you like.
+
+It is made for one person on one PC and needs no account of its own. Some connections need an account or a free key from that service.
 
 Keep a backup of anything important. The app makes one of its own every day.
 
