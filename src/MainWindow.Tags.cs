@@ -102,7 +102,7 @@ public sealed partial class MainWindow
         }
         go = Strong(Btn(album == null ? "Make the album" : "Done", album == null ? "It fills itself from now on" : "Fills it with this", Done)); words.TextChanged += (_, _) => { rule.Words = words.Text ?? ""; Count(); };
         name.KeyDown += (_, e) => { if (e.Key == Key.Enter) { Done(); e.Handled = true; } }; words.KeyDown += (_, e) => { if (e.Key == Key.Enter) { Done(); e.Handled = true; } };
-        var kinds = SmartRule.Kinds.Where(k => k.Key is not ("film" or "book" or "thing") || rule.Kind == k.Key || Uses(k.Key)).ToArray();
+        var kinds = SmartRule.Kinds.Where(k => k.Key is not ("film" or "book" or "thing" or "table") || rule.Kind == k.Key || Uses(k.Key)).ToArray();
         var all_ = new StackPanel { Width = 400, Spacing = 5, Children = { Small(album == null ? "Smart album: it fills itself with everything on your boards that fits" : "What this album shows"), Field(name), Small("With one of these tags"), chips, Small("Kind"), Choice(kinds.Select(k => k.Name).ToArray(), Math.Max(0, Array.FindIndex(kinds, k => k.Key == rule.Kind)), i => { rule.Kind = kinds[i].Key; Count(); }, true),
             Small("Date"), Choice(SmartRule.Whens.Select(k => k.Name).ToArray(), Math.Max(0, Array.FindIndex(SmartRule.Whens, k => k.Key == rule.When)), i => { rule.When = SmartRule.Whens[i].Key; Count(); }, true), Small("With the words"), Field(words) } };
         var near = rule.In != null ? _board.Root.Find(rule.In) : null; if (near == null) { rule.In = null; near = _board.Current; while (near is { Album: not null }) near = near.Parent; if (near?.Parent == null) near = null; }

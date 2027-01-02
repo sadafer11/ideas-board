@@ -81,6 +81,7 @@ public sealed partial class MainWindow
         Tile("text", "Text", "A note. Put things inside it and it becomes a project (Ctrl+N)", () => _board.Begin(ElementKind.Text, at));
         Tile("check", "Checklist", "Things to do, to check off", () => _board.Begin(ElementKind.Checklist, at));
         Tile("road", "Roadmap", "Steps in order, with the current one marked", () => _board.Begin(ElementKind.Roadmap, at));
+        Tile("table", "Table", "Rows and columns, for a budget, a comparison or a shot list", () => _board.Begin(ElementKind.Table, at));
         Tile("kit", "Template", "A project with its first notes already in it (Ctrl+T)", () => ShowTemplates(at));
         Tile("sticky", "Sticky note", "A small paper that sticks to what you put it on", () => { if (at is { } spot) { StartDrawing(Tool.Move); if (Drawing) _board.PutSticky(spot); } else StartDrawing(Tool.Sticky); });
         Tile("draw", "Draw", "Arrows, lines, shapes and a pen", () => StartDrawing(Tool.Arrow));
@@ -162,13 +163,14 @@ public sealed partial class MainWindow
         Icons(n.Kind != ElementKind.Image ? Color_([n]) : null, One(!inAlbum && _board.Sizable([n]), "fit", "Size", () => ShowSizes([n], p)), One(BoardView.Shaped(n), "round", "Shape", () => ShowShapes([n], p)), One(true, "week", n.Due is { } nd ? Dues.Short(nd) : "Date", () => AskDate([n], null, p)));
         if (HasSongs(n)) Add("Show its songs", "Enter", () => ShowSongs(n)); bool plays = Settings.Now.PlayInside && Floats(n); if (Floats(n) || Looks(n)) Add(Looks(n) ? "Keep in a window" : FloatWord(n), plays && !HasSongs(n) ? "Enter" : null, () => { if (!Float(n)) OpenElsewhere(n); });
         if (Track.Of(n) is { } song) { Add("Play next", null, () => QueueWhole(song, true)); Add("Add to the queue", null, () => QueueWhole(song, false)); }
-        Add(n.Kind switch { ElementKind.Image => "Look at it", ElementKind.Link => n.Film != null ? "Open on Letterboxd" : n.Book != null ? "Open on Goodreads" : n.Thing != null ? (OtherApps.InSteam(n) != null && OtherApps.Has("steam") ? "Open in " : "Open on ") + Sets.NameOf(n.Thing.Of) : n.Repo != null ? "Open on GitHub" : "Open in browser", ElementKind.File => "Open file", ElementKind.Checklist or ElementKind.Roadmap => "Edit", _ => "Go inside" }, plays ? null : "Enter", () => { if (plays) OpenElsewhere(n); else _board.Open(n); });
+        Add(n.Kind switch { ElementKind.Image => "Look at it", ElementKind.Link => n.Film != null ? "Open on Letterboxd" : n.Book != null ? "Open on Goodreads" : n.Thing != null ? (OtherApps.InSteam(n) != null && OtherApps.Has("steam") ? "Open in " : "Open on ") + Sets.NameOf(n.Thing.Of) : n.Repo != null ? "Open on GitHub" : "Open in browser", ElementKind.File => "Open file", ElementKind.Checklist or ElementKind.Roadmap or ElementKind.Table => "Edit", _ => "Go inside" }, plays ? null : "Enter", () => { if (plays) OpenElsewhere(n); else _board.Open(n); });
         if (n.Thing is { Of: Sets.Steam } game && int.TryParse(game.Id, out var app)) Add("Play", null, () => Start("steam://run/" + app));
         if (n.Kind == ElementKind.Link && n.Url != null && YouTube.Knows(n.Url) && AddIns.On(AddIns.YouTube)) Add("Get its videos", null, () => BringVideos(n.Url));
         if (AddIns.On(AddIns.Spotify) && n.Url != null && Spotify.PlaylistFrom(n.Url) is { } songs) Add("Get its songs", null, () => BringSongs(songs));
         if (n.Kind == ElementKind.File && IsLost(n)) Add("Find it…", null, () => FindIt(n)); if (n.Kind == ElementKind.File && System.IO.File.Exists(n.FilePath)) Add("Show in folder", null, () => ShowInFolder(n.FilePath!));
-        if (!n.HasSteps) Add(n.Kind == ElementKind.Image ? "Caption" : "Edit", "F2", () => StartEdit(n, false)); Add("Tags…", null, () => ShowTags([n], p)); FilmActions(n, p, Add);
+        if (!n.HasSteps && n.Table == null) Add(n.Kind == ElementKind.Image ? "Caption" : "Edit", "F2", () => StartEdit(n, false)); Add("Tags…", null, () => ShowTags([n], p)); FilmActions(n, p, Add);
         if (_board.StepAt(n, p) is { } step && n.Items![step] is var it) Add("Date for “" + (it.Text.Length > 24 ? it.Text[..22].TrimEnd() + "…" : it.Text) + "”", it.Due is { } sd ? Dues.Short(sd) : null, () => AskDate([n], step, p));
+        if (n.Kind == ElementKind.Checklist && n.MirrorOf == null) Add("As a task board", null, () => ShowWork(n));
         if (n.Due != null && !(n.Progress.All > 0)) Add(n.DueDone ? "Not done yet" : "Done", null, () => _board.SetDone(new Due(n, null, n.Due.Value, n.DueDone), !n.DueDone));
         Line(); Add("Send to…", "Ctrl+M", () => ShowSend([n])); Add("Put in the drawer", null, () => PutAside([n])); Add("Copy", "Ctrl+C", () => CopyNotes([n])); if (!_board.Current.IsAuto) Add("Duplicate", "Ctrl+D", () => _board.Duplicate([n])); Add("Delete", "Del", () => Delete([n]));
 
@@ -177,7 +179,7 @@ public sealed partial class MainWindow
         if (!inAlbum) Rare("Arrow to…", null, () => _board.BeginArrow(n)); Rare("Put in an album…", null, () => ShowAlbums([n])); if (n.Parent?.Parent != null) Rare("Move out", null, () => _board.MoveOut([n]));
         if (n.IsProject)
         {
-            RareLine(); if (n.Children.Count > 0) { if (n.Children.Count > 1) Rare("Tidy up inside…", null, () => ShowTidy(n, null, p)); Rare("Search in here", null, () => SearchIn(n)); Rare("Export…", "Ctrl+E", () => ShowExport(n, p)); }
+            RareLine(); if (n.Children.Count > 0) { if (HasLists(n)) Rare("Task board", null, () => ShowWork(n)); if (n.Children.Count > 1) Rare("Tidy up inside…", null, () => ShowTidy(n, null, p)); Rare("Search in here", null, () => SearchIn(n)); Rare("Export…", "Ctrl+E", () => ShowExport(n, p)); }
             if (n.Shelf == null) { RareLine(); if (!n.Children.Any(c => c.Album != null)) Rare("Turn into an album", null, () => { _toolsFor = null; _board.AsAlbum(n); }); Rare("Save as template", null, () => KeepTemplate(n)); }
         }
         Show();
@@ -204,7 +206,7 @@ public sealed partial class MainWindow
         }
         if (HasSongs(n)) _toolRow.Children.Add(Btn("Songs", "A list of its songs (Enter)", () => ShowSongs(n)));
         bool plays = Settings.Now.PlayInside && Floats(n); if (plays) _toolRow.Children.Add(Btn(FloatWord(n), (Playable.From(n)?.Kind == Playable.Music ? "At the right of the board" : "In a window you can move around") + (HasSongs(n) ? "" : " (Enter)"), () => { if (!HasSongs(n)) _board.Open(n); else if (!Float(n)) OpenElsewhere(n); })); if (plays && Track.Of(n) is { } song) _toolRow.Children.Add(Btn("Add to queue", "It plays after what is in the queue", () => QueueWhole(song, false)));
-        if (!n.HasSteps) _toolRow.Children.Add(plays ? Btn(n.Kind == ElementKind.Link ? "In browser" : "Open outside", n.Kind == ElementKind.Link ? "Open in your browser" : "Open in its usual app", () => OpenElsewhere(n)) : Btn("Open", n.Kind switch { ElementKind.Image => "Look at the whole picture (Enter)", ElementKind.Link => OtherApps.InSteam(n) != null && OtherApps.Has("steam") ? "Open in Steam (Enter)" : "Open in your browser (Enter)", ElementKind.File => Looks(n) ? "Look at the whole picture (Enter)" : "Open in its usual app (Enter)", _ => n.Album != null ? "Open the album (Enter)" : "Go inside (Enter)" }, () => _board.Open(n)));
+        if (!n.HasSteps && n.Table == null) _toolRow.Children.Add(plays ? Btn(n.Kind == ElementKind.Link ? "In browser" : "Open outside", n.Kind == ElementKind.Link ? "Open in your browser" : "Open in its usual app", () => OpenElsewhere(n)) : Btn("Open", n.Kind switch { ElementKind.Image => "Look at the whole picture (Enter)", ElementKind.Link => OtherApps.InSteam(n) != null && OtherApps.Has("steam") ? "Open in Steam (Enter)" : "Open in your browser (Enter)", ElementKind.File => Looks(n) ? "Look at the whole picture (Enter)" : "Open in its usual app (Enter)", _ => n.Album != null ? "Open the album (Enter)" : "Go inside (Enter)" }, () => _board.Open(n)));
         if (Looks(n)) _toolRow.Children.Add(Btn("In a window", "Keep it in view while you look at other things", () => { if (!Float(n)) TellLost(n); }));
         if (n.Thing is { Of: Sets.Steam } game && int.TryParse(game.Id, out var app)) _toolRow.Children.Add(Btn("Play", "Starts it in Steam", () => Start("steam://run/" + app)));
         if (n.Kind == ElementKind.Link && n.Url != null && YouTube.Knows(n.Url) && AddIns.On(AddIns.YouTube)) _toolRow.Children.Add(Btn("Get videos", "Its videos in an album that keeps itself up to date", () => BringVideos(n.Url)));
@@ -424,6 +426,7 @@ public sealed partial class MainWindow
             // The clipboard still holds the words of the note copied here, so the note itself is meant.
             if (_copied != null && text != null && text.Replace("\r\n", "\n") == _copiedText) { if (_board.OpenFolder is { } into && _copied.All(n => BoardView.FileOf(n) != null)) { await CopyInto(_copied.Select(BoardView.FileOf).OfType<(string, string)>().ToList(), into); return; } _board.Paste(_copied.Select(BoardView.Copy).ToList(), p); return; }
             if (await c.TryGetFilesAsync() is { Length: > 0 } files) { if (_board.OpenFolder is { } into) { await PutInto(files.Select(f => f.TryGetLocalPath()), into); return; } await AddFiles(files.Select(f => f.TryGetLocalPath()), p); return; }
+            if (text != null && Tables.FromText(text) is { } cells) { _board.AddElements([new Note { Kind = ElementKind.Table, Table = cells, W = BoardView.TableWidth(cells) }], p); return; }   // from a spreadsheet
             if (!string.IsNullOrWhiteSpace(text)) { AddText(text, p); return; }
             if (await c.TryGetBitmapAsync() is { } bitmap)
             {

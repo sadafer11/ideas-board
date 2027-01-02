@@ -32,7 +32,7 @@ public sealed partial class MainWindow
     void ToggleWeek() { if (_week.Open) CloseWeek(); else ShowWeek(); }
     void ShowWeek()
     {
-        if (!_week.Open) { _weekDay = null; _lateOpen = _laterOpen = false; _calAt = Spans.Of(By, Dues.Today).From; } OpenSide(_week); PutSpans(); FillWeek(); _weekScroll.Offset = default; _ = FreshCalendars(1);
+        if (!_week.Open) { _weekDay = null; _lateOpen = _laterOpen = false; _calAt = Spans.Of(By, Dues.Today).From; } OpenSide(_week); PutSpans(); FillWeek(); _weekScroll.Offset = default; _ = FreshCalendars(1); if (Settings.Now.AllDays) LookAcross(FillWeek);
     }
     void CloseWeek() => CloseSide(_week);
     void PutSpans() => _weekTabs.Child = Choice(Enum.GetNames<Reach>(), (int)By, i => SpanBy((Reach)i));
@@ -54,28 +54,32 @@ public sealed partial class MainWindow
     {
         var menu = new StackPanel { MinWidth = 230 }; void Add(string text, string? keys, Action act) => menu.Children.Add(Row(text, keys, () => { ClosePop(); act(); }));
         Add("Go to today", "Home", () => ShowSpan(Dues.Today)); Part(menu);
+        if (Boards.All.Count > 1) { Add("Only this board", Settings.Now.AllDays ? null : "✓", () => LookAtAll(false)); Add("All your boards", Settings.Now.AllDays ? "✓" : null, () => LookAtAll(true)); Part(menu); }
         if (AddIns.On(AddIns.Calendar) && Calendars.Count > 0) Add("Read the calendar again", null, async () => await UpdateCalendars(true)); Add(Calendars.Count > 0 ? "Your calendars" : "Connect a calendar", null, () => ShowConnections(AddIns.Calendar)); Add("Daily reminder", null, () => ShowSettings(InApp, "remind"));
         Pop(menu, default);
     }
 
+    /// Whether the calendar and the Today page show this board or all of them.
+    void LookAtAll(bool all) { Settings.Now.AllDays = all; SaveSoon(); RefillDays(); if (all) LookAcross(RefillDays); }
+
     void FillWeek()
     {
-        if (!_week.Open) return; _dues = Dues.All(_board.Root); var today = Dues.Today; var by = By; var (from, to) = Spans.Of(by, _calAt); bool now = today >= from && today <= to;
+        if (!_week.Open) return; _dues = Dues.Sorted(DayRoots.SelectMany(Dues.All)); var today = Dues.Today; var by = By; var (from, to) = Spans.Of(by, _calAt); bool now = today >= from && today <= to;
         var events = new Dictionary<DateOnly, List<CalendarEntry>>(); int happens = 0;
         if (AddIns.On(AddIns.Calendar)) foreach (var e in Calendars.Events)
             {
                 var d = DateOnly.FromDateTime(e.Start.LocalDateTime); if (d > to) continue; if (d < from) d = from; bool any = false;
                 for (; d <= to && Calendars.IsOn(e, d); d = d.AddDays(1)) { if (!events.TryGetValue(d, out var l)) events[d] = l = []; l.Add(e); any = true; } if (any) happens++;
             }
-        List<CalendarEntry> EventsOn(DateOnly d) => events.GetValueOrDefault(d) ?? []; var due = _dues.Where(k => k.On >= from && k.On <= to).ToLookup(k => k.On);
+        List<CalendarEntry> EventsOn(DateOnly d) => events.GetValueOrDefault(d) ?? []; var due = Dues.Sorted(_dues.Where(k => k.On >= from && k.On <= to).Concat(Dues.Coming(_dues, from, to))).ToLookup(k => k.On);
 
         // Its name, and what there is in it.
         var one = by == Reach.Day ? from : _weekDay; string Year(DateOnly d) => d.Year == today.Year ? "" : " " + d.Year;
         _weekName.Text = one is { } o ? (o.Year == today.Year ? o.DayOfWeek + " " + o.Day + " " + Months[o.Month - 1] : o.DayOfWeek.ToString()[..3] + " " + o.Day + " " + Months[o.Month - 1][..3] + Year(o)) : by switch { Reach.Week => Dues.Short(from) + " to " + Dues.Short(to), Reach.Month => Months[from.Month - 1] + " " + from.Year, _ => from.Year.ToString() };
-        var counted = one is { } c ? due[c] : due.SelectMany(g => g); int open = counted.Count(k => !k.Done), done = counted.Count(k => k.Done), many = one is { } t ? EventsOn(t).Count : happens; var facts = new List<string> { Spans.Say(one != null ? Reach.Day : by, one ?? from, today) };
+        var counted = one is { } c ? due[c] : due.SelectMany(g => g); int open = counted.Count(k => !k.Done && !k.Ahead), done = counted.Count(k => k.Done), many = one is { } t ? EventsOn(t).Count : happens; var facts = new List<string> { Spans.Say(one != null ? Reach.Day : by, one ?? from, today) };
         if (open > 0) facts.Add(open + " to do"); if (done > 0) facts.Add(done + " done"); if (many > 0) facts.Add(many + (many == 1 ? " event" : " events")); _weekSum.Text = string.Join("  ·  ", facts); _weekName.FontFamily = Look.Project; _weekName.FontSize = Look.ProjectSize(19);
 
-        _weekPage.Children.Clear(); _weekDays.Children.Clear(); _weekDays.ColumnDefinitions.Clear(); _weekDays.IsVisible = by == Reach.Week; Due? first = null; void Put(Due d, bool date) { first ??= d; _weekPage.Children.Add(DueLine(d, date)); }
+        _weekPage.Children.Clear(); _weekDays.Children.Clear(); _weekDays.ColumnDefinitions.Clear(); _weekDays.IsVisible = by == Reach.Week; Due? first = null; void Put(Due d, bool date) { first ??= d; _weekPage.Children.Add(DueLine(d, date, FillWeek)); }
         void Say(string text) { var s = Words(text, 13, "IbSoft"); s.TextWrapping = TextWrapping.Wrap; s.LineHeight = 19; s.Margin = new Thickness(8, 14); _weekPage.Children.Add(s); }
         string Tip(DateOnly d) { var on = due[d].ToList(); int n = EventsOn(d).Count; return LongDay(d.ToDateTime(default)) + (on.Count == 0 ? "" : ", " + on.Count(k => k.Done) + " of " + on.Count + " done") + (n == 0 ? "" : ", " + n + (n == 1 ? " event" : " events")); }
         void Choose(DateOnly d) { var at = _weekScroll.Offset; _weekDay = _weekDay == d ? null : d; FillWeek(); _weekScroll.Offset = by == Reach.Month ? at : default; }

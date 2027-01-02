@@ -155,25 +155,27 @@ public sealed partial class BoardView
 
     // ---------- due dates ----------
 
-    /// Gives notes, or one step of a list, a date. null takes it away.
-    public void SetDue(IReadOnlyList<Note> list, int? step, DateOnly? on)
+    /// Something that repeats was done: its name, and the day it is due again.
+    public event Action<string, DateOnly>? CameBack;
+    /// Gives notes, or one step of a list, a date, a time on it and how often it comes back. null takes the date away, and the rest with it.
+    public void SetDue(IReadOnlyList<Note> list, int? step, DateOnly? on, TimeOnly? at = null, Every? every = null)
     {
         list = Reals(list); if (list.Count == 0) return; Push(Snapshot());
         foreach (var n in list)
         {
-            if (step is { } i) { if (n.Items == null || i >= n.Items.Count) continue; n.Items[i].Due = on; } else { n.Due = on; n.DueDone = false; }
+            if (step is { } k && (n.Items == null || k >= n.Items.Count)) continue; Dues.Set(n, step, on, at, every);
             Forget(n); if (!n.IsProject) Measure(n); Activity.Add("edited", n); Changed(n);
         }
         list[0].Parent?.Refit();
     }
 
-    /// Checks something off from the week, or takes that back.
+    /// Checks something off from the calendar, or takes that back.
     public void SetDone(Due d, bool on)
     {
         if (Root.Find(d.Note.Id) is not { } n) return;
         if (d.Step != null) { int i = n.Items!.IndexOf(d.Step); if (i >= 0 && d.Step.Done != on) Toggle(n, i); return; }
-        Push(Snapshot()); n.DueDone = on; Forget(n); if (!n.IsProject) Measure(n);
-        Activity.Add(on ? "checked" : "edited", n, on ? Search.TitleOf(n) : null); Changed(n);
+        Push(Snapshot()); var next = Dues.Check(n, null, on, Dues.Today); Forget(n); if (!n.IsProject) Measure(n);
+        Activity.Add(on ? "checked" : "edited", n, on ? Search.TitleOf(n) : null); Changed(n); if (next is { } day) CameBack?.Invoke(Search.TitleOf(n), day);
     }
 
     public int? StepAt(Note n, Point p)

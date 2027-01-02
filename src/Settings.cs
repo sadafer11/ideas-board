@@ -71,6 +71,11 @@ public sealed class Settings
     public bool Reminders { get; set; } = true;     // once a day, what is due
     public int RemindAt { get; set; } = 9;          // from this hour on
     public string? RemindedOn { get; set; }         // the last day something was said
+    public bool RemindOnTime { get; set; } = true;  // at the moment something is due, when it has a time
+    public string? RemindedTo { get; set; }         // up to when that was looked at
+    public bool AllDays { get; set; }               // the calendar and the Today page show every board, not only the open one
+    public bool SearchAll { get; set; }             // and the search
+    public bool SearchDeep { get; set; }            // the search also looks inside documents
     public bool LookForUpdates { get; set; } = true;
 
     public static Settings Now = new();

@@ -198,7 +198,7 @@ public sealed partial class MainWindow
         }
         AddRow(note == null ? "close" : IconOf(note), title, snippet, path, time, note == null ? null : () => Go(note));
     }
-    static string IconOf(Note n) => n.Album != null ? "album" : n.IsProject ? "board" : n.Kind switch { ElementKind.Checklist => "check", ElementKind.Roadmap => "road", ElementKind.Image => "image", ElementKind.Link => n.Film != null ? "film" : "out", ElementKind.File => "file", _ => "text" };
+    static string IconOf(Note n) => n.Album != null ? "album" : n.IsProject ? "board" : n.Kind switch { ElementKind.Checklist => "check", ElementKind.Roadmap => "road", ElementKind.Table => "table", ElementKind.Image => "image", ElementKind.Link => n.Film != null ? "film" : "out", ElementKind.File => "file", _ => "text" };
 
     void AddRow(string picture, TextBlock title, TextBlock? snippet, string? path, string time, Action? act) => AddRow(Side.Tile(picture), title, snippet, path, time, act);
     void AddRow(Control icon, TextBlock title, TextBlock? snippet, string? path, string time, Action? act)

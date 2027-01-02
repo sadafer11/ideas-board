@@ -211,6 +211,6 @@ public sealed partial class MainWindow
     bool PutAway()
     {
         if (_popLayer.IsVisible) ClosePop(); else if (_settings.Open) StepOut(); else if (_side != null && _side != _musicSide) CloseSide(_side);
-        else if (_photoOf != null) ClosePhoto(); else return false; return true;
+        else if (_photoOf != null) ClosePhoto(); else if (WorkOpen) CloseWork(); else return false; return true;
     }
 }

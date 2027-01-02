@@ -95,14 +95,15 @@ public sealed partial class MainWindow
 
     void NameBoard() => _name.Text = Boards.All.Count > 1 ? Boards.Open.Name : "Ideas Board";
 
-    void OpenBoard(BoardEntry b)
+    /// stay: the panel at the right stays open.
+    void OpenBoard(BoardEntry b, bool stay = false)
     {
         if (b == Boards.Open) return;
-        FinishEdit(true); ClosePop(); CloseSearch(); CloseLog(); CloseWeek();
+        FinishEdit(true); ClosePop(); CloseSearch(); CloseLog(); if (!stay) { CloseWeek(); CloseDay(); } CloseWork();
         _board.CancelLift(); _save.Stop(); if (!SaveNow()) return;   // never leave a board that is not saved
         Boards.Choose(b); var file = Store.Load(out var problem); Activity.Load(); Trash.Load();
         int quick = problem == null ? Drawer.TakeInbox(file) : 0; _toolsFor = null; _crumbFor = null; NameBoard(); _board.Show(file); if (quick > 0) { SaveSoon(); Tell(QuickWords, true); } if (problem != null) Tell(problem);
-        if (Films.Library.Films.Count > 0) Shelve(false); _board.RefreshFilms(); _board.RefreshUpcoming(); Sync(); _board.Focus();
+        if (Films.Library.Films.Count > 0) Shelve(false); _board.RefreshFilms(); _board.RefreshUpcoming(); Sync(); _board.Focus(); if (stay) { RefillDays(); LookAcross(RefillDays); }
     }
 
     void NewBoard()

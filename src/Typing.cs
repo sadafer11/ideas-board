@@ -12,7 +12,7 @@ public static class Typing
         foreach (var line in text.Split('\n').Select(l => l.Trim()).Where(l => l != ""))
         {
             int at = old.FindIndex(o => o.Text == line);
-            items.Add(new CheckItem { Text = line, Done = at >= 0 && old[at].Done, Due = at >= 0 ? old[at].Due : null }); if (at >= 0) old.RemoveAt(at);
+            items.Add(at >= 0 ? old[at].Renamed(line) : new CheckItem { Text = line }); if (at >= 0) old.RemoveAt(at);
         }
         return (name, n.Body, items, url);
     }

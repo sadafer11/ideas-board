@@ -18,6 +18,8 @@ public sealed class TextCache
     public List<(TextLayout Name, TextLayout Count, double Y, double Part)> Bars = new();
     public TextLayout? Side, Extra, Due, Tags; public double DueY, TagsY; public List<(int From, int Length, string Tag)>? TagParts; public double PicH, Left, BodyY, ExtraX, ExtraY;
     public List<Rich.Run>? Links;
+    // A table: its words, and where its columns and rows begin and end.
+    public readonly List<(TextLayout Text, double X, double Y)> Cells = new(); public List<double> Across = new(), Down = new(); public bool Summed;
     public double Width, Height;          // of the whole block, in the note's own units
     // Where a project's name stands inside it: a free spot, as near to the middle as possible.
     public long SpotKey; public Point Spot, ShownSpot; public bool SpotKnown;
