@@ -134,13 +134,13 @@ public sealed class FloatWindow : Window
         if (!IsVisible) return; var me = Box(); double s = RenderScaling; _ring.Place(me, s, WindowState != WindowState.Normal); double high = _deck?.High(ClientSize) ?? 0; int deck = (int)Math.Round(high * s); double round = WindowState == WindowState.Normal ? EdgeBar.Round : 0; if (Framed) { Corners(); return; } if (me != _boxed) { _boxed = me; Touch(); }
         if (_pill != null)
         {
-            bool all = WindowState != WindowState.Normal, down = all && FromWeb && Beside_(); if (_pill.Fill(all, down)) buttons_.Margin = all ? default : new Thickness(4, 0); double w = _pill.Wide * _unit;
+            bool all = WindowState != WindowState.Normal; if (_pill.Fill(all)) buttons_.Margin = all ? default : new Thickness(4, 0); double w = _pill.Wide * _unit;
             if (_under != null)
             {
                 _under.Full = all; double tall = _under.HighAt(ClientSize / _unit) * _unit; _deck!.Place(new PixelPoint(me.X, all ? me.Bottom - (int)Math.Round(tall * s) : me.Bottom), new Size(ClientSize.Width, tall)); _under.InvalidateMeasure(); _under.InvalidateArrange();
             }
-            // On the whole screen they are at the upper right: over a film of this PC, and beside one of YouTube.
-            if (all) { var z = _pill.Filled * _unit; double off = Floating.Edge * _unit; _bar.Place(new PixelPoint(me.Right - (int)Math.Round((z.Width + off) * s), me.Y + (int)Math.Round(off * s)), z); return; }
+            // On the whole screen they are at the upper right: over a film of this PC, and in the middle of the room above one of YouTube.
+            if (all) { var z = _pill.Filled * _unit; double off = Floating.Edge * _unit, top = FromWeb ? (HighRoom - z.Height) / 2 : off; _bar.Place(new PixelPoint(me.Right - (int)Math.Round((z.Width + off) * s), me.Y + (int)Math.Round(top * s)), z); return; }
             _bar.Place(new PixelPoint(me.Right - (int)Math.Round(w * s), me.Y - (int)Math.Round(Above_ * s)), new Size(w, Above_)); return;
         }
         // In a window of its own a bar makes the round corners itself; otherwise the window cuts them.
@@ -158,10 +158,10 @@ public sealed class FloatWindow : Window
     /// The app's own page does that by itself, so smoothly that no frame is lost. Any other page gets a smaller window, step by step.
     void Edge()
     {
-        if (!FromWeb) return; bool all = WindowState != WindowState.Normal, on = all && _bar.On, beside = Beside_(); double side = on ? Aside * _unit : 0, low = on ? LowRoom : 0; var m = beside ? new Thickness(side, 0, side, low) : new Thickness(0, side, 0, low);
+        if (!FromWeb) return; bool all = WindowState != WindowState.Normal, on = all && _bar.On; var m = on ? new Thickness(0, HighRoom, 0, LowRoom) : default;
         if (_ours)
         {
-            if (!_here || ClientSize is not { Width: > 1, Height: > 1 } z) return; var say = FormattableString.Invariant($"room({m.Left / z.Width:0.####},{m.Top / z.Height:0.####},{m.Right / z.Width:0.####},{m.Bottom / z.Height:0.####},{(all ? 1 : 0)})"); if (say != _room) { _room = say; Run(say); } return;
+            if (!_here || ClientSize is not { Width: > 1, Height: > 1 } z) return; var say = FormattableString.Invariant($"room({m.Left / z.Width:0.####},{m.Top / z.Height:0.####},{m.Right / z.Width:0.####},{m.Bottom / z.Height:0.####},{(all ? 1 : 0)},{(all ? 1 : 0)})"); if (say != _room) { _room = say; Run(say); } return;
         }
         if (m == _goal) return; _goal = m; if (!all) { _ease.Stop(); _stage.Margin = m; return; } _start = _stage.Margin; _since = Now; _ease.Start();
     }
@@ -186,11 +186,8 @@ public sealed class FloatWindow : Window
         if (WindowState != WindowState.Normal && see > 0 && Look.Liquid && LiquidOperation.Works) { var me = Box(); foreach (var (x, y, w, h, r) in _bar.Spots(me).Concat(_deck?.Spots(me) ?? [])) all.Add(FormattableString.Invariant($"[{x * 100:0.###},{y * 100:0.###},{w * 100:0.###},{h * 100:0.###},{r:0.#}]")); }
         var say = "glass([" + string.Join(",", all) + "]," + (_bar.On ? 1 : 0) + "," + (see == 2 ? 20 : 3) + "," + (Palette.Dark ? 1 : 0) + ")"; if (say != _frost) { _frost = say; Run(say); }
     }
-    /// The buttons at the upper right need this much beside the picture, or above it.
-    const double Aside = Floating.One + 2 * Floating.Edge; double LowRoom => _under != null ? PlayPanel.Below * _unit : 0;
-    /// Where they leave it larger: most films have some room at their sides once there is some under them.
-    bool Beside_() => Beside(ClientSize, Aside * _unit, LowRoom, _shape > 0 ? _shape : 16 / 9.0);
-    public static bool Beside(Size z, double side, double low, double shape) => Math.Min(z.Width - 2 * side, (z.Height - low) * shape) >= Math.Min(z.Width, (z.Height - low - side) * shape);
+    /// The buttons need this much above and under the picture: the same at both, so that it stays in the middle.
+    double HighRoom => _under != null ? LowRoom : (Floating.One + 2 * Floating.Edge) * _unit; double LowRoom => _under != null ? PlayPanel.Below * _unit : 0;
 
     /// The window follows the pointer until the button is let go. This works over a playing film too, which has the pointer to itself.
     void Carry()

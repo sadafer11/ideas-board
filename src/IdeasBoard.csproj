@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>IdeasBoard</AssemblyName>
     <RootNamespace>IdeasBoard</RootNamespace>
-    <Version>1.4.0</Version>
+    <Version>1.4.1</Version>
     <AssemblyTitle>Ideas Board</AssemblyTitle>
     <Product>Ideas Board</Product>
     <ApplicationIcon>Fonts/icon.ico</ApplicationIcon>

@@ -1,4 +1,4 @@
-IDEAS BOARD 1.4.0
+IDEAS BOARD 1.4.1
 
 INSTALL IT (Windows 11, 64-bit)
 1. Close any older version first.
@@ -138,7 +138,8 @@ the picture to fill the screen. Space plays and pauses, Left and Right move 10 s
 keeps its own buttons in the picture.
 On the whole screen every button floats by itself along the lower edge, with the time in the middle.
 The arrows that point in, at the lower right, lead back to the window. Close and the others are at
-the upper right. Nothing may lie on a film of YouTube, so it gets a little smaller while they show.
+the upper right. Nothing may lie on a film of YouTube, so it gets a little smaller while they show,
+and the room around it takes its colors.
 To resize any of these windows, pull at a side or a corner. Point at the window and marks
 show where. Films and pictures keep their shape.
 The player gets ready shortly after the app starts, so that videos open at once. To save
