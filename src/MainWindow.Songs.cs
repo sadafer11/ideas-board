@@ -109,7 +109,7 @@ public sealed partial class MainWindow
         var l = _visits.GetValueOrDefault(a) ?? ListOf(a); _songsOf = a; _songsAt = Environment.TickCount64;
         _songList = l; _songOrder = ""; _songFind.Text = ""; _songScroll.Offset = default; bool within = a.Parent?.Album != null; var icon = new Icon(within ? "back" : "close", 16); _songsClose.Content = icon; ToolTip.SetTip(_songsClose, within ? "Back to what is around it (Esc)" : "Close (Esc)");
         _songTitle.FontFamily = _songSmall.FontFamily = Look.Project; _songTitle.FontSize = Look.ProjectSize(38); _songSmall.FontSize = Look.ProjectSize(17); _songRows.OneAlbum = l.Word == "Album"; FillSongs(); NowPlaying(); ReadSongs(l, ++_songAsk);
-        Dispatcher.UIThread.Post(() => { if (SongsOpen && _side is not { Box.IsKeyboardFocusWithin: true } && !_popLayer.IsVisible && _editing == null) _songRows.Focus(); }, DispatcherPriority.Loaded);
+        Dispatcher.UIThread.Post(() => { if (SongsOpen && !_popLayer.IsVisible && _editing == null) _songRows.Focus(); }, DispatcherPriority.Loaded);
     }
     void LeaveSongs() { bool had = _songsBox.IsKeyboardFocusWithin; _songsOf = null; _songList = null; _songAsk++; _songs.IsVisible = false; _songRows.All = []; if (had) _board.Focus(); }
     /// Songs were put into the album that is open, or taken out of it.
