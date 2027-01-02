@@ -77,8 +77,8 @@ public sealed class FloatWindow : Window
         _all.Children.Add(_stage); Content = _all;
         if (Page) { buttons.Margin = new Thickness(4, 0); buttons_ = buttons; _pill = Loose(new WindowPill(buttons, true)); }
         _ring = new Ring(this, !Page) { Pulled = Pull };
-        var line = new DockPanel { Background = Brushes.Transparent, Children = { light, buttons } }; if (_reader is { } reader) { DockPanel.SetDock(reader.Tools, Dock.Right); reader.Tools.Margin = new Thickness(0, 0, 6, 0); line.Children.Add(reader.Tools); } if (!Page) line.Children.Add(_name);
-        _bar = new Hud(this, _pill != null ? _pill : _what.Kind == Playable.Picture ? Loose(new WindowPill(buttons)) : Bar(line, Top), own, true);
+        Control Line() { var line = new DockPanel { Background = Brushes.Transparent, Children = { light, buttons } }; if (_reader is { } reader) { DockPanel.SetDock(reader.Tools, Dock.Right); reader.Tools.Margin = new Thickness(0, 0, 6, 0); line.Children.Add(reader.Tools); } line.Children.Add(_name); return line; }
+        _bar = new Hud(this, _pill != null ? _pill : _what.Kind == Playable.Picture ? Loose(new WindowPill(buttons)) : Bar(Line(), Top), own, true);
         buttons.Margin = Framed ? default : new Thickness(4, 0); if (_ours) { _deck = new Hud(this, _under = Loose(PlayRow()), own, false); }
         if (what.Kind == Playable.Picture) _deck = new Hud(this, ZoomRow(), own, false);
         if (Page) { _pill!.Ground = Behind; if (_under != null) _under.Ground = Behind; }
