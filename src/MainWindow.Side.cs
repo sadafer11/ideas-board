@@ -12,7 +12,7 @@ using static IdeasBoard.Ui;
 
 namespace IdeasBoard;
 
-/// A panel at the right of the board: music, the week, what you did, the search and the settings. All of them have the same size and place, and one is open at a time.
+/// A panel at the right of the board: music, the calendar, what you did, the search and the settings. All of them have the same size and place, and one is open at a time.
 public sealed class Side
 {
     public const double Wide = 352, Room = Wide + 12;

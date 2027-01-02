@@ -12,7 +12,7 @@ public sealed record CalendarEntry(string Title, DateTimeOffset Start, DateTimeO
 /// Needs the Ical.Net package (MIT). Anyone with the address can read the calendar, so store it encrypted and never show or log it.
 public sealed class CalendarFeed(HttpClient http)
 {
-    const int MostEvents = 500;
+    const int MostEvents = 20000;
 
     /// Takes https and webcal addresses. Null when it is something else.
     public static string? AddressFrom(string typed)
@@ -22,7 +22,7 @@ public sealed class CalendarFeed(HttpClient http)
         return Uri.TryCreate(typed, UriKind.Absolute, out var u) && u.Scheme == "https" ? u.AbsoluteUri : null;
     }
 
-    public async Task<List<CalendarEntry>> Upcoming(string address, int days = 14, CancellationToken stop = default)
+    public async Task<List<CalendarEntry>> Upcoming(string address, DateOnly from, int days, CancellationToken stop = default)
     {
         var url = AddressFrom(address) ?? throw new ConnectionException("That is not a calendar address. In Google Calendar, copy the secret address in iCal format.");
         string text;
@@ -36,8 +36,7 @@ public sealed class CalendarFeed(HttpClient http)
         }
         catch (HttpRequestException e) { throw new ConnectionException("The calendar could not be reached. Check your internet connection.", e); }
         catch (TaskCanceledException e) when (!stop.IsCancellationRequested) { throw new ConnectionException("The calendar took too long to answer. Try again later.", e); }
-        var today = DateTime.Today;
-        return await Task.Run(() => Read(text, DateOnly.FromDateTime(today), days, TimeZoneInfo.Local), stop);
+        return await Task.Run(() => Read(text, from, days, TimeZoneInfo.Local), stop);
     }
 
     /// Everything that is still going on or starts within these days, soonest first.

@@ -14,9 +14,9 @@ Extract the zip and double-click IdeasBoard.exe. Everything works, but that copy
 cannot update itself. Don't run it together with the installed one; they share your boards.
 
 WHERE THE BUTTONS ARE
-Top right        Week, Activity, Music, and Menu with the rest: connections,
+Top right        Calendar, Activity, Music, and Menu with the rest: connections,
                  templates, trash, your boards, light or dark, settings, all keys.
-                 Week, Activity, Music, Search and Settings all open at the right, one at a time
+                 Calendar, Activity, Music, Search and Settings all open at the right, one at a time
 Bottom middle    Add, the way back out, and for what is open: Tidy up, Draw, Export, and ...
 Bottom left      undo, redo, zoom. Click the percentage to see everything here
 On a note        click it for its buttons; ... or right-click shows all of them, with the
@@ -159,7 +159,9 @@ Settings                     the shape all your projects start with, and separat
 
 DATES AND ARROWS
 Right-click a note           Due date. On a checklist, right-click a step to date just that step
-Week (Ctrl+W)                your dates and calendar: check things off, right-click one to change its date
+Calendar (Ctrl+W)            your dates and events by day, week, month or year. Check things off,
+                             right-click one to change its date. D, W, M and Y switch, and the
+                             left and right keys turn the page
 Drag the red dot             on the right of a selected note, to another note: an arrow.
                              On an empty spot it makes a new note there
 Right-click an arrow         write on it, turn it around or remove it
@@ -191,7 +193,7 @@ Ctrl+F  search by words or by date     Ctrl+,  settings
 Ctrl+N  new note     F2  edit          Delete  delete
 Ctrl+T  new from a template            Ctrl+H  what you did, day by day
 Ctrl+E  export        Ctrl+Q  the drawer
-Ctrl+W  this week     Ctrl+M  send to     Ctrl+L  tidy up
+Ctrl+W  calendar      Ctrl+M  send to     Ctrl+L  tidy up
 Ctrl+J  music         Ctrl+C, X, V, D  copy, cut, paste, duplicate
 Alt+Left, Right  back, forward         Ctrl+B, I  bold, slanted
 Ctrl+Z, Y  undo, redo                  Ctrl +, -  zoom
@@ -228,7 +230,7 @@ Books       Goodreads offers a file only. Export it on goodreads.com (My Books, 
             Open Library, one by one. Add, Book finds any other book.
 Calendar    Paste the "Secret address in iCal format" from Google Calendar. On its website:
             Settings, your calendar's name on the left, Integrate calendar.
-            Events show in Week, and Add, Calendar puts what is next on the board.
+            Events show in Calendar, and Add, Calendar puts what is next on the board.
             It is read every 5 minutes, and when you come back to the app.
             It only reads: nothing in your calendar changes. Outlook and Apple work too.
 GitHub      Paste the link of a project on the board: its card shows the milestones.
