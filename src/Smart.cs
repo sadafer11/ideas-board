@@ -72,10 +72,10 @@ public static class Tags
     {
         var text = ""; var parts = new List<(int, int, string)>(); foreach (var t in tags) { if (text != "") text += "  "; parts.Add((text.Length, t.Length + 1, t)); text += "#" + t.Replace('-', '\u2011'); } return (text, parts);
     }
-    internal static TextLayout Lay(List<string> tags, double wide, Typeface face, double size, TextAlignment how, out List<(int From, int Length, string Tag)> parts)
+    internal static TextLayout Lay(List<string> tags, double wide, Typeface face, double size, TextAlignment how, out List<(int From, int Length, string Tag)> parts, int lines = 3)
     {
         var (text, all) = Line(tags); parts = all;
-        return new TextLayout(text, face, size, Brushes.Gray, how, TextWrapping.Wrap, TextTrimming.CharacterEllipsis, maxWidth: wide, maxLines: 3, lineHeight: size * 1.4,
+        return new TextLayout(text, face, size, Brushes.Gray, how, TextWrapping.Wrap, TextTrimming.CharacterEllipsis, maxWidth: wide, maxLines: lines, lineHeight: size * 1.4,
             textStyleOverrides: all.Select(p => new ValueSpan<TextRunProperties>(p.From, p.Length, new GenericTextRunProperties(face, size, null, new SolidColorBrush(ColorOf(p.Tag)).ToImmutable()))).ToArray());
     }
 }

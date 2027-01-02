@@ -34,13 +34,25 @@ public static class Shapes
         };
     }
 
-    /// The largest useful rectangle inside: the room for what the project holds.
+    /// The room for what the project holds: the largest useful rectangle under its name.
     public static Rect Room(Shape f, Rect b)
     {
-        double w = b.Width, h = b.Height;
-        (w, h) = f switch { Shape.Circle => (w * 0.839, h * 0.5315), Shape.Pill => (w - h * 0.42, h * 0.76), _ => (w - 16, h - 16) };
-        return new Rect(b.Center.X - w / 2, b.Center.Y - h / 2, w, h);
+        double w = b.Width, h = b.Height, x = b.Center.X;
+        if (f == Shape.Circle) return new Rect(x - w * 0.375, b.Y + h * 0.27, w * 0.75, h * 0.56);
+        if (f == Shape.Pill) return new Rect(x - w / 2 + h * 0.21, b.Y + h * 0.33, w - h * 0.42, h * 0.55);
+        double top = Top(h); return new Rect(b.X + 8, b.Y + top, w - 16, h - top - 8);
     }
+    static double Top(double h) => Math.Clamp(h * 0.265, 38, 66);
+    /// The strip along the top that is kept free for the name, so that it never lies over what is inside.
+    public static Rect Head(Shape f, Rect b)
+    {
+        double w = b.Width, h = b.Height, x = b.Center.X;
+        if (f == Shape.Circle) return new Rect(x - w * 0.31, b.Y + h * 0.105, w * 0.62, h * 0.16);
+        if (f == Shape.Pill) return new Rect(x - w / 2 + h * 0.28, b.Y + h * 0.1, w - h * 0.56, h * 0.22);
+        return new Rect(b.X + 18, b.Y + 14, w - 36, Top(h) - 16);
+    }
+    /// Round outlines have their name in the middle; the others at the left, like a note.
+    public static bool Middle(Shape f) => f is Shape.Circle or Shape.Pill;
 
     public static bool Contains(Shape f, Rect b, Point p)
     {

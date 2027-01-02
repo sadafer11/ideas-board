@@ -220,7 +220,8 @@ public sealed partial class MainWindow : Window
         if (_board.Selected is { } one && one != _warmFor) { _warmFor = one; if (Settings.Now.PlayInside && one.Kind is ElementKind.Link or ElementKind.File && Plays(one)) { _warm.Stop(); _warm.Start(); } }
         var path = new List<Note>();
         for (Note? n = _board.Current; n != null; n = n.Parent) path.Insert(0, n);
-        var text = string.Join("\n", path.Select(n => n.Id + n.Title));
+        var inside = _board.Current is { Parent: not null, Album: null, Guest: false } into ? into : null; var steps = inside?.Progress ?? default;
+        var text = string.Join("\n", path.Select(n => n.Id + n.Title)) + "\n" + steps + inside?.Body + inside?.Due + inside?.DueAt + inside?.DueDone + (inside?.Tags == null ? "" : string.Join(' ', inside.Tags)) + Dues.Today;
         if (_crumbFor != _board.Current || _crumbText != text)
         {
             _crumbFor = _board.Current; _crumbText = text;
@@ -231,9 +232,13 @@ public sealed partial class MainWindow : Window
             {
                 if (_crumbs.Children.Count > 0) _crumbs.Children.Add(Words(path.Count > 5 && n == shown[1] ? "›  …  ›" : "›", 13, "IbSoft"));
                 var name = n.Parent == null ? Boards.Open.Name : n.Title == "" ? "Untitled" : n.Title;
-                var b = Btn(new TextBlock { Text = name, MaxWidth = 170, TextTrimming = TextTrimming.CharacterEllipsis }, "Go to " + name, () => { FinishEdit(true); _board.FlyTo(n); });
+                var b = Btn(new TextBlock { Text = name, MaxWidth = 170, TextTrimming = TextTrimming.CharacterEllipsis }, "Go to " + name, () => { FinishEdit(true); if (n == _board.Current && n is { Parent: not null, Album: null, Guest: false }) StartEdit(n, false); else _board.FlyTo(n); });
                 if (n == _board.Current) { b.FontFamily = Look.Project; b.FontSize = Look.ProjectSize(21); b.Padding = new Thickness(10, 3); }
-                _crumbs.Children.Add(b);
+                _crumbs.Children.Add(b); if (n != inside) continue;
+                // What is known about the project you are in stands here and not over its notes.
+                var facts = new List<string>(); if (!string.IsNullOrWhiteSpace(n.Body)) facts.Add(Rich.Plain(n.Body)); if (n.Tags is { Count: > 0 }) facts.Add(string.Join("  ", n.Tags.Select(t => "#" + t))); facts.Add("Click to change the name or the words"); ToolTip.SetTip(b, string.Join("\n", facts));
+                string state = (steps.All > 0 ? $"{steps.Done}/{steps.All}" : "") + (n.Due is { } by ? (steps.All > 0 ? " · " : "") + Dues.Say(by, Dues.IsDone(n), n.DueAt, n.Again) : "");
+                if (state != "") { var said = Words(state, 13, "IbSoft"); said.VerticalAlignment = VerticalAlignment.Center; said.Margin = new Thickness(0, 0, 8, 0); _crumbs.Children.Add(said); }
             }
         }
         _hint.Text = Drawing ? "Right-drag to move the board, Esc when you are done" : _board.Linking ? "Click the note it goes to, or an empty spot for a new one" : _board.Current.Parent == null ? "Right-click to add something" : _board.Current.Album != null ? "Scroll to see more, click outside to close" : "Esc or scroll back to go out";

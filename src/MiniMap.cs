@@ -52,8 +52,10 @@ public sealed class MiniMap : Control
 
     // ---------- where things are ----------
 
-    (double S, double X, double Y) Fit() { double top = 22 * _grown, s = Math.Max(1e-6, Math.Min((Width - 16) / _all.Width, (Height - 16 - top) / _all.Height)); return (s, Width / 2 - s * _all.Center.X, (Height + top) / 2 - s * _all.Center.Y); }
+    (double S, double X, double Y) Fit() { double top = 24 * _grown, s = Math.Max(1e-6, Math.Min((Width - 20) / _all.Width, (Height - 20 - top) / _all.Height)); return (s, Width / 2 - s * _all.Center.X, (Height + top) / 2 - s * _all.Center.Y); }
     static Rect Place(Note n, (double S, double X, double Y) f) => new(f.X + f.S * n.X, f.Y + f.S * n.Y, Math.Max(2, n.W * f.S), Math.Max(2, n.H * f.S));
+    /// The part of the main board that is in the window.
+    Rect Seen((double S, double X, double Y) f) { var v = _board.ViewOnMain; return new Rect(f.X + f.S * v.X, f.Y + f.S * v.Y, v.Width * f.S, v.Height * f.S); }
     static bool IsPlace(Note n) => n.IsProject && n.Holds;
     /// What lies at a point of the map: projects and albums first, with a little room around them.
     public Note? At(Point p, bool places)
@@ -77,56 +79,104 @@ public sealed class MiniMap : Control
 
     // ---------- drawing ----------
 
+    /// A map is quiet: thin shapes on the ground, with the part in the window framed.
     public override void Render(DrawingContext g)
     {
-        var box = new Rect(0, 0, Width, Height); var f = Fit(); var (s, x, y) = f;
+        var box = new Rect(0, 0, Width, Height); var f = Fit(); var (s, x, y) = f; double round = Rounds.Value(Rounds.Panel);
         g.FillRectangle(Brushes.Transparent, box);   // glass alone lets the pointer through
-        if (Look.Glass) Glass.Draw(g, box, Rounds.Value(Rounds.Panel)); else g.DrawRectangle(new SolidColorBrush(Palette.Panel), new Pen(new SolidColorBrush(Palette.Edge), 1), new RoundedRect(box.Deflate(0.5), Rounds.Value(Rounds.Panel)), new BoxShadows(new BoxShadow { OffsetY = 6, Blur = 26, Color = Color.FromArgb((byte)(70 * _grown), 0, 0, 0) }));
-        using var clip = g.PushClip(new RoundedRect(box.Deflate(1), Rounds.Value(Rounds.Panel) - 1)); var near = _held is { } h ? h.Fits ? h.To : null : _pan ? null : _over; double names = Math.Clamp(_grown * 2 - 1, 0, 1);
+        if (Look.Glass) Glass.Draw(g, box, round); else g.DrawRectangle(new SolidColorBrush(Palette.Panel), new Pen(new SolidColorBrush(Palette.Edge), 1), new RoundedRect(box.Deflate(0.5), round), new BoxShadows(new BoxShadow { OffsetY = 6, Blur = 26, Color = Color.FromArgb((byte)(70 * _grown), 0, 0, 0) }));
+        using var clip = g.PushClip(new RoundedRect(box.Deflate(1), round - 1)); var near = _held is { } h ? h.Fits ? h.To : null : _pan ? null : _over; double names = Math.Clamp(_grown * 2 - 1, 0, 1);
+        var here = _board.Current; while (here.Parent is { Parent: not null } up) here = up;
+        var said = Names(f, box, near, _held != null ? null : Seen(f)); var named = said.Where(l => l.N != near).Select(l => l.N).ToHashSet();
         foreach (var n in _board.Root.Children)
         {
-            var r = Place(n, f); var c = new SolidColorBrush(Tint(n)); bool lit = n == near; Form(g, n, r, c, null);
-            if (names > 0 && IsPlace(n) && n.Album == null && r.Width > 30) using (g.PushOpacity(names * 0.55)) Inside(g, new Camera(_board.Root, s, x, y).ToChild(n), r);
-            if (lit) Form(g, n, r.Inflate(3), null, new Pen(new SolidColorBrush(Palette.Accent), 2));
+            var r = Place(n, f); bool lit = n == near, strong = lit || n == here; var c = Tint(n);
+            if (n.Album != null) Stack(g, r, c, strong);
+            else
+            {
+                double more = c == Palette.Ink ? 1 : 1.9; Form(g, n, r, Fill(c, (strong ? 0.3 : 0.15) * more), new Pen(Fill(c, Math.Min(1, (strong ? 0.8 : 0.34) * more)), 1));
+                // Its name, or what it holds when there is no room for that: never both on top of each other.
+                if (names > 0 && IsPlace(n) && r.Width > 30 && !named.Contains(n)) using (g.PushOpacity(names)) Inside(g, new Camera(_board.Root, s, x, y).ToChild(n), r);
+                else if (!IsPlace(n) && n.Kind != ElementKind.Image && r.Width > 16 && r.Height > 6) g.DrawRectangle(Fill(Palette.Ink, 0.4), null, new Rect(r.X + r.Width * 0.12, r.Y + Math.Min(r.Height * 0.3, 5), Math.Min(r.Width * 0.5, 22), 1.5), 0.75, 0.75);
+            }
         }
         if (_held == null)
         {
-            var v = _board.ViewOnMain; var w = new Rect(x + s * v.X, y + s * v.Y, v.Width * s, v.Height * s);
-            if (w.Width < 8) g.DrawEllipse(new SolidColorBrush(Palette.Accent), new Pen(new SolidColorBrush(Palette.Panel), 1.5), w.Center, 4.5, 4.5);
-            else g.DrawRectangle(new SolidColorBrush(Palette.Fade(Palette.Accent, 0.08)), new Pen(new SolidColorBrush(Palette.Accent), 1.5), w.Intersect(box.Deflate(2)), 5, 5);
+            var w = Seen(f);
+            if (w.Width < 12) g.DrawEllipse(new SolidColorBrush(Palette.Accent), new Pen(new SolidColorBrush(Palette.Panel), 1.5), w.Center, 4, 4);
+            else if (!w.Contains(box))
+            {
+                w = w.Intersect(box.Deflate(3)); double corner = Math.Min(7, Math.Min(w.Width, w.Height) / 3);
+                if (w.Width > 0 && w.Height > 0) g.DrawRectangle(Fill(Palette.Accent, 0.06), new Pen(new SolidColorBrush(Palette.Accent), 1.25), w, corner, corner);
+            }
         }
         if (names > 0) using (g.PushOpacity(names))
         {
-            foreach (var n in _board.Root.Children) if (IsPlace(n)) Label(g, n, Place(n, f), box);
-            var said = Say(box.Width - 28); g.DrawText(said, new Point(14, 8));
+            foreach (var l in said)
+            {
+                if (l.N == near) g.DrawRectangle(new SolidColorBrush(Palette.Panel), new Pen(Fill(Palette.Ink, 0.2), 1), l.At.Inflate(new Thickness(5, 2)), 6, 6);
+                g.DrawText(l.Text, l.At.Position);
+            }
+            g.DrawText(Say(box.Width - 32), new Point(16, 11));
         }
         if (_held is { } d)
         {
             double k = 0; foreach (var n in _board.Carried)
             {
                 double wide = Math.Clamp(n.W * s, 12, 60), high = Math.Clamp(n.H * s, 9, 60); var r = new Rect(d.P.X + 8 + k, d.P.Y + 8 + k, wide, high);
-                g.DrawRectangle(new SolidColorBrush(Tint(n)), new Pen(new SolidColorBrush(d.Fits ? Palette.Accent : Palette.SoftInk), 1.5), r, 4, 4); if ((k += 4) > 12) break;
+                g.DrawRectangle(new SolidColorBrush(Palette.Mix(Palette.Panel, Tint(n), 0.5)), new Pen(new SolidColorBrush(d.Fits ? Palette.Accent : Palette.SoftInk), 1.5), r, 4, 4); if ((k += 4) > 12) break;
             }
         }
     }
 
-    static Color Tint(Note n) => n.Color == 0 && n.CustomHue == null ? Palette.Mix(Palette.Edge, Palette.SoftInk, 0.25) : Palette.Mix(Palette.Card(n), Palette.Led(n), 0.35);
+    static IBrush Fill(Color c, double much) => new SolidColorBrush(Palette.Fade(c, much));
+    static Color Tint(Note n) => n.Color == 0 && n.CustomHue == null ? Palette.Ink : Palette.Led(n);
     static void Form(DrawingContext g, Note n, Rect r, IBrush? fill, IPen? line)
     {
-        if (n.Outline is { } form) Shapes.Draw(g, form, fill, line, r, 0.3); else g.DrawRectangle(fill, line, r, Math.Min(3, r.Height / 3), Math.Min(3, r.Height / 3));
+        double k = Math.Min(n.IsProject ? 9 : 5, Math.Min(r.Width, r.Height) * 0.24); if (n.Outline is Shape.Circle or Shape.Pill) Shapes.Draw(g, n.Outline.Value, fill, line, r, 0.3); else g.DrawRectangle(fill, line, r, k, k);
+    }
+    /// An album: a few cards, like on the board.
+    static void Stack(DrawingContext g, Rect r, Color c, bool strong)
+    {
+        double w = r.Width * 0.38, h = Math.Min(w * 1.42, r.Height * 0.66); var mid = new Point(r.Center.X, r.Y + r.Height * 0.37); var line = new Pen(Fill(c, strong ? 0.8 : 0.38), 1);
+        foreach (var (turn, side) in new[] { (10.0, 1.0), (-10, -1), (0, 0) })
+            using (g.PushTransform(Matrix.CreateRotation(turn * Math.PI / 180) * Matrix.CreateTranslation(mid.X + side * r.Width * 0.2, mid.Y)))
+            { var card = new Rect(-w / 2, -h / 2, w, h); double k = Math.Min(4, w / 5); g.DrawRectangle(new SolidColorBrush(Palette.Panel), null, card, k, k); g.DrawRectangle(Fill(c, strong ? 0.34 : 0.18), line, card, k, k); }
     }
     /// The arrangement within a project, very small.
     static void Inside(DrawingContext g, Camera c, Rect r)
     {
-        var fill = new SolidColorBrush(Palette.Panel);
-        foreach (var k in c.Board.Children.Take(80)) { var q = new Rect(c.TX + c.S * k.X, c.TY + c.S * k.Y, k.W * c.S, k.H * c.S).Intersect(r); if (q.Width > 1.5 && q.Height > 1) Form(g, k, q, fill, null); }
+        foreach (var k in c.Board.Children.Take(80)) { var q = new Rect(c.TX + c.S * k.X, c.TY + c.S * k.Y, k.W * c.S, k.H * c.S).Intersect(r); if (q.Width > 1.5 && q.Height > 1) Form(g, k, q, Fill(Tint(k), 0.28), null); }
     }
-    static FormattedText Text(string t, double size, Color c, double most, FontWeight weight = FontWeight.Normal) => new(t, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface(Look.Text, FontStyle.Normal, weight), size, new SolidColorBrush(c)) { MaxTextWidth = Math.Max(1, most), MaxLineCount = 1, Trimming = TextTrimming.CharacterEllipsis };
-    static void Label(DrawingContext g, Note n, Rect r, Rect box)
+    static FormattedText Text(string t, double size, Color c, double most, FontWeight weight = FontWeight.Normal) => new(t, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface(weight == FontWeight.Normal ? Look.Text : Look.Title), size, new SolidColorBrush(c)) { MaxTextWidth = Math.Max(1, most), MaxLineCount = 1, Trimming = TextTrimming.CharacterEllipsis };
+
+    public readonly record struct Name(Note N, FormattedText Text, Rect At);
+    /// The names on the large map. Each stands in its own shape, or under it when there is room; one that would lie over something else waits for the pointer.
+    public List<Name> Names((double S, double X, double Y) f, Rect box, Note? near, Rect? seen = null)
     {
-        var t = Text(Search.TitleOf(n), 10.5, Palette.Ink, Math.Max(70, r.Width + 16), FontWeight.SemiBold); double w = t.Width + 8, h = t.Height + 2;
-        var at = new Rect(Math.Clamp(r.Center.X - w / 2, 4, Math.Max(4, box.Width - w - 4)), Math.Clamp(r.Center.Y - h / 2, 28, Math.Max(28, box.Height - h - 4)), w, h);
-        g.DrawRectangle(new SolidColorBrush(Palette.Fade(Palette.Panel, 0.82)), null, at, 6, 6); g.DrawText(t, new Point(at.X + 4, at.Y + 1));
+        var list = new List<Name>(); if (_grown <= 0.5) return list;
+        var all = _board.Root.Children; var shapes = all.Select(n => (N: n, R: Place(n, f))).ToList(); var free = new Rect(8, 30, Math.Max(1, box.Width - 16), Math.Max(1, box.Height - 36));
+        foreach (var (n, r) in shapes.Where(p => IsPlace(p.N) || p.N == near).OrderByDescending(p => p.N == near).ThenByDescending(p => p.R.Width * p.R.Height))
+        {
+            bool mine = n == near; double full = Text(Search.TitleOf(n), 10.5, Palette.Ink, 400, FontWeight.SemiBold).Width; var ink = mine ? Palette.Ink : Palette.Mix(Palette.SoftInk, Palette.Ink, 0.6);
+            if (mine)
+            {   // The one under the pointer is always said in full, above everything.
+                var t = Text(Search.TitleOf(n), 10.5, ink, 200, FontWeight.SemiBold); double w = Math.Min(200, t.Width) + 1; double by = r.Bottom + 5 + t.Height < box.Height - 6 ? r.Bottom + 5 : r.Y - t.Height - 5;
+                list.Add(new(n, t, new Rect(Math.Clamp(r.Center.X - w / 2, 12, Math.Max(12, box.Width - w - 12)), Math.Clamp(by, 30, Math.Max(30, box.Height - t.Height - 8)), w, t.Height))); continue;
+            }
+            // In the middle of its shape, in as many lines as fit; an album has it below. Words are not broken.
+            bool pile = n.Album != null; double inner = pile ? r.Width + 2 : r.Width * (Shapes.Middle(n.Form) ? 0.88 : 1) - 8, high = pile ? 28 : r.Height * (n.IsCircle ? 0.75 : 1) - 6, size = 10.5;
+            FormattedText Lines() { var l = Text(Search.TitleOf(n), size, ink, inner, FontWeight.SemiBold); l.MaxLineCount = Math.Max(1, (int)(high / (size * 1.25))); l.TextAlignment = TextAlignment.Center; return l; }
+            double longest = Search.TitleOf(n).Split(' ').Max(k => Text(k, size, ink, 400, FontWeight.SemiBold).Width); if (longest > inner - 1) size = 9; if (longest * size / 10.5 > inner - 1 && inner < 40 || high < 11) continue;
+            var name = Lines(); double left = r.Center.X - inner / 2; double wide = Math.Min(inner, name.Width), y0 = pile ? r.Y + r.Height * 0.74 : r.Center.Y - name.Height / 2;
+            // The frame of the window does not run through the words: they step aside a little, within their shape.
+            bool Cut(double top) => seen is { } v && v.X < left + inner && v.Right > left && (Crosses(v.Y, top) || Crosses(v.Bottom, top)); bool Crosses(double line, double top) => line > top - 2 && line < top + name.Height + 1;
+            double spare = pile ? 0 : Math.Max(0, (r.Height * (n.IsCircle ? 0.94 : 1) - 4 - name.Height) / 2), best = Enumerable.Range(0, (int)spare * 2 + 1).Select(i => (i + 1) / 2 * (i % 2 == 0 ? 1.0 : -1)).FirstOrDefault(d => !Cut(y0 + d));
+            var at = new Rect(r.Center.X - wide / 2, y0 + best, wide, name.Height); name.MaxTextWidth = wide + 1;
+            if (!free.Contains(at) || list.Any(l => l.At.Intersects(at)) || shapes.Any(p => p.N != n && p.R.Deflate(2).Intersects(at.Deflate(2)) && (p.N.Album == null || !pile))) continue;
+            list.Add(new(n, name, at));
+        }
+        list.Reverse(); return list;   // the one under the pointer is drawn last
     }
     /// What a click or letting go would do.
     public string Saying => _held is { } h ? h.To == null ? "Put here on the main board" : h.Fits ? _board.Leaves(h.To) ? "Move to " + Search.TitleOf(h.To) : "Already in " + Search.TitleOf(h.To) : Search.TitleOf(h.To) + " fills itself"

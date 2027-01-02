@@ -280,16 +280,23 @@ public sealed partial class BoardView
         IBrush ink = B(named ? Palette.Ink : Palette.Fade(Palette.SoftInk, 0.8)), soft = B(Palette.SoftInk), text = B(Palette.Mix(Palette.SoftInk, Palette.Ink, 0.5));
         if (project)
         {
-            double w = n.W * 0.46, size = Look.ProjectSize(27);
-            // A long word is set smaller instead of being broken.
-            using (var longest = new TextLayout(title.Split(' ').MaxBy(x => x.Length)!, ProjectFace, size, ink)) size *= Math.Clamp((w - 1) / Math.Max(1, longest.WidthIncludingTrailingWhitespace), 0.45, 1);
-            t.Title = new TextLayout(title, ProjectFace, size, ink, TextAlignment.Center, TextWrapping.Wrap, TextTrimming.CharacterEllipsis, maxWidth: w, maxLines: 3, lineHeight: 27);
-            if (body) t.Body = new TextLayout(Rich.Plain(n.Body), TextFace, 12, soft, TextAlignment.Center, TextWrapping.Wrap, TextTrimming.CharacterEllipsis, maxWidth: w, maxLines: 3, lineHeight: 16);
-            if (progress.All > 0) t.Side = new TextLayout($"{progress.Done}/{progress.All}", ButtonFace, 13, soft, TextAlignment.Center, maxWidth: w, lineHeight: 17);
-            if (n.Due is { } by) { bool ok = Dues.IsDone(n); t.Due = new TextLayout(Dues.Say(by, ok, n.DueAt, n.Again), ButtonFace, 13, Dues.Presses(by, ok) ? B(Palette.Accent) : soft, TextAlignment.Center, maxWidth: w, lineHeight: 18); }
-            if (n.Tags is { Count: > 0 } marked) t.Tags = Tags.Lay(marked, w, ButtonFace, 12, TextAlignment.Center, out t.TagParts);
-            t.Width = Math.Min(w, Math.Max(t.Title.WidthIncludingTrailingWhitespace, t.Body?.WidthIncludingTrailingWhitespace ?? 0));
-            t.Height = t.Title.Height + (t.Body == null ? 0 : t.Body.Height + 5) + (t.Side == null ? 0 : t.Side.Height + 4) + (t.Due?.Height ?? 0) + (t.Tags?.Height ?? 0);
+            // All of it stands in the strip at the top: the name, how much is done, and one quiet line under them.
+            var head = Shapes.Head(n.Form, n.ProjectBox); bool mid = Shapes.Middle(n.Form); double w = head.Width, size = Look.ProjectSize(Math.Min(25, body || n.Due != null || n.Tags is { Count: > 0 } || mid && progress.All > 0 ? Math.Max(13, (head.Height - 16) / 1.14) : head.Height * 0.7)), side2 = 0;
+            if (progress.All > 0) { t.Side = new TextLayout($"{progress.Done}/{progress.All}", ButtonFace, 12.5, soft, lineHeight: mid ? 15 : 17); if (!mid) side2 = t.Side.WidthIncludingTrailingWhitespace + 14; }
+            double room = Math.Max(20, w - side2); int lines = 1;
+            using (var whole = new TextLayout(title, ProjectFace, size, ink)) if (whole.WidthIncludingTrailingWhitespace is var long_ && long_ > room) { double by2 = Math.Max(0.72, (room - 1) / long_); size *= by2; double two = size * 2.28; if (long_ * by2 > room && two <= head.Height && (two + 16 <= head.Height + 1 || n.Due == null && n.Tags is not { Count: > 0 })) lines = 2; }
+            double line = size * 1.14; t.Title = new TextLayout(title, ProjectFace, size, ink, mid ? TextAlignment.Center : TextAlignment.Left, TextWrapping.Wrap, TextTrimming.CharacterEllipsis, maxWidth: room, maxLines: lines, lineHeight: line);
+            double y2 = t.Title.Height + 1, x2 = 0; var under = new List<(TextLayout Text, double X)>();
+            void Under(TextLayout l) { if (x2 > 0) x2 += 10; under.Add((l, x2)); x2 += l.WidthIncludingTrailingWhitespace; }
+            if (y2 + 15 <= head.Height + 1)
+            {
+                if (mid && t.Side != null) Under(t.Side);
+                if (n.Due is { } by) { bool ok = Dues.IsDone(n); Under(t.Due = new TextLayout(Dues.Say(by, ok, n.DueAt, n.Again), ButtonFace, 12.5, Dues.Presses(by, ok) ? B(Palette.Accent) : soft, TextAlignment.Left, TextWrapping.NoWrap, TextTrimming.CharacterEllipsis, maxWidth: w, maxLines: 1, lineHeight: 15)); }
+                if (n.Tags is { Count: > 0 } marked && w - x2 > 50) Under(t.Tags = Tags.Lay(marked, w - x2 - 10, ButtonFace, 12.5, TextAlignment.Left, out t.TagParts, 1));
+                if (body && w - x2 > 50) Under(t.Body = new TextLayout(Rich.Plain(n.Body).Split('\n')[0], TextFace, 12.5, soft, TextAlignment.Left, TextWrapping.NoWrap, TextTrimming.CharacterEllipsis, maxWidth: w - x2 - 10, maxLines: 1, lineHeight: 15));
+            }
+            t.Width = w; t.Height = t.Title.Height + (under.Count > 0 ? 16 : 0); t.UnderY = y2;
+            t.Under = under.Select(u => (u.Text, u.X + (mid ? (w - x2) / 2 : 0))).ToList();
             return t;
         }
 

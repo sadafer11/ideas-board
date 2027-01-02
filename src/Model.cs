@@ -187,7 +187,7 @@ public sealed class Note
 
     public void Link()
     {
-        VK = K; VIX = IX; VIY = IY;
+        Refit(); VK = K; VIX = IX; VIY = IY;   // up to version 1.4 what is inside could reach up to where the name is now
         foreach (var c in Children) { c.Parent = this; c.Link(); }
     }
 
