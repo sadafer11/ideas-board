@@ -58,7 +58,7 @@ OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 DEALINGS IN THE SOFTWARE.
 
 
-Noda Time, by Jon Skeet and the Noda Time authors - Apache License 2.0
+Noda Time, by Jon Skeet and the Noda Time authors, and PdfPig, by UglyToad and its contributors - Apache License 2.0
 
 
                                  Apache License

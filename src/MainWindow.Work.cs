@@ -55,11 +55,13 @@ public sealed partial class MainWindow
         FinishEdit(true); ClosePop(); CloseWork(); if (at.Album != null) return; if (at.HasSteps) { _workOnly = null; } else if (at != _board.Current) _board.FlyTo(at); _workOnly = null;
         _workOf = at.Id; _board.Select(null); _workVeil.Opacity = Math.Max(0.55, Glass.Veil); _work.IsVisible = true; _map.Away = true; _map.Refresh(); PlaceWork(); FillWork(); _work.Opacity = 0; _work.Transitions = [new Avalonia.Animation.DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(160) }]; Dispatcher.UIThread.Post(() => _work.Opacity = 1, DispatcherPriority.Background); _work.Focus(); Sync();
     }
-    void CloseWork() { if (!WorkOpen) return; _workOf = null; _work.IsVisible = false; _map.Away = false; _map.Refresh(); DropCard(); foreach (var c in _columns) c.Cards.Children.Clear(); _board.Focus(); Sync(); }
+    void CloseWork() { if (!WorkOpen) return; _workOf = null; _work.IsVisible = false; _map.Away = false; _map.Refresh(); _corner.Opacity = _drawerPill.Opacity = 1; DropCard(); foreach (var c in _columns) c.Cards.Children.Clear(); _board.Focus(); Sync(); }
     void PlaceWork()
     {
         if (!WorkOpen) return; if (WorkAt == null) { CloseWork(); return; }
         double right = MusicRoom + 14 + (Foot < 20 ? 0 : 0), wide = Math.Max(480, Math.Min(1180, Bounds.Width - right - 28)), from = 14 + Math.Max(0, (Bounds.Width - right - 14 - wide) / 2); var m = new Thickness(from, BarHeight, 0, 78); _work.HorizontalAlignment = HorizontalAlignment.Left; if (_work.Margin != m) _work.Margin = m; if (_work.Width != wide) _work.Width = wide;
+        // In a narrow window the round buttons at the left would look out from under it.
+        var box = new Rect(from, BarHeight, wide, Math.Max(0, Bounds.Height - BarHeight - 78)); foreach (var c in new Control[] { _corner, _drawerPill }) c.Opacity = c.Bounds.Intersects(box) ? 0 : 1;
     }
 
     void FillWork()

@@ -166,7 +166,7 @@ public sealed partial class MainWindow
             _found.Text = words.Length == 0 || all == 0 ? "" : Count(hits.Count, "note") + (all > hits.Count ? ", " + Count(all - hits.Count, "file") + " by what is inside" : "");
             if (_inside != null && words.Length > 0)
             {   // What is elsewhere is one step away.
-                int more = new Search(_board.Root).Find(query).Count - hits.Count;
+                int more = new Search(Settings.Now.SearchAll ? [_board.Root, .. Across.Roots()] : [_board.Root]).Find(query).Count - hits.Count;
                 if (more > 0) { if (all == 0) Heading("Nothing in here"); all = Math.Max(1, all); AddRow("search", Marked(Count(more, "more note") + " outside", [], 14), null, null, "", () => { var typed = _query.Text; SearchIn(null); _query.Text = typed; _query.CaretIndex = typed?.Length ?? 0; }); }
             }
         }
