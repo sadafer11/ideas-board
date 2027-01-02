@@ -43,7 +43,9 @@ static class Program
             new Thread(() => { while (ring.WaitOne()) Dispatcher.UIThread.Post(() => App.Window?.Come()); }) { IsBackground = true }.Start();
         }
         var app = AppBuilder.Configure<App>().UsePlatformDetect().WithInterFont()
-            .With(new X11PlatformOptions { OverlayPopups = true, RenderingMode = Environment.GetEnvironmentVariable("IDEASBOARD_GL") == "1" ? [X11RenderingMode.Egl] : [X11RenderingMode.Software] }).With(new Win32PlatformOptions { OverlayPopups = true });
+            .With(new X11PlatformOptions { OverlayPopups = true, RenderingMode = Environment.GetEnvironmentVariable("IDEASBOARD_GL") == "1" ? [X11RenderingMode.Egl] : [X11RenderingMode.Software] }).With(new Win32PlatformOptions { OverlayPopups = true })
+            // What the graphics card may keep. The usual 29 MB is less than two photos, which were then sent to it again for every frame.
+            .With(new SkiaOptions { MaxGpuResourceSizeBytes = 256_000_000 });
         // Fallback for a PC whose graphics driver shows an empty window: IdeasBoard.exe --software
         if (args.Contains("--software"))
             app = app.With(new Win32PlatformOptions { OverlayPopups = true, RenderingMode = [Win32RenderingMode.Software], CompositionMode = [Win32CompositionMode.RedirectionSurface] });

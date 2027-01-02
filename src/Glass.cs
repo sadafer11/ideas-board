@@ -268,7 +268,6 @@ public static class Glass
     /// The color that the whole window takes on inside a project.
     public static Color Room(Note n) => n.Parent == null || Plain(n) ? Colors.Transparent : Palette.Dark ? Palette.Fade(Palette.Mix(Palette.Card(n), Colors.Black, 0.25), 0.55) : Palette.Fade(Palette.Mix(Palette.Card(n), Colors.White, 0.42), 0.62);
 
-    static readonly BoxShadows Low = BoxShadows.Parse("0 6 18 -6 #2A101028"), High = BoxShadows.Parse("0 18 40 -10 #50101028");
     /// Something on the board, in its own glass.
     public static void Slab(DrawingContext g, Rect r, double round, Color tint, double strength, bool raised, bool over, bool shadow)
     {
@@ -282,12 +281,13 @@ public static class Glass
         if (over) tint = Color.FromArgb((byte)Math.Min(255, tint.A + (Palette.Dark ? 22 : 34)), tint.R, tint.G, tint.B); tint = Palette.Fade(tint, strength); round = Math.Min(round, Math.Min(r.Width, r.Height) / 2);
         if (Look.Liquid && LiquidOperation.Works && Deep == 0 && strength > 0.5 && r.Width > 60 && Behind is { } wall)
         {
-            if (shadow) g.DrawRectangle(Brushes.Transparent, null, new RoundedRect(r, round), raised ? High : Low);
+            if (shadow) Shade.Draw(g, r, round, raised ? Shade.High : Shade.Low);
             var clear = Color.FromArgb((byte)(tint.A * (Palette.Dark ? 1.02 - 0.45 * Settings.Now.ClearNow : 0.9 - 0.6 * Settings.Now.ClearNow)), tint.R, tint.G, tint.B); g.Custom(new LiquidOperation(r, round, clear, clear, 0, strength * BoardView.Through, wall)); return;
         }
         // With the desktop behind the board, a note gets a ground of its own, so that its words stay easy to read.
         if (BoardView.Solid < 1 && Deep == 0) { double a = tint.A / 255.0; tint = Palette.Fade(Palette.Mix(Palette.Root, Color.FromRgb(tint.R, tint.G, tint.B), a), BoardView.Through * Math.Clamp(strength, 0, 1)); }
-        g.DrawRectangle(new ImmutableSolidColorBrush(tint), strength > 0.5 ? Rim() : null, new RoundedRect(r, round), shadow && strength > 0.5 ? raised ? High : Low : default);
+        if (shadow && strength > 0.5) Shade.Draw(g, r, round, raised ? Shade.High : Shade.Low);
+        g.DrawRectangle(new ImmutableSolidColorBrush(tint), strength > 0.5 ? Rim() : null, new RoundedRect(r, round));
     }
 }
 
@@ -316,12 +316,11 @@ public sealed class Pane : Decorator
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e) { base.OnAttachedToVisualTree(e); Glass.Add(this); }
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e) { base.OnDetachedFromVisualTree(e); Glass.Remove(this); }
 
-    static readonly BoxShadows Soft = BoxShadows.Parse("0 10 28 -6 #30101028");
     public override void Render(DrawingContext g)
     {
         var box = new Rect(Bounds.Size); double line = BorderThickness.Left; var edge = line > 0 && BorderBrush != null ? new Pen(BorderBrush, line) : null; var part = box.Deflate(line / 2);
         if (!Look.Glass || Background is null) { g.DrawRectangle(Background, edge, new RoundedRect(part, CornerRadius.TopLeft, CornerRadius.TopRight, CornerRadius.BottomRight, CornerRadius.BottomLeft), BoxShadow); return; }
-        double round = CornerRadius.TopLeft; if (!Look.Flat) g.DrawRectangle(Brushes.Transparent, null, new RoundedRect(box, round), BoxShadow.Count == 0 ? default : Soft);
+        double round = CornerRadius.TopLeft; g.DrawRectangle(Brushes.Transparent, null, new RoundedRect(box, round)); if (!Look.Flat && BoxShadow.Count > 0) Shade.Draw(g, box, round, Shade.Panel);
         Glass.Draw(g, box, round, !Alone && !OnBackdrop, null, OnBackdrop ? Solid > 0 ? -Solid : -1 : box.Height > 90 ? Look.Liquid ? 0.18 : 0.12 : 0); if (edge != null && !Alone) g.DrawRectangle(null, edge, new RoundedRect(part, round));
     }
 }
