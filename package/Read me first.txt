@@ -1,4 +1,4 @@
-IDEAS BOARD 1.1.0
+IDEAS BOARD 1.2.0
 
 INSTALL IT (Windows 11, 64-bit)
 1. Close any older version first.

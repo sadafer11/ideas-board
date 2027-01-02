@@ -241,7 +241,7 @@ public sealed partial class MainWindow : Window
         _level.Text = _board.ZoomPercent; if (_board.Current.Album != null) _hint.IsVisible = false; FitBars();
         // These stand on the board itself, so they hide the dots behind them.
         var on = _board.Current; while (on.Album != null) on = on.Parent!; var ground = new SolidColorBrush(Look.Glass || !Wall.IsPlain(Settings.Now.WallNow) ? Colors.Transparent : on.Parent == null ? Palette.Root : Palette.Board(on));
-        if (BoardView.Solid < 1) _hint.IsVisible = false; if (BoardView.Solid < 1) ground = new SolidColorBrush(Palette.Fade(Palette.Panel, 0.6)); _hint.Background = ground; _brand.Background = ground; _brand[!Border.CornerRadiusProperty] = Rounds.Of(Rounds.Item); _brand.IsVisible = true;
+        if (BoardView.Solid < 1) _hint.IsVisible = false; if (BoardView.Solid < 1) ground = new SolidColorBrush(Palette.Fade(Palette.Panel, 0.6)); if (_hint.Background is not SolidColorBrush { Color: var had } || had != ground.Color) _hint.Background = _brand.Background = ground; _brand[!Border.CornerRadiusProperty] = Rounds.Of(Rounds.Item); _brand.IsVisible = true;
         if (Drawing && !_board.CanDraw) { _board.Tool = Tool.None; _pens.IsVisible = false; _dock.IsVisible = true; }
         var s = _board.Selected; var several = _board.Picked; var drawn = _board.PickedMark;
         bool show = !WorkOpen && s != null && s.Parent == _board.Current && !_board.Busy && _editing == null && !_popLayer.IsVisible && !_board.Linking;
