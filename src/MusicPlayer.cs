@@ -31,7 +31,7 @@ public sealed partial class MusicPlayer : Canvas
 
     // ---------- what the buttons do ----------
 
-    public void Play(IEnumerable<Track> all, int at, bool? mixed = null) { Queue.Play(all, at, mixed); _failed = 0; Begin(); }
+    public void Play(IEnumerable<Track> all, int at, bool? mixed = null) { var list = all.ToList(); if (at >= 0 && at < list.Count) Leave(list[at]); Else = null; Queue.Play(list, at, mixed); _failed = 0; Begin(); }
     public void PlayAt(int i) { if (i == Queue.At) { Flip(); return; } Queue.Go(i); _failed = 0; Begin(); }
     public void Flip()
     {
@@ -56,7 +56,7 @@ public sealed partial class MusicPlayer : Canvas
     public void Sound(double v) { foreach (var w in new[] { _file, _spot }) Run(w, "m.volume=" + Settings.Strength(v).ToString("0.#####", CultureInfo.InvariantCulture)); }
     public void Remove(int i) { if (!Queue.Remove(i)) return; if (Now == null) Halt(); else if (Still) { Silence(Way.None); _way = Way.None; At = 0; Long = Now.Length; Told(); } else Begin(); }
     public void Empty() { Queue.Empty(); Halt(); }
-    void Halt() { KeepStop(); Silence(Way.None); _way = Way.None; Still = true; Waiting = false; Inside = null; At = Long = 0; Told(); }
+    void Halt() { KeepStop(); Silence(Way.None); if (_noticed) { _noticed = false; Where = null; } _way = Way.None; Still = true; Waiting = false; Inside = null; At = Long = 0; Told(); }
 
     // ---------- playing ----------
 
@@ -83,13 +83,13 @@ public sealed partial class MusicPlayer : Canvas
     /// Only one of them may sound.
     void Silence(Way but)
     {
-        if (but != Way.Far && _way == Way.Far) Order(HttpMethod.Put, "/pause");
+        if (but is not (Way.Far or Way.Spotify) && _way == Way.Far) Order(HttpMethod.Put, "/pause");
         if (but != Way.File) Run(_file, "m.pause()"); if (but != Way.Spotify) Run(_spot, "last(false);m.pause()"); if (but != Way.Page && _page is { } p) { Children.Remove(p); _page = null; }
     }
     /// The song is over.
     void Over()
     {
-        if (Clock - _acted < 0.7) return; _acted = Clock; int to = Queue.Next(true); if (to < 0) { Still = true; Waiting = false; At = 0; _way = Way.None; Told(); return; } Queue.Go(to); Begin();
+        if (Clock - _acted < 0.7) return; _acted = Clock; int to = Queue.Next(true); if (Now is { Live: true } && to <= Queue.At) to = -1; if (to < 0) { Still = true; Waiting = false; At = 0; _way = Way.None; Told(); return; } Queue.Go(to); Begin();
     }
     /// This one cannot be played. The next one may, unless none of them can.
     void Fail(string why)
@@ -121,7 +121,7 @@ public sealed partial class MusicPlayer : Canvas
                 bool still = n[2] > 0; if (_go && way == Way.File && n[1] > 0) { _go = false; if (still) { Run(_file, "m.play()"); still = false; } }
                 // At the very end a file stands still for a moment before it says that it is over.
                 if (still && way == Way.File && n[1] > 0 && n[0] >= n[1] - 0.05) still = Still; if (!still && !_go) _failed = 0;
-                bool other = still != Still || Waiting; if (other && !still && Still) Started?.Invoke(); (At, Long) = (n[0], n[1]); if (other && !(still && Waiting && n[0] == 0)) { Still = still; Waiting = false; Told(); } Moved?.Invoke(); break;
+                bool other = still != Still || Waiting; if (other && !still && Still && way != Way.Far) Started?.Invoke(); (At, Long) = (n[0], n[1]); if (other && !(still && Waiting && n[0] == 0)) { Still = still; Waiting = false; Told(); } Moved?.Invoke(); break;
         }
     }
     /// Something long goes on where one stopped the last time.
@@ -137,10 +137,10 @@ public sealed partial class MusicPlayer : Canvas
     string? _device; List<string> _sent = []; int _place, _ask; bool _begun, _right = true; double _since; string? _was;
     async void Order()
     {
-        var (words, songs, at) = Queue.Order(); (_sent, _place) = (songs, at); Expect(); int ask = ++_ask; var (way, there) = (_way, Where); var wrong = await Sets.SpotifyBegin(way == Way.Far ? there!.Id : _device!, words); if (ask != _ask || _way != way) return; if (way == Way.Far) { if (wrong != null) Lose(wrong); else Hush(0.5); } else if (wrong != null) Bad(wrong);
+        var (words, songs, at) = Queue.Order(); (_sent, _place) = (songs, at); Expect(); int ask = ++_ask; var (way, there) = (_way, Where); var wrong = await Sets.SpotifyBegin(way == Way.Far ? there!.Id : _device!, words); if (ask != _ask || _way != way) return; if (way == Way.Far) { if (wrong != null) Lose(wrong, true); else Hush(0.5); } else if (wrong != null) Bad(wrong);
     }
     /// From now on only what the page says of the new song counts.
-    void Expect() { _begun = false; _since = Clock; _was = Inside?.Uri ?? _heard; Inside = null; At = 0; Long = Now?.Length ?? 0; Waiting = true; Still = false; _right = true; Told(); }
+    void Expect() { _begun = false; _since = Clock; _was = Now?.Live == true ? null : Inside?.Uri ?? _heard; if (_was == null && _way == Way.Spotify) Run(_spot, "s.id=''"); Inside = null; At = 0; Long = Now?.Length ?? 0; Waiting = true; Still = false; _right = true; Told(); }
     string? _heard;
     /// Spotify was given some songs at once. When another one comes next than it has, it has to stop after this one.
     void Look()
@@ -155,7 +155,8 @@ public sealed partial class MusicPlayer : Canvas
         {
             case "token": if (await Sets.SpotifyPass() is { } pass && System.Text.RegularExpressions.Regex.IsMatch(pass, @"^[\w.~+/=-]+$")) Run(_spot, "give('" + pass + "')"); else Bad("authentication"); break;
             case "ready": bool first = _device == null; _device = rest; Sound(Settings.Now.Loud); if (first && _way == Way.Spotify) { if (_back is { } plays) { _back = null; Here(plays); } else Order(); } break;
-            case "odd": if (_device != null && Clock - _odd > 20) { _odd = Clock; await Sets.SpotifyPlain(_device); } break;
+            case "odd": if (Now?.Live != true && _device != null && Clock - _odd > 20) { _odd = Clock; await Sets.SpotifyPlain(_device); } break;
+            case "away": Soon(); break;
             case "ended": if (_way == Way.Spotify && _begun) Over(); break;
             case "bad": if (rest == "click") Run(_spot, "m.play()"); else if (rest == "playback") { if (_way == Way.Spotify) Fail("playback"); } else if (_way == Way.Spotify || rest is "account" or "initialization" or "authentication") Bad(rest); break;
             case "song" when SpotifyPlayer.Read(rest) is { } song: _heard = song.Uri; Heard(song); break;
@@ -165,7 +166,7 @@ public sealed partial class MusicPlayer : Canvas
     void Heard(SpotifyPlayer.Song song)
     {
         if (_way is not (Way.Spotify or Way.Far) || Now is not { } t) return;
-        if (t.IsWhole) { if (!_begun && song.Uri == _was && Clock - _since < 2.5) return; _begun = true; Inside = song; Told(); return; }
+        if (t.IsWhole) { if (!_begun && song.Uri == _was && Clock - _since < 2.5) return; _begun = true; Inside = song; if (t.Live) t.Become(song); Told(); return; }
         if (_place < _sent.Count && song.Uri == _sent[_place]) { bool began = _begun; _begun = true; if (t.By == "") t.By = song.By; if (t.Pictures.Count == 0 && song.Art != "") t.Pictures = [song.Art]; if (Inside != null) { Inside = null; Told(); } if (!began) { _right = true; Look(); } return; }
         // Spotify went on by itself to the next song it has.
         if (!_begun) { if (Clock - _since > (_way == Way.Far ? 3 : 8)) _begun = true; return; } int i = _sent.IndexOf(song.Uri, Math.Min(_place + 1, _sent.Count)); if (i < 0) { if (_way == Way.Far) { Inside = song; Told(); } return; } Inside = null; if (!_right) { Over(); return; }

@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -19,9 +20,41 @@ public sealed partial class MainWindow
         _mOn = IconBtn("devices", "", () => From(_mOn, ShowDevices)); _mOn.Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7, HorizontalAlignment = HorizontalAlignment.Center, Children = { _mOnIcon, _mOnName } };
         _music.Lost = (why, d) => Tell(why switch { "authentication" => "Spotify no longer lets the app use your other devices. Sign in again under Connections.", "account" => "Playing on other devices needs Spotify Premium.", _ => "“" + d.Name + "” no longer answers, so the music is back on this PC." }, false, ("Play it here", _music.Flip)); return _mOn;
     }
+    // ---------- what plays on another device ----------
+
+    readonly TextBlock _mElseName = Words("", 13.5, "IbInk", Look.Title), _mElseAt = Words("", 12.5, "IbSoft"); readonly Icon _mElseIcon = new("soundbox", 16, true), _mFarIcon = new("soundbox", 15, true); Border _mElse = null!; Button _mFar = null!; string? _mElseNow;
+    /// The line above what plays: on which device it is, and the button that brings it here.
+    Border ElseLine()
+    {
+        foreach (var t in new[] { _mElseName, _mElseAt }) { t.TextTrimming = TextTrimming.CharacterEllipsis; t.TextWrapping = TextWrapping.NoWrap; }
+        var here = Strong(Btn("Play here", "Bring the music to this PC", () => _ = PlayHere())); here.Padding = new Thickness(13, 7); here.Margin = new Thickness(10, 0, 0, 0); _mElseIcon.Margin = new Thickness(4, 0, 12, 0);
+        _mElse = new Border { Height = 48, Padding = new Thickness(10, 0, 8, 0), Margin = new Thickness(0, 0, 0, 10), [!Border.CornerRadiusProperty] = Rounds.Of(Rounds.Field), IsVisible = false, Child = new DockPanel { Children = { Docked(_mElseIcon, Dock.Left), Docked(here, Dock.Right), new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center, Children = { _mElseName, _mElseAt } } } } }.Use(Border.BackgroundProperty, "IbGround");
+        _mElse.PointerPressed += (_, e) => { if (_music.Else is { Where.Locked: false } && e.GetCurrentPoint(_mElse).Properties.IsLeftButtonPressed) { e.Handled = true; _tab = 0; _music.FollowElse(); PutTabs(); } }; return _mElse;
+    }
+    /// The same on the small handle at the edge.
+    Button FarButton() { _mFar = Btn(_mFarIcon, "", () => _ = PlayHere()); _mFar.Width = _mFar.Height = 36; _mFar.Padding = default; _mFar.HorizontalContentAlignment = HorizontalAlignment.Center; _mFar.VerticalContentAlignment = VerticalAlignment.Center; _mFar.HorizontalAlignment = HorizontalAlignment.Center; _mFar[!Border.CornerRadiusProperty] = Rounds.Of(Rounds.All_); _mFar.Use(Button.ForegroundProperty, "IbAccent"); _mFar.IsVisible = false; return _mFar; }
+    SpotifyDevice? PlaysOn => _music.Else?.Where ?? (_music.There ? _music.Where : null);
+    void ElseChanged()
+    {
+        var on = PlaysOn; var song = _music.Else?.Song; var now = on == null ? null : on.Id + "\n" + on.Name + "\n" + on.Type + "\n" + (_music.Else == null ? _music.Still ? "still" : "" : song?.Title + "\n" + song?.By); if (now == _mElseNow) return; _mElseNow = now; _mElse.IsVisible = _mFar.IsVisible = on != null; if (on == null) return;
+        foreach (var i in new[] { _mElseIcon, _mFarIcon }) { i.Name2 = DeviceIcon(on.Type); i.InvalidateVisual(); } bool other = _music.Else != null;
+        _mElseName.Text = other ? song == null ? "Spotify is playing" : song.By == "" ? song.Title : song.Title + "  ·  " + song.By : on.Name; _mElseAt.Text = other ? "on " + on.Name : _music.Still ? "Paused there" : "Playing there"; bool can = other && !on.Locked;
+        ToolTip.SetTip(_mElse, can ? "Show it here, and control it on " + on.Name : null); _mElse.Cursor = can ? new Cursor(StandardCursorType.Hand) : null; ToolTip.SetTip(_mFar, (other && song != null ? "“" + song.Title + "” plays on " : "Plays on ") + on.Name + ". Click to play it here"); ToolTip.SetPlacement(_mFar, PlacementMode.Left);
+    }
+    async Task PlayHere()
+    {
+        if (!FloatWindow.CanPlay) { Tell(NoPlayer); return; } if (await _music.PlayHere() is { } wrong) Tell(wrong == "authentication" ? "Spotify asks you to sign in again, under Connections." : "The music could not be brought here. Try it once more.");
+    }
+    /// How closely to look: while the panel is open at once, and not at all while nobody can see it.
+    void WatchDevices()
+    {
+        if (!HasDevices) _music.Blind(); else _music.Watch(!IsVisible || WindowState == WindowState.Minimized ? 0 : !IsActive ? 30 : _musicOpen ? 5 : 15);
+    }
+
     /// The button, and the volume of where it plays.
     void DeviceChanged()
     {
+        ElseChanged();
         var w = _music.Where; _mOn.IsVisible = HasDevices; var now = w == null ? null : w.Id + "\n" + w.Name;
         if (now != _mOnNow)
         {
@@ -43,8 +76,8 @@ public sealed partial class MainWindow
         }
         void Fill(List<SpotifyDevice> some)
         {
-            list.Children.Clear(); var w = _music.Where; Line("pc", "This PC", "PC files always play here", w == null, null); if (w != null && some.All(d => d.Id != w.Id)) some = [w, .. some];
-            foreach (var d in some.Where(d => d.Id != _music.Own && d.Name != SpotifyPlayer.DeviceName)) Line(DeviceIcon(d.Type), d.Name, d.Locked ? "Other apps can't control it" : DeviceWord(d.Type), d.Id == w?.Id, d, d.Locked);
+            list.Children.Clear(); var w = _music.Where; Line("pc", "This PC", "PC files always play here", w == null && _music.Else == null, null); if ((w ?? _music.Else?.Where) is { } at && some.All(d => d.Id != at.Id)) some = [at, .. some];
+            foreach (var d in some.Where(d => d.Id != _music.Own && d.Name != SpotifyPlayer.DeviceName)) Line(DeviceIcon(d.Type), d.Name, d.Locked ? "Other apps can't control it" : DeviceWord(d.Type), d.Id == (w ?? _music.Else?.Where)?.Id, d, d.Locked);
         }
         async Task Read()
         {
@@ -55,6 +88,7 @@ public sealed partial class MainWindow
     }
     async Task MoveTo(SpotifyDevice? to)
     {
+        if (_music.Else is { } e) { if (to == null) { await PlayHere(); return; } _music.FollowElse(); if (e.Where.Id == to.Id) return; }
         if (await _music.Move(to) is not { } wrong) return;
         Tell(wrong switch { "authentication" => "Spotify asks you to sign in again, under Connections.", "account" => "Playing on other devices needs Spotify Premium.", "gone" => "“" + to?.Name + "” does not answer. Open Spotify on it, then choose it again.", _ => "The music could not be moved to “" + to?.Name + "”. Try it once more." });
     }

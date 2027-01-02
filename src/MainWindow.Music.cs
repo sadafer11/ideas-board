@@ -48,12 +48,12 @@ public sealed partial class MainWindow
         var line = new DockPanel { Height = 40, Margin = new Thickness(0, 6, -4, 2), Children = { Docked(new StackPanel { Orientation = Orientation.Horizontal, Children = { _mClear, _mAdd, _mAny, _mSort, _mFolders } }, Dock.Right), new Panel { Children = { _mSum, _mFindBox } } } };
         _mNote.TextWrapping = TextWrapping.Wrap; _mNote.Margin = new Thickness(4, 14, 4, 12); _mNote.LineHeight = 19; _mAll = Btn("", "", () => _mAct?.Invoke()); _mLink = Btn("", "", () => _mAct2?.Invoke()); foreach (var b in new[] { _mAll, _mLink }) { b.Padding = new Thickness(14, 8); b.HorizontalAlignment = HorizontalAlignment.Left; b.Use(Button.BackgroundProperty, "IbGround"); }
         var empty = new StackPanel { Spacing = 8, VerticalAlignment = VerticalAlignment.Top, Children = { _mNote, _mAll, _mLink } }; _mEmpty = empty; _mRows.VerticalAlignment = VerticalAlignment.Top; _mScroll.Content = _mRows; _mScroll.Margin = new Thickness(-8, 0, -12, 0); _mScroll.Padding = new Thickness(0, 0, 4, 0);
-        var body = new DockPanel { Children = { Docked(_face, Dock.Top), Docked(_mTabs, Dock.Top), Docked(line, Dock.Top), new Panel { Children = { _mScroll, empty } } } }; _mTabs.Margin = new Thickness(0, 10, 0, 0);
+        var body = new DockPanel { Children = { Docked(ElseLine(), Dock.Top), Docked(_face, Dock.Top), Docked(_mTabs, Dock.Top), Docked(line, Dock.Top), new Panel { Children = { _mScroll, empty } } } }; _mTabs.Margin = new Thickness(0, 10, 0, 0);
         _musicSide = new("Music", "Put the music away. It plays on (Ctrl+J)", body, () => OpenMusic(false)); _musicSide.Tools.Children.Insert(0, _mMore); _musicSide.Tools.Children.Insert(0, DeviceButton()); _musicSide.Closed = () => _musicLeft = _music.Now != null;
 
         // While the panel is away, a small handle at the edge has the two buttons one needs most.
         var show = Big(_mSmall, "Open the music", 44, () => OpenMusic(true)); show.Width = show.Height = 44; var flip = Big(_mPlay2, "Play or pause", 36, MusicFlip); _mNext2 = Big(new Icon("next", 14, true), "The next song", 36, _music.Next);
-        _handle = Panel(new StackPanel { Spacing = 2, Children = { show, flip, _mNext2 } }); _handle.HorizontalAlignment = HorizontalAlignment.Right; _handle.VerticalAlignment = VerticalAlignment.Center; _handle.Margin = new Thickness(0, 0, 12, 0); _handle.IsVisible = false; foreach (var b in new[] { flip, _mNext2 }) b.HorizontalAlignment = HorizontalAlignment.Center;
+        _handle = Panel(new StackPanel { Spacing = 2, Children = { show, FarButton(), flip, _mNext2 } }); _handle.HorizontalAlignment = HorizontalAlignment.Right; _handle.VerticalAlignment = VerticalAlignment.Center; _handle.Margin = new Thickness(0, 0, 12, 0); _handle.IsVisible = false; foreach (var b in new[] { flip, _mNext2 }) b.HorizontalAlignment = HorizontalAlignment.Center;
         foreach (var b in new[] { show, flip, _mNext2 }) ToolTip.SetPlacement(b, PlacementMode.Left);
 
         _mScroll.ScrollChanged += (_, _) => SeeRows(); _mScroll.SizeChanged += (_, _) => SeeRows(); _mFind.TextChanged += (_, _) => FillRows(); _mFind.KeyDown += (_, e) => { if (e.Key is Key.Down or Key.Enter) { _mRows.Focus(); e.Handled = true; } };
@@ -72,12 +72,12 @@ public sealed partial class MainWindow
         if (open == _musicOpen) return; if (!open) { CloseSide(_musicSide); return; }
         _musicLeft = false; if (_tab == 0 && _music.Now == null) _tab = HasLibrary ? 1 : 2; OpenSide(_musicSide, false); SizeMusic(); PutTabs(); PaintMusic();
     }
-    void ShowHandle() => _handle.IsVisible = _side == null && _music.Now != null;
+    void ShowHandle() { _handle.IsVisible = _side == null && _music.Now != null; WatchDevices(); }
     bool HasLibrary => AddIns.On(AddIns.Spotify) && Sets.From(Sets.Spotify).Any();
 
     void SizeMusic()
     {
-        double high = Bounds.Height - BarHeight - Foot; bool page = _music.IsPage, large = _tab == 0 && high >= 590; _face.Look = page ? PlayerFace.Kind.Page : large ? PlayerFace.Kind.Large : PlayerFace.Kind.Small; _face.Side = page ? high >= 620 ? 352 : 232 : Math.Clamp(Math.Round(high * 0.27), 150, 262); _face.IsVisible = _music.Now != null;
+        double high = Bounds.Height - BarHeight - Foot - (_mElse.IsVisible ? 58 : 0); bool page = _music.IsPage, large = _tab == 0 && high >= 590; _face.Look = page ? PlayerFace.Kind.Page : large ? PlayerFace.Kind.Large : PlayerFace.Kind.Small; _face.Side = page ? high >= 620 ? 352 : 232 : Math.Clamp(Math.Round(high * 0.27), 150, 262); _face.IsVisible = _music.Now != null;
         bool up = _face.Look == PlayerFace.Kind.Large; if (_mVolume.Upright == up && _mSound.Box.Tag != null) return; _mSound.Box.Tag = up; _mVolume.Upright = up; (_mVolume.Width, _mVolume.Height) = up ? (30.0, double.NaN) : (double.NaN, 30.0); _mVolume.HorizontalAlignment = up ? HorizontalAlignment.Center : HorizontalAlignment.Stretch; DockPanel.SetDock(_mSound.Loud, up ? Dock.Bottom : Dock.Left); _mVolume.InvalidateVisual();
     }
     /// The map and the bar at the bottom make room for the panel where there is some.
@@ -113,6 +113,8 @@ public sealed partial class MainWindow
         foreach (var i in new[] { _mPlay, _mPlay2 }) { i.Name2 = _music.Still ? "play" : "pause"; i.InvalidateVisual(); } DeviceChanged(); _mLoud.Name2 = _mVolume.Value > 0 ? "speaker" : "mute";
         void Mark(Button b, bool on, string tip) { if (on) { b.Use(Button.ForegroundProperty, "IbAccent"); b.Use(Button.BackgroundProperty, "IbChosen"); } else { b.Use(Button.ForegroundProperty, "IbInk"); b.Background = Brushes.Transparent; } ToolTip.SetTip(b, tip); }
         Mark(_mMix, q.Mixed, q.Mixed ? "Back to the usual order" : "Mix the songs"); _mAgain.Name2 = q.Again == MusicQueue.Repeat.One ? "repeat1" : "repeat"; Mark(_mRepeat, q.Again != MusicQueue.Repeat.Off, q.Again switch { MusicQueue.Repeat.Off => "Repeat all of them", MusicQueue.Repeat.All => "Repeat this song", _ => "Stop repeating" });
+        // Spotify mixes and repeats what it was given elsewhere, as it was set there.
+        bool live = now?.Live == true; foreach (var b in new[] { _mMix, _mRepeat }) { b.IsHitTestVisible = !live; b.Opacity = live ? 0.35 : 1; } if (live) _mFrom = null;
         foreach (var b in new[] { _mNext, _mNext2 }) { b.IsHitTestVisible = _music.CanNext; b.Opacity = _music.CanNext ? 1 : 0.35; }
         var key = now?.Key + "\n" + inside?.Uri; if (key != _mArt) { _mArt = key; _ = MusicArt(key, now, inside); } ShowHandle(); if (_musicOpen) { SizeMusic(); FillRows(); } MusicMoved(); NowPlaying(); Dispatcher.UIThread.Post(PlacePage, DispatcherPriority.Loaded);
     }
@@ -137,7 +139,7 @@ public sealed partial class MainWindow
     /// A song, a playlist or a sound file on the board. What lies beside it in an album comes after it.
     bool PlayNote(Note n)
     {
-        if (!Settings.Now.PlayInside || Track.Of(n) is not { } t || t.File != null && !File.Exists(t.File)) return false; if (_music.Now is { } now && (now.Key == t.Key || _mFrom != null && _mFrom == t.Uri)) { if (_music.Still) _music.Flip(); OpenMusic(true); return true; }
+        if (!Settings.Now.PlayInside || Track.Of(n) is not { } t || t.File != null && !File.Exists(t.File)) return false; if (_music.Now is { } now && (now.Key == t.Key || now.From != null && now.From == t.Uri || _mFrom != null && _mFrom == t.Uri)) { if (_music.Still) _music.Flip(); OpenMusic(true); return true; }
         if (t.IsWhole) { _ = PlayWhole(t); return true; } var (all, at) = Track.With(n); return Play(all, at);
     }
     /// A playlist or album plays as its songs, when Spotify tells which they are, and otherwise as one thing.
@@ -185,13 +187,13 @@ public sealed partial class MainWindow
     void FillRows()
     {
         if (!_musicOpen) return; if (_spotTab != AddIns.On(AddIns.Spotify)) { PutTabs(); return; } var find = _mFind.Text ?? ""; var now = _music.Now; string note = "", act = "", act2 = ""; _mAct = _mAct2 = null; _mFindBox.IsVisible = _tab > 0; _mSum.IsVisible = _mClear.IsVisible = _mAdd.IsVisible = _tab == 0; _mAny.IsVisible = _mSort.IsVisible = _mFolders.IsVisible = _tab == 2; _mFind.PlaceholderText = _tab == 1 ? "Find in your library" : "Find a song"; List<TrackLine> all = [];
-        _mRows.Extra = _tab == 0 ? "close" : "plus"; _mRows.CanMove = _tab == 0 && _music.Inside == null; _mRows.OpensAtOnce = _tab == 1; _mRows.Still = _music.Still; _mRows.Playing = _tab == 1 ? _mFrom ?? now?.Uri : _tab == 2 ? now?.Key : null;
+        _mRows.Extra = _tab == 0 ? "close" : "plus"; _mRows.CanMove = _tab == 0 && _music.Inside == null; _mRows.OpensAtOnce = _tab == 1; _mRows.Still = _music.Still; _mRows.Playing = _tab == 1 ? _mFrom ?? (now?.Live == true ? now.From : now?.Uri) : _tab == 2 ? now?.Key : null;
         TrackLine Line(Track t) => new(t.Title, t.By.Length > 0 ? t.By : t.Album, t.Length > 0 ? Playable.Clock(t.Length) : "", t.Cover, t.Pictures, t, Key: t.Key);
         if (_tab == 0)
         {
-            var next = _music.Queue.Songs.Skip(_music.Queue.At + 1).ToList(); if (_music.Inside is { Later.Count: > 0 } inside) { all.Add(new("Next from “" + now!.Title + "”", Head: true)); all.AddRange(inside.Later.Select(t => new TrackLine(t.Title, t.By))); if (next.Count > 0) all.Add(new("After that", Head: true)); } all.AddRange(next.Select(Line));
+            var next = _music.Queue.Songs.Skip(_music.Queue.At + 1).ToList(); if (_music.Inside is { Later.Count: > 0 } inside) { all.Add(new(now!.Live ? "Next" : "Next from “" + now.Title + "”", Head: true)); all.AddRange(inside.Later.Select(t => new TrackLine(t.Title, t.By))); if (next.Count > 0) all.Add(new("After that", Head: true)); } all.AddRange(next.Select(Line));
             double left = next.Sum(t => t.Length); _mSum.Text = next.Count == 0 ? "Nothing comes next" : "Next: " + next.Count + (next.Count == 1 ? " song" : " songs") + (left >= 60 ? "  ·  " + (left >= 3600 ? (int)left / 3600 + " h " : "") + (int)left % 3600 / 60 + " min" : ""); _mClear.IsVisible = next.Count > 0;
-            if (now == null) { note = "Nothing is playing. Choose something from Spotify or from this PC, or press Play on any song on your board."; _mSum.Text = "Your queue is empty"; } else if (all.Count == 0) note = "Put songs in here with the plus beside them, or with “Add to the queue” in their menu.";
+            if (now == null) { note = "Nothing is playing. Choose something from Spotify or from this PC, or press Play on any song on your board."; _mSum.Text = "Your queue is empty"; } else if (now.Live && next.Count == 0) { _mSum.Text = _music.Inside?.Later.Count > 0 ? "" : "What comes next is up to Spotify"; if (all.Count == 0) note = "This was started in Spotify. Play anything from your library or your board to start a queue of your own."; } else if (all.Count == 0) note = "Put songs in here with the plus beside them, or with “Add to the queue” in their menu.";
         }
         else if (_tab == 1)
         {

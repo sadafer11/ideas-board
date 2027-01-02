@@ -21,6 +21,7 @@ public sealed partial class MainWindow
         _board.StepTicked += TickTask;
         _often.Tick += (_, _) => Look(); _often.Start(); Look();
         // Coming back from the calendar in the browser, one sees what changed there.
+        Activated += (_, _) => WatchDevices(); Deactivated += (_, _) => WatchDevices(); PropertyChanged += (_, e) => { if (e.Property == WindowStateProperty || e.Property == IsVisibleProperty) WatchDevices(); };
         Activated += (_, _) => { _ = FreshCalendars(1); _ = FreshTasks(1); };
     }
 
