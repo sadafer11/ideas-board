@@ -10,17 +10,21 @@ public sealed partial class MainWindow
 
     /// Whether it plays or shows in a floating window: a video or a PDF. Music has its own place at the right of the board.
     static bool Floats(Note n) => n.Kind is ElementKind.Link or ElementKind.File && Playable.From(n) is { } p && p.Kind != Playable.Picture;
-    static string FloatWord(Note n) => Playable.From(n)?.Kind is Playable.Video or Playable.Music ? "Play" : "In a window";
+    /// It needs the player, which takes a moment to get ready.
+    static bool Plays(Note n) => Floats(n) && Playable.From(n) is { Reads: false };
+    static string FloatWord(Note n) => Playable.From(n)?.Kind is Playable.Video or Playable.Music ? "Play" : Playable.From(n) is { Reads: true } ? "Open" : "In a window";
 
     /// False when it cannot be shown here, and has to open elsewhere.
     bool Float(Note n)
     {
         if (Playable.From(n) is not { } what) return false; if (what.Kind == Playable.Music) return PlayNote(n); if (!what.IsPage && !File.Exists(what.Page.LocalPath)) return false;
-        if (what.Kind != Playable.Picture && !FloatWindow.CanPlay) { Tell(NoPlayer); return false; }
+        if (what.Kind != Playable.Picture && !what.Reads && !FloatWindow.CanPlay) { Tell(NoPlayer); return false; }
         var key = what.Page.AbsoluteUri; if (_floats.FirstOrDefault(f => f.Key == key) is { } there) { if (there.WindowState == WindowState.Minimized) there.WindowState = WindowState.Normal; there.Activate(); return true; }
-        var w = new FloatWindow(what, key, Named(n), !_floats.Any(f => f.Plays)) { OpenPage = Start }; Leads(w, n, what); w.Anew = () => Float(n); w.Started += _music.Pause;
+        var w = new FloatWindow(what, key, Named(n), !_floats.Any(f => f.Plays)) { OpenPage = Start, OpenFile = f => OpenFile(f), Say = t => Tell(t, true), OpenFolder = OpenFolder }; Leads(w, n, what); w.Anew = () => Float(n); w.Started += _music.Pause;
         w.Place(this, MusicRoom * _unit, _floats.Count); _floats.Add(w); w.Closed += (_, _) => { _floats.Remove(w); SaveSoon(); }; w.Show(this); return true;
     }
+    /// A file that is on no board, such as one out of a zip file. False when the app cannot show it.
+    bool OpenFile(string path) { var name = Path.GetFileName(path); var n = new Note { Kind = ElementKind.File, FilePath = path, FileName = name, Title = name }; return Playable.From(n) != null && Float(n); }
     const string NoPlayer = "Playing here needs Microsoft WebView2, which is missing on this PC. It opens outside instead.";
     async Task SignInAgain(Action? then)
     {
@@ -36,5 +40,5 @@ public sealed partial class MainWindow
         w.Outside = why => { if (why != null) Tell(why, true); if (n.Kind == ElementKind.Link ? url != null && Web.Address(url) is not null : file != null) Start(n.Kind == ElementKind.Link ? Web.Address(url!)! : file!); };
     }
 
-    void CloseFloats() { foreach (var f in _floats.ToList()) f.Close(); }
+    void CloseFloats() { foreach (var f in _floats.ToList()) f.Leave(); }
 }

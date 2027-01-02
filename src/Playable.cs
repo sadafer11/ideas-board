@@ -7,6 +7,14 @@ namespace IdeasBoard;
 public sealed record Playable(string Kind, Uri Page, double W, double H, bool IsPage)
 {
     public const string Video = "video", Music = "music", Paper = "paper", Picture = "picture";
+    /// What the app reads by itself, without the browser part of Windows.
+    public const string Text = "text", Code = "code", Word = "word", Sheet = "sheet", Slides = "slides", Zip = "zip", Solid = "solid";
+    static readonly Dictionary<string, string[]> Readers = new()
+    {
+        [Text] = [".txt", ".text", ".md", ".markdown", ".log"], [Word] = [".docx", ".docm", ".dotx"], [Sheet] = [".xlsx", ".xlsm", ".csv", ".tsv"], [Slides] = [".pptx", ".pptm", ".ppsx"], [Zip] = [".zip"], [Solid] = [".stl", ".glb", ".obj"], [Code] = Tongue.Types,
+    };
+    public static string? OfType(string type) { type = type.ToLowerInvariant(); foreach (var (kind, all) in Readers) if (all.Contains(type)) return kind; return null; }
+    public bool Reads => Readers.ContainsKey(Kind);
     /// The name YouTube asks an app to give itself.
     public const string Me = "https://com.ideasboard.app/";
 
@@ -27,8 +35,8 @@ public sealed record Playable(string Kind, Uri Page, double W, double H, bool Is
     public static Playable? FromFile(string path)
     {
         if (!Path.IsPathFullyQualified(path)) return null; var type = Path.GetExtension(path).ToLowerInvariant();
-        var kind = Films.Contains(type) ? Video : Songs.Contains(type) ? Music : type == ".pdf" ? Paper : Pictures.IsPicture(path) ? Picture : null; if (kind == null) return null;
-        var (w, h) = kind switch { Video => (640, 400), Music => (420, 400), Paper => (620, 780), _ => (560, 420) };
+        var kind = Films.Contains(type) ? Video : Songs.Contains(type) ? Music : type == ".pdf" ? Paper : Pictures.IsPicture(path) ? Picture : OfType(type); if (kind == null) return null;
+        var (w, h) = kind switch { Video => (640, 400), Music => (420, 400), Paper or Word => (620, 780), Text => (600, 700), Code or Sheet => (820, 640), Slides => (760, 640), Zip => (520, 560), Solid => (640, 560), _ => (560, 420) };
         return new(kind, new Uri(path), w, h, false);
     }
 

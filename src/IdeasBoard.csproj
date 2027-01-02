@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>IdeasBoard</AssemblyName>
     <RootNamespace>IdeasBoard</RootNamespace>
-    <Version>1.3.3</Version>
+    <Version>1.4.0</Version>
     <AssemblyTitle>Ideas Board</AssemblyTitle>
     <Product>Ideas Board</Product>
     <ApplicationIcon>Fonts/icon.ico</ApplicationIcon>
@@ -24,6 +24,11 @@
     <PackageReference Include="Avalonia.Controls.WebView" Version="12.1.2" />
     <PackageReference Include="z440.atl.core" Version="8.2.0" />
     <PackageReference Include="PdfPig" Version="0.1.16" />
+    <PackageReference Include="Avalonia.AvaloniaEdit" Version="12.0.0" />
+    <PackageReference Include="Markdig" Version="1.8.0" />
+    <PackageReference Include="ExcelNumberFormat" Version="1.2.0" />
+    <PackageReference Include="Svg.Skia" Version="5.1.1" />
+    <PackageReference Include="Magick.NET-Q8-x64" Version="15.1.2" />
     <PackageReference Include="Velopack" Version="1.2.161" />
   </ItemGroup>
   <ItemGroup><AvaloniaResource Include="Fonts/*.ttf;Fonts/icon.ico" /></ItemGroup>

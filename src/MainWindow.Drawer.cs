@@ -62,7 +62,7 @@ public sealed partial class MainWindow
     async Task KeepFiles(IEnumerable<string?> paths)
     {
         var list = await FromFiles(paths); Keep(list);
-        foreach (var n in list.Where(n => n.Kind == ElementKind.File && System.IO.File.Exists(n.FilePath))) if (await Thumbnails.Of(n.FilePath!) is { } preview) _board.SetPreview(n.Id, preview);
+        foreach (var n in list.Where(n => n.Kind == ElementKind.File && System.IO.File.Exists(n.FilePath))) if (await Thumbnails.Any(n.FilePath!) is { } preview) _board.SetPreview(n.Id, preview);
     }
     /// New things go straight into the drawer.
     void Keep(IReadOnlyList<Note> list)

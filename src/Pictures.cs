@@ -12,7 +12,7 @@ namespace IdeasBoard;
 public static class Pictures
 {
     public static readonly string[] Types = { ".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp" };
-    public static bool IsPicture(string path) => Types.Contains(Path.GetExtension(path).ToLowerInvariant());
+    public static bool IsPicture(string path) => Types.Contains(Path.GetExtension(path).ToLowerInvariant()) || Foreign.Is(path);
 
     /// Three sizes of one picture. The tiny one is always kept, so that hundreds of posters can be in view at once.
     /// The large one takes up to 25 times the room of the small one, so it is only read for a picture that is really shown that large,
@@ -133,6 +133,7 @@ public static class Pictures
     /// All of a picture, to look at closely, and the size it really has.
     public static (SKImage Image, double W, double H) Whole(string path)
     {
+        if (Foreign.Is(path)) { using var read = Foreign.Read(path, 8000); return (Shrink(read, 8000), read.Width, read.Height); }
         using var codec = SKCodec.Create(path) ?? throw new InvalidDataException(); bool turned = (int)codec.EncodedOrigin >= 5; var i = codec.Info;
         using var bitmap = Upright(codec, 8000); return (Shrink(bitmap, 8000), turned ? i.Height : i.Width, turned ? i.Width : i.Height);
     }
@@ -175,8 +176,8 @@ public static class Pictures
     /// Copies a picture into the media folder. Null when it cannot be read as a picture.
     public static (string File, double W, double H)? Import(string path)
     {
-        try { using var s = File.OpenRead(path); return Import(s, Path.GetFileNameWithoutExtension(path), Path.GetExtension(path)); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+        try { if (Foreign.Is(path)) { var (bytes, type) = Foreign.Plain(path); return Import(new MemoryStream(bytes), Path.GetFileNameWithoutExtension(path), type); } using var s = File.OpenRead(path); return Import(s, Path.GetFileNameWithoutExtension(path), Path.GetExtension(path)); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or OutOfMemoryException) { return null; }
     }
 
     public static (string File, double W, double H)? Import(Stream from, string name, string type)

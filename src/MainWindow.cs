@@ -104,7 +104,7 @@ public sealed partial class MainWindow : Window
         _board.ContentChanged += SaveSoon; _board.ContentChanged += DayChanged; _board.ContentChanged += () => { if (WorkOpen) Dispatcher.UIThread.Post(FillWork); }; _board.CameBack += CameBack; _board.Dropped += InAlbumNow; _board.MovedByMap += MovedNow;
         _hush.Tick += (_, _) => { _hush.Stop(); _notice.IsVisible = false; };
         _save.Tick += (_, _) => { if (!_board.Busy) { _save.Stop(); SaveNow(); } };
-        _early.Tick += (_, _) => { if (_board.Busy || _editing != null) return; _early.Stop(); if (Settings.Now.PlayerReady && Settings.Now.PlayInside && _board.Has(Floats)) _music.Warm(); }; Opened += (_, _) => _early.Start();
+        _early.Tick += (_, _) => { if (_board.Busy || _editing != null) return; _early.Stop(); if (Settings.Now.PlayerReady && Settings.Now.PlayInside && _board.Has(Plays)) _music.Warm(); }; Opened += (_, _) => _early.Start();
         _warm.Tick += (_, _) => { if (SongsOpen && Environment.TickCount64 - _songsAt < 900) return; _warm.Stop(); _music.Warm(); };
         // What is being written is saved about every second, without waiting for the end of it.
         _writing.Tick += (_, _) => { _writing.Stop(); if (_editing != null || _marking != null || _tabling != null) SaveSoon(); };
@@ -217,7 +217,7 @@ public sealed partial class MainWindow : Window
     readonly DispatcherTimer _warm = new() { Interval = TimeSpan.FromMilliseconds(350) }; Note? _warmFor;
     void Sync()
     {
-        if (_board.Selected is { } one && one != _warmFor) { _warmFor = one; if (Settings.Now.PlayInside && one.Kind is ElementKind.Link or ElementKind.File && Floats(one)) { _warm.Stop(); _warm.Start(); } }
+        if (_board.Selected is { } one && one != _warmFor) { _warmFor = one; if (Settings.Now.PlayInside && one.Kind is ElementKind.Link or ElementKind.File && Plays(one)) { _warm.Stop(); _warm.Start(); } }
         var path = new List<Note>();
         for (Note? n = _board.Current; n != null; n = n.Parent) path.Insert(0, n);
         var text = string.Join("\n", path.Select(n => n.Id + n.Title));

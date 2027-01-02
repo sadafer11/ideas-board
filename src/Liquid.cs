@@ -45,7 +45,10 @@ public static class Waves
 /// Clear glass with a thick rounded edge, which bends what is behind it and catches the light.
 public sealed class LiquidOperation(Rect box, double round, Color top, Color bottom, double blur, double strength, (SKImage Image, Rect Area, Color Room)? wall) : ICustomDrawOperation
 {
-    public Rect Bounds => box.Inflate(1); public bool HitTest(Point p) => false; public bool Equals(ICustomDrawOperation? other) => false; public void Dispose() { }
+    public Rect Bounds => box.Inflate(1); public bool HitTest(Point p) => false; public bool Equals(ICustomDrawOperation? other) => false; public void Dispose() { _kept?.Image.Dispose(); _kept = null; }
+    /// What was under the whole panel. When only a part is drawn again, such as the time of a song, the canvas around that part has the panel itself on it, so the part is made from this.
+    /// Anything new under the panel makes a new operation (Glass.Touch).
+    (SKImage Image, float[] Map, SKMatrix At, GRContext? On)? _kept;
     readonly bool _dark = Palette.Dark; readonly double _solid = BoardView.Solid;
 
     const string Source = """
@@ -76,11 +79,19 @@ public sealed class LiquidOperation(Rect box, double round, Color top, Color bot
     public static bool Works => Effect != null;
     static float[] F(Color c) => [c.R / 255f, c.G / 255f, c.B / 255f, c.A / 255f];
 
+    /// Whether all of the panel is being drawn, as far as it is in the window.
+    bool Covers(SKCanvas c, SKMatrix m)
+    {
+        var r = m.MapRect(new SKRect((float)box.X, (float)box.Y, (float)box.Right, (float)box.Bottom)); var clip = c.DeviceClipBounds;
+        return clip.Left <= Math.Max(1, r.Left + 1) && clip.Top <= Math.Max(1, r.Top + 1) && clip.Right >= r.Right - 1 && clip.Bottom >= r.Bottom - 1;
+    }
+
     public void Render(ImmediateDrawingContext context)
     {
         if (Effect == null || context.TryGetFeature<ISkiaSharpApiLeaseFeature>() is not { } feature) return; using var lease = feature.Lease(); var c = lease.SkCanvas; var m = c.TotalMatrix; double op = strength * lease.CurrentOpacity;
-        SKImage? own = null; float[] map; SKImage image; Color room = Colors.Transparent;
+        SKImage? own = null; float[] map; SKImage image; bool whole = wall == null && Covers(c, m); Color room = Colors.Transparent;
         if (wall is { } w) { image = w.Image; room = w.Room; float kx = (float)(image.Width / w.Area.Width), ky = (float)(image.Height / w.Area.Height); map = [kx, ky, (float)-w.Area.X * kx, (float)-w.Area.Y * ky]; }
+        else if (!whole && _kept is { } k && k.At == m && ReferenceEquals(k.On, lease.GrContext) && k.Image.IsValid(lease.GrContext)) { image = k.Image; map = k.Map; }
         else
         {   // What was drawn under this panel is on the canvas already.
             if (lease.SkSurface is not { } under) return; var all = under.Canvas.DeviceClipBounds; var r = m.MapRect(new SKRect((float)box.X, (float)box.Y, (float)box.Right, (float)box.Bottom)); float unit = Math.Max(0.1f, m.ScaleX), room_ = (float)blur * 2 * unit + 4;
@@ -88,8 +99,9 @@ public sealed class LiquidOperation(Rect box, double round, Color top, Color bot
             /* what is far out of focus needs few points */ float half = blur * unit >= 10 ? 0.25f : 0.5f; var small = new SKImageInfo(Math.Max(1, (int)(part.Width * half)), Math.Max(1, (int)(part.Height * half)), SKColorType.Bgra8888, SKAlphaType.Premul);
             using var seen = under.Snapshot(part); using var to = (lease.GrContext != null ? SKSurface.Create(lease.GrContext, false, small) : null) ?? SKSurface.Create(small); if (seen == null || to == null) return;
             float sigma = (float)blur * unit * half; using var soft = sigma > 0.3f ? SKImageFilter.CreateBlur(sigma, sigma, SKShaderTileMode.Clamp) : null; using var lay = new SKPaint { ImageFilter = soft };
-            to.Canvas.DrawImage(seen, new SKRect(0, 0, small.Width, small.Height), new SKSamplingOptions(SKFilterMode.Linear), lay); own = image = to.Snapshot();
+            to.Canvas.DrawImage(seen, new SKRect(0, 0, small.Width, small.Height), new SKSamplingOptions(SKFilterMode.Linear), lay); image = to.Snapshot();
             float fx = small.Width / (float)part.Width, fy = small.Height / (float)part.Height; map = [m.ScaleX * fx, m.ScaleY * fy, (m.TransX - part.Left) * fx, (m.TransY - part.Top) * fy];
+            if (whole) { _kept?.Image.Dispose(); _kept = (image, map, m, lease.GrContext); } else own = image;
         }
         double low = Math.Min(box.Width, box.Height), rad = Math.Min(round, low / 2), lens = Math.Min(Math.Max(10, rad * 0.8), Math.Min(26, low * 0.42));
         using var look = image.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, new SKSamplingOptions(SKFilterMode.Linear));

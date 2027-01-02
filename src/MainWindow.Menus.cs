@@ -331,7 +331,7 @@ public sealed partial class MainWindow
         var got = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             Title = pictures ? "Choose pictures" : "Choose files", AllowMultiple = true,
-            FileTypeFilter = pictures ? [new FilePickerFileType("Pictures") { Patterns = Pictures.Types.Select(t => "*" + t).ToList() }] : null,
+            FileTypeFilter = pictures ? [new FilePickerFileType("Pictures") { Patterns = Pictures.Types.Concat(Foreign.Types.Where(t => t != ".psd")).Select(t => "*" + t).ToList() }] : null,
         });
         if ((at == null ? _board.OpenFolder : _board.FolderAt(p)) is { } folder) { await PutInto(got.Select(f => f.TryGetLocalPath()), folder); return; }
         await AddFiles(got.Select(f => f.TryGetLocalPath()), p, at != null);
@@ -348,21 +348,24 @@ public sealed partial class MainWindow
         _board.AddElements(list, p, inside: inside);
         foreach (var n in list.Where(n => Sets.FolderOf(n) != null)) _ = ReadInto(n, false);
         foreach (var n in list.Where(n => n.Kind == ElementKind.File && System.IO.File.Exists(n.FilePath)))
-            if (await Thumbnails.Of(n.FilePath!) is { } preview) _board.SetPreview(n.Id, preview);
+            if (await Thumbnails.Any(n.FilePath!) is { } preview) _board.SetPreview(n.Id, preview);
     }
 
     /// Pictures and files, as notes that are on no board yet.
     async Task<List<Note>> FromFiles(IEnumerable<string?> paths)
     {
         var list = new List<Note>(); int failed = 0;
-        foreach (var path in paths.OfType<string>().Take(200))
+        foreach (var given in paths.OfType<string>().Take(200))
         {
+            var path = given;
             var name = System.IO.Path.GetFileName(path.TrimEnd('/', '\\'));
-            if (Pictures.IsPicture(path) && System.IO.File.Exists(path))
+            if (Pictures.IsPicture(path) && !Foreign.Works(path) && System.IO.File.Exists(path))
             {
                 if (await Task.Run(() => Pictures.Import(path)) is { } i) { list.Add(PictureNote(i, name)); continue; }
                 failed++;
             }
+            // What comes straight out of a zip file lies in a place for a moment only.
+            if (Unpack.IsPassing(path)) { if (await Task.Run(() => Unpack.Lasting(path)) is not { } stays) { Tell("“" + name + "” could not be taken out of the zip file."); continue; } path = stays; name = System.IO.Path.GetFileName(path); }
             if (Directory.Exists(path)) { list.Add(Sets.FolderNote(System.IO.Path.TrimEndingDirectorySeparator(path))); continue; }
             string about;
             {

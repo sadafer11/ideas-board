@@ -6,7 +6,7 @@ A visual workspace for Windows 11. Your notes, tasks, calendar, files, music and
 
 - **Plan and write**: notes, checklists, roadmaps and project templates, with drawings and arrows between them.
 - **Keep track of dates**: due dates, reminders, and a calendar by day, week, month or year that also shows your events from Google, Outlook or Apple.
-- **Work with your files**: pictures, PDFs, links and real folders of your PC, including OneDrive and Google Drive folders.
+- **Work with your files**: pictures, PDFs, links and real folders of your PC, including OneDrive and Google Drive folders. Text, Office files, zip files, code and 3D models open right in the app.
 - **Find and sort**: one search for everything, tags, albums that fill themselves, and a drawer for things that get their place later.
 - **Bring in your apps**: Todoist, Notion, GitHub and Figma for work; Spotify, YouTube, Steam, Letterboxd, Trakt and Goodreads for the rest. Each one is optional.
 - **Play while you work**: a music panel with a queue, and videos in windows you can put anywhere.

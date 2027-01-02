@@ -1,0 +1,1 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100"><defs><linearGradient id="g"><stop stop-color="#f36"/><stop offset="1" stop-color="#63f"/></linearGradient></defs><rect width="200" height="100" rx="20" fill="url(#g)"/><text x="40" y="60" font-size="30" fill="#fff">Logo</text></svg>

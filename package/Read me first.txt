@@ -1,4 +1,4 @@
-IDEAS BOARD 1.3.3
+IDEAS BOARD 1.4.0
 
 INSTALL IT (Windows 11, 64-bit)
 1. Close any older version first.
@@ -143,7 +143,29 @@ To resize any of these windows, pull at a side or a corner. Point at the window 
 show where. Films and pictures keep their shape.
 The player gets ready shortly after the app starts, so that videos open at once. To save
 memory instead: Menu, Settings, App, "Start videos at once", Off.
-Prefer everything outside? Menu, Settings, App, "Play in the app".
+Prefer everything outside? Menu, Settings, App, "Open in the app".
+
+TEXT, OFFICE, ZIP, CODE AND 3D FILES
+Double-click one on the board: it opens in a window like the ones above. Nothing else needs
+to be installed. Ctrl and the wheel make the contents larger or smaller.
+Text, Markdown   read and write. Markdown opens laid out; Edit shows the words with their signs.
+                 Save, or Ctrl+S, writes to the real file. Close asks when something is not
+                 saved yet. If the whole app closes first, your words are there the next time
+Word, Excel,     to read. "Edit in Word" opens the real program, and what you save there shows
+PowerPoint, CSV  here when you come back. The words, colors, tables and pictures are there, but
+                 pages are not divided, and charts are only marked. A complicated page can look
+                 different. Files with a password and the old .doc, .xls and .ppt open in
+                 their own program
+Zip              look inside, open what the app can show, and drag out only what you need: onto
+                 the board or into a folder. Ctrl or Shift+click chooses several. Take out asks
+                 for a folder. The zip file itself never changes. What you drag onto the board
+                 is copied to the app's own folder
+Code             to read, with colors and line numbers, for about 25 languages. Ctrl+F finds
+3D models        STL, OBJ and GLB. Drag to turn, the wheel comes closer, the right button moves
+                 it aside. The round arrow (R) lays it on another side, Space shows all of it
+Pictures         HEIC from a phone, SVG and TIFF go on the board as pictures. A Photoshop file
+                 (PSD) stays a file with a picture on its card, and opens in Photoshop
+All of this happens on this PC. Nothing is uploaded.
 
 EXPORT
 Export, at the bottom, saves what is open as a picture (PNG) or a PDF, also with a page
@@ -309,7 +331,7 @@ Folders     What is in a OneDrive, Google Drive or any other folder, as an album
             downloaded; the ones on this PC show what is in them, or the icon Windows gives them.
             Add, Folder puts one on the board, and so does dropping it there. Open it to see
             its files and the folders inside it; those open too, and Back goes up one level.
-            Double-click a file to open it in its own program. Open in Windows shows the
+            Double-click a file to open it. Open in Windows shows the
             folder in File Explorer. It works both ways: files you drop in or add with
             Add files are copied to the real folder, and Remove asks first and then moves
             the real file to the Recycle Bin. Only hide here leaves the file alone, and
@@ -390,6 +412,9 @@ under the SIL Open Font License (Font licenses.txt).
 The app is built with .NET, Avalonia, SkiaSharp, HarfBuzz, ANGLE and Velopack.
 Calendars are read with Ical.Net (MIT License) and Noda Time (Apache License 2.0), names and
 covers in sound files with ATL (MIT License) and Ude (Mozilla Public License 1.1), and PDFs with PdfPig (Apache
-License 2.0); see
-Other licenses.txt. The app icons are from Simple Icons (CC0). The names and logos belong to
+License 2.0). Text is written with AvaloniaEdit (MIT License), Markdown read with Markdig (BSD
+License), amounts in Excel files shown with ExcelNumberFormat (MIT License), SVG drawn with
+Svg.Skia (MIT License) and SVG.NET (Ms-PL), and HEIC, TIFF and PSD read with Magick.NET and
+ImageMagick; see
+Other licenses.txt and Picture licenses.txt. The app icons are from Simple Icons (CC0). The names and logos belong to
 their owners, who do not endorse this app.

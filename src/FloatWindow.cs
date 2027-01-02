@@ -35,7 +35,7 @@ public sealed class FloatWindow : Window
     readonly Button _again; bool _go, _here; double _stop, _long, _asked;
     public bool Plays => _what.Kind == Playable.Video;
     /// A PDF has buttons of its own and nothing may lie on it. It stands in a thin frame, and the bar is a part of that.
-    bool Framed => _what.Kind == Playable.Paper;
+    bool Framed => _what.Kind == Playable.Paper || _what.Reads; Reader? _reader; bool _sure;
     /// Nothing may lie on a film of YouTube either, but it needs no frame: its buttons float just above it. Films of this PC look the same.
     bool Page => Plays; bool FromWeb => _what.IsPage && Plays; WindowPill? _pill; readonly Ring _ring;
     /// As large as the app's other buttons.
@@ -47,7 +47,7 @@ public sealed class FloatWindow : Window
     static bool _plain; public Action? Anew; PixelRect _boxed;
     /// Opens it in its own program or in the browser. The words say why, or null when the person asked for it.
     public Action<string?>? Outside;
-    public Action<string>? OpenPage;
+    public Action<string>? OpenPage, Say; public Func<string, bool>? OpenFile;
     /// What the frame takes from the window.
     double Across => Framed ? 2 * Rim : 0; double Down => Framed ? Bar_ + Rim : 0;
     static double Now => Environment.TickCount64 / 1000.0;
@@ -55,8 +55,8 @@ public sealed class FloatWindow : Window
     public FloatWindow(Playable what, string key, string title, bool plays)
     {
         _what = what; Key = key; Title = title; _ours = (!what.IsPage || what.Tube && !_plain) && Plays; var kept = Settings.Now.Floats.GetValueOrDefault(what.Kind);
-        double wide = kept is [_, _, > 0, > 0] ? kept[2] : what.W, high = kept is [_, _, > 0, > 0] ? kept[3] : what.H; MinWidth = Page ? 360 : 320; MinHeight = 110;
-        if (what.Kind == Playable.Paper) (Width, Height) = (wide, high);
+        double wide = kept is [_, _, > 0, > 0] ? kept[2] : what.W, high = kept is [_, _, > 0, > 0] ? kept[3] : what.H; MinWidth = Page ? 360 : what.Reads ? 400 : 320; MinHeight = what.Reads ? 260 : 110;
+        if (Framed) (Width, Height) = (wide, high);
         // A film or a picture gives its window its own shape, so there is never anything beside it.
         else { _shape = what.Kind == Playable.Video && (what.IsPage || what is { W: 640, H: 400 }) && what.H <= what.W ? 16 / 9.0 : what.W / what.H; if (_shape < 1) wide = Math.Min(wide, what.W); Width = wide; Height = (wide - Across) / _shape + Down; }
         ExtendClientAreaToDecorationsHint = true; ExtendClientAreaTitleBarHeightHint = 0; WindowDecorationsTheme = NoFrame.Theme(); ShowInTaskbar = false; WindowStartupLocation = WindowStartupLocation.Manual;
@@ -67,9 +67,9 @@ public sealed class FloatWindow : Window
         _name = Words(title, 13, "IbInk"); _name.TextTrimming = TextTrimming.CharacterEllipsis; _name.Margin = new Thickness(0, 0, 8, 0); _name.IsHitTestVisible = false;
         _pin = Small(IconBtn("pin", "Stay on top of other apps too", () => { Topmost = !Topmost; _bar!.Above(Topmost); _deck?.Above(Topmost); _ring!.Above(Topmost); ShowPin(); }));
         _again = Small(IconBtn("reset", "Start from the beginning", Again)); _again.IsVisible = false;
-        var outside = Small(IconBtn("out", what.IsPage ? "Open in your browser" : "Open in its own program", () => { var go = Outside; Close(); go?.Invoke(null); }));
+        var outside = Small(IconBtn("out", what.IsPage ? "Open in your browser" : "Open in its own program", () => Settled(() => { var go = Outside; Close(); go?.Invoke(null); })));
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Children = { _again, _pin, outside } }; buttons.Children.Add(_whole = Small(Btn(_whole1, "Fill the screen", Grow))); buttons.Children.Add(Small(IconBtn("close", "Close (Esc)", Close))); DockPanel.SetDock(buttons, Dock.Right);
-        bool own = !Framed && what.Kind != Playable.Picture;
+        if (what.Reads) MakeReader(); bool own = !Framed && what.Kind != Playable.Picture;
 #if FAKE
         own |= Environment.GetEnvironmentVariable("IDEASBOARD_BARS") == "own";
 #endif
@@ -77,23 +77,24 @@ public sealed class FloatWindow : Window
         _all.Children.Add(_stage); Content = _all;
         if (Page) { buttons.Margin = new Thickness(4, 0); buttons_ = buttons; _pill = Loose(new WindowPill(buttons, true)); }
         _ring = new Ring(this, !Page) { Pulled = Pull };
-        _bar = new Hud(this, _pill != null ? _pill : _what.Kind == Playable.Picture ? Loose(new WindowPill(buttons)) : Bar(new DockPanel { Background = Brushes.Transparent, Children = { light, buttons, _name } }, Top), own, true);
+        var line = new DockPanel { Background = Brushes.Transparent, Children = { light, buttons } }; if (_reader is { } reader) { DockPanel.SetDock(reader.Tools, Dock.Right); reader.Tools.Margin = new Thickness(0, 0, 6, 0); line.Children.Add(reader.Tools); } if (!Page) line.Children.Add(_name);
+        _bar = new Hud(this, _pill != null ? _pill : _what.Kind == Playable.Picture ? Loose(new WindowPill(buttons)) : Bar(line, Top), own, true);
         buttons.Margin = Framed ? default : new Thickness(4, 0); if (_ours) { _deck = new Hud(this, _under = Loose(PlayRow()), own, false); }
         if (what.Kind == Playable.Picture) _deck = new Hud(this, ZoomRow(), own, false);
         if (Page) { _pill!.Ground = Behind; if (_under != null) _under.Ground = Behind; }
         Scale(Ui.Unit); ShowPin(); Restyle();
         PropertyChanged += (_, e) => { if (e.Property == WindowStateProperty || e.Property == ActualTransparencyLevelProperty) SeeThrough(); if (e.Property == OffScreenMarginProperty) _all.Margin = OffScreenMargin; if (e.Property == WindowStateProperty) { ShowWhole(); if (Page) Edge(); if (Framed) _stage.Margin = WindowState == WindowState.Normal ? new Thickness(Rim, Bar_, Rim, Rim) : new Thickness(0, Bar_, 0, 0); Arrange_(); } };
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel); PositionChanged += (_, _) => Arrange_(); Resized += (_, _) => Arrange_();
-        Closing += (_, _) => Remember(); Closed += (_, _) => { All.Remove(this); _watch.Stop(); _hold.Stop(); _ease.Stop(); _choose.Stop(); _bar.Gone(); _deck?.Gone(); _ring.Gone(); Clean(); };
+        Closing += (_, e) => { if (!_sure && _reader is { Unsaved: true }) { if (e.CloseReason is WindowCloseReason.WindowClosing or WindowCloseReason.Undefined) { e.Cancel = true; Settled(Close); return; } _reader.PutAside(); } Remember(); }; Activated += (_, _) => _reader?.LookAgain(); Closed += (_, _) => { All.Remove(this); _watch.Stop(); _hold.Stop(); _ease.Stop(); _choose.Stop(); _bar.Gone(); _deck?.Gone(); _ring.Gone(); Clean(); };
         Opened += (_, _) => { All.Add(this); Round(); _was = ClientSize; _until = Now + 5; Room(); _ring.Open(Topmost); _bar.Open(Topmost); _deck?.Open(Topmost); Arrange_(); Pointing.InFront(this, _ring.Own, _bar.Own, _deck?.Own); _watch.Start(); if (FromWeb) _hold.Start(); }; _hold.Tick += (_, _) => Hold(); _watch.Tick += (_, _) => Watch(); _ease.Tick += (_, _) => Ease(); _choose.Tick += (_, _) => { _choose.Stop(); _seen = 0; ShowSharp(); Run("sharper(" + Settings.Now.Sharp + ")"); };
-        if (what.Kind == Playable.Picture) ShowPicture();
+        if (what.Kind == Playable.Picture) ShowPicture(); else if (what.Reads) Opened += (_, _) => ShowReader();
         // The part that plays takes a moment to start. The controls are drawn before that, so they are there at once.
         else Opened += (_, _) => DispatcherTimer.RunOnce(() => { if (All.Contains(this)) ShowPage(plays); }, TimeSpan.FromMilliseconds(70));
     }
 
     public void Scale(double unit)
     {
-        _unit = unit; _bar.Scale(unit); _deck?.Scale(unit); MinWidth = (Page ? 360 : 320) * Math.Max(1, unit); if (Framed) _stage.Margin = WindowState == WindowState.Normal ? new Thickness(Rim, Bar_, Rim, Rim) : new Thickness(0, Bar_, 0, 0);
+        _unit = unit; _bar.Scale(unit); _deck?.Scale(unit); MinWidth = (Page ? 360 : _what.Reads ? 400 : 320) * Math.Max(1, unit); if (Framed) _stage.Margin = WindowState == WindowState.Normal ? new Thickness(Rim, Bar_, Rim, Rim) : new Thickness(0, Bar_, 0, 0);
         if (!IsVisible) return; Edge(); Arrange_(); Room();
     }
 
@@ -303,6 +304,7 @@ public sealed class FloatWindow : Window
 
     internal void OnKey(object? sender, KeyEventArgs e)
     {
+        if (_reader?.Key(e) == true) { e.Handled = true; return; }
         if (e.Key == Avalonia.Input.Key.Escape) { e.Handled = true; Close(); return; }
         if (_photo != null) { e.Handled = true; switch (e.Key) { case Avalonia.Input.Key.Space: _photo.Toggle(); break; case Avalonia.Input.Key.OemPlus or Avalonia.Input.Key.Add: _photo.ZoomBy(0.4); break; case Avalonia.Input.Key.OemMinus or Avalonia.Input.Key.Subtract: _photo.ZoomBy(-0.4); break; default: e.Handled = false; break; } return; }
         if (!_ours || _volume.IsFocused && e.Key != Avalonia.Input.Key.Space) return;
@@ -335,7 +337,7 @@ public sealed class FloatWindow : Window
     }
     public void Restyle()
     {
-        SeeThrough(); FontFamily = Look.Buttons; _name.FontFamily = Look.Project; _name.FontSize = Look.ProjectSize(_under != null ? 14.5 : _ours ? 16 : 13.5); _frost = null; _bar.Restyle(); _deck?.Restyle(); _ring.Restyle(); Round();
+        SeeThrough(); FontFamily = Look.Buttons; _name.FontFamily = Look.Project; _name.FontSize = Look.ProjectSize(_under != null ? 14.5 : _ours ? 16 : 13.5); _frost = null; _reader?.Restyle(); _bar.Restyle(); _deck?.Restyle(); _ring.Restyle(); Round();
         foreach (var v in this.GetVisualDescendants()) v.InvalidateVisual();
     }
 
@@ -361,6 +363,26 @@ public sealed class FloatWindow : Window
 
     void ShowPicture() { _stage.Children.Add(_photo!); _photo!.Changed += Once; _photo.Show(_what.Page.LocalPath, null, 0, 0); }
     void Once() { if (!_photo!.Ready) return; _photo.Changed -= Once; _shape = _photo.Natural.Width / _photo.Natural.Height; Fit(Width); }
+
+    // ---------- files the app reads by itself ----------
+
+    void MakeReader()
+    {
+        _reader = Reader.For(_what.Kind, _what.Page.LocalPath); _reader.OpenPage = u => OpenPage?.Invoke(u); _reader.OpenFile = f => OpenFile?.Invoke(f) == true; _reader.Say = t => Say?.Invoke(t); _reader.Outside = () => Settled(() => Outside?.Invoke(null));
+        if (_reader is ZipReader z) z.OpenFolder = f => OpenFolder?.Invoke(f);
+        _stage.Children.Add(new Border { Child = _reader, ClipToBounds = true, CornerRadius = new CornerRadius(6) }.Use(Border.BackgroundProperty, "IbSolid"));
+    }
+    public Action<string>? OpenFolder;
+    async void ShowReader()
+    {
+        if (_reader is not { } r) return; try { await r.Start(); }
+        catch (Reader.Cannot e) { if (All.Contains(this)) Fail(e.Message); }
+        catch (Exception e) when (Reader.IsFileTrouble(e)) { ProblemLog.Add("open " + _what.Kind, e); if (All.Contains(this)) Fail("It could not be shown here, so it opened in its own program."); }
+    }
+    /// What was written is saved or given up first.
+    void Settled(Action then) { if (_reader is { Unsaved: true } r) r.Settle(() => { _sure = true; then(); _sure = false; }); else then(); }
+    /// Goes without a question. What was written and not saved is there again the next time. keep: false when its file is thrown away too.
+    public void Leave(bool keep = true) { if (keep) _reader?.PutAside(); _sure = true; Close(); }
 
     void Fail(string why) { var go = Outside; Close(); go?.Invoke(why); }
 
@@ -431,7 +453,7 @@ public sealed class FloatWindow : Window
     }
     void Clean()
     {
-        _web = null; _stage.Children.Clear();
+        _web = null; _reader?.Gone(); _reader = null; _stage.Children.Clear(); if (_what.Reads) Pictures.Sweep();
         if (_frame != null) Drop(_frame);
     }
 }
