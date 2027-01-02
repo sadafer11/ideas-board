@@ -85,7 +85,7 @@ public sealed class LiquidOperation(Rect box, double round, Color top, Color bot
         {   // What was drawn under this panel is on the canvas already.
             if (lease.SkSurface is not { } under) return; var all = under.Canvas.DeviceClipBounds; var r = m.MapRect(new SKRect((float)box.X, (float)box.Y, (float)box.Right, (float)box.Bottom)); float unit = Math.Max(0.1f, m.ScaleX), room_ = (float)blur * 2 * unit + 4;
             var part = SKRectI.Intersect(SKRectI.Ceiling(SKRect.Inflate(r, room_, room_)), new SKRectI(0, 0, all.Right, all.Bottom)); if (part.Width < 2 || part.Height < 2) return;
-            const float half = 0.5f; var small = new SKImageInfo(Math.Max(1, (int)(part.Width * half)), Math.Max(1, (int)(part.Height * half)), SKColorType.Bgra8888, SKAlphaType.Premul);
+            /* what is far out of focus needs few points */ float half = blur * unit >= 10 ? 0.25f : 0.5f; var small = new SKImageInfo(Math.Max(1, (int)(part.Width * half)), Math.Max(1, (int)(part.Height * half)), SKColorType.Bgra8888, SKAlphaType.Premul);
             using var seen = under.Snapshot(part); using var to = (lease.GrContext != null ? SKSurface.Create(lease.GrContext, false, small) : null) ?? SKSurface.Create(small); if (seen == null || to == null) return;
             float sigma = (float)blur * unit * half; using var soft = sigma > 0.3f ? SKImageFilter.CreateBlur(sigma, sigma, SKShaderTileMode.Clamp) : null; using var lay = new SKPaint { ImageFilter = soft };
             to.Canvas.DrawImage(seen, new SKRect(0, 0, small.Width, small.Height), new SKSamplingOptions(SKFilterMode.Linear), lay); own = image = to.Snapshot();

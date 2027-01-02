@@ -801,7 +801,7 @@ public sealed partial class BoardView : Control
             if (c.Board.Album == null && Wash(Room(c.Board, up)) > 0.999) break;
             c = up;
         }
-        Ground(g, c.Board, view, Solid); if (Look.Glass) Shine(c, view); Glass.Deep = 0; Glass.Behind = Look.Liquid && _paper == null ? (Wall.Of(Settings.Now.WallNow, Palette.Dark).Image, view, Glass.Room(c.Board)) : null;
+        Ground(g, c.Board, view, Solid); if (Look.Glass && !(Look.Liquid && LiquidOperation.Works)) Shine(c, view); Glass.Deep = 0; Glass.Behind = Look.Liquid && _paper == null ? (Wall.Of(Settings.Now.WallNow, Palette.Dark).Image, view, Glass.Room(c.Board)) : null;
         DrawInside(g, c, view, 1, _glowPower);
         if (c.Board.Parent != null)
         {   // An open album covers the name of the board it lies on.
