@@ -5,16 +5,16 @@ using Avalonia.Threading;
 
 namespace IdeasBoard;
 
-/// What plays a video of YouTube: a low panel just under the picture, with the name, the time and the buttons, and the sound among them.
+/// What plays a video, of this PC or of YouTube: a low panel just under the picture, with the name, the time and the buttons, and the sound among them.
 /// On the whole screen it is one row, the lowest line of it. A narrow window shows fewer buttons, and the sound then opens in the place of the time.
-public sealed class TubePanel : Floating
+public sealed class PlayPanel : Floating
 {
     public const double Line = 46, Gap = 10, Foot = 8, Tall = 106, Most = 500;
     /// Full: the film fills the screen. Spare: what the buttons of the window take there, in the same line.
     public bool Full; public double Spare;
     readonly Control _name, _play, _time, _loud; readonly DotSlider _volume; readonly (Control Button, int Rank)[] _middle, _rest; readonly Body _body; readonly Bubble _card; readonly DispatcherTimer _shut = new() { Interval = TimeSpan.FromSeconds(3) };
     /// Rank: the lowest stays the longest when there is less room. Play is always there.
-    public TubePanel(Control name, Control play, (Control Button, int Rank)[] before, (Control Button, int Rank)[] after, Control time, (Control Button, int Rank)[] rest, DotSlider volume, Control loud)
+    public PlayPanel(Control name, Control play, (Control Button, int Rank)[] before, (Control Button, int Rank)[] after, Control time, (Control Button, int Rank)[] rest, DotSlider volume, Control loud)
     {
         (_name, _play, _time, _volume, _loud, _rest) = (name, play, time, volume, loud, rest); _middle = [.. before, (play, -1), .. after]; volume.Width = volume.Height = double.NaN;
         _body = new Body(this); _body.Children.AddRange([name, .. _middle.Select(b => b.Button), time, .. rest.Select(b => b.Button), loud, volume]); Children.Add(_card = new Bubble(_body, 0) { Firm = true });
@@ -30,7 +30,7 @@ public sealed class TubePanel : Floating
     protected override Size MeasureOverride(Size z) { _card.Measure(new Size(Wide(double.IsInfinity(z.Width) ? 640 : z.Width), High)); return new(0, HighAt(z)); }
     protected override Size ArrangeOverride(Size z) { double w = Wide(z.Width); _card.Arrange(new Rect(Full ? Foot : (z.Width - w) / 2, Full ? Foot : Gap, w, High)); return z; }
 
-    sealed class Body(TubePanel of) : Panel
+    sealed class Body(PlayPanel of) : Panel
     {
         const double Side = 5, Sound = 84, Least = 150, Good = 230;
         protected override Size MeasureOverride(Size z) { foreach (var c in Children) c.Measure(z); return z; }

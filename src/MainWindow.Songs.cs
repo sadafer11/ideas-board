@@ -55,7 +55,7 @@ public sealed partial class MainWindow
     void KeepBars()
     {
         // The bars stay in reach. What they open takes the place of the page, except for the music beside it.
-        foreach (var bar in new Control[] { _dock, _corner, _pens, _map, _find, _more }) bar.AddHandler(PointerPressedEvent, (_, e) => { if (SongsOpen && !(e.Source is Visual v && (v.GetSelfAndVisualAncestors().Any(a => a == _musicBtn || a == _captureBtn || a == _weekBtn || a == _logBtn || a == _menuBtn || a == _find)))) CloseSongs(); }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        foreach (var bar in new Control[] { _dock, _corner, _pens, _map, _find, _more }) bar.AddHandler(PointerPressedEvent, (_, e) => { if (SongsOpen && !(e.Source is Visual v && (v.GetSelfAndVisualAncestors().Any(a => a == _musicBtn || a == _weekBtn || a == _weekBtn || a == _logBtn || a == _menuBtn || a == _find)))) CloseSongs(); }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
     }
     void SeeSongs()
     {

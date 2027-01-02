@@ -154,23 +154,6 @@ public sealed partial class BoardView
         Activity.Add("created", into); foreach (var n in list) Activity.Add("moved", n);
         if (board == Current) Selected = into; Changed(into);
     }
-    /// Puts new notes in a project without going there: "" is the main board, null (or a project that is gone) the quick notes.
-    public Note Capture(IReadOnlyList<Note> list, string? into)
-    {
-        CancelLift(); CancelArrow(); EndSlide(); _fly = null; _resizing = null; Push(Snapshot());
-        var target = into == "" ? Root : into != null && Root.Find(into) is { Holds: true, IsAuto: false } t ? t : File.Inbox != null && Root.Find(File.Inbox) is { Holds: true, IsAuto: false } i ? i : null; bool made = target == null; Rect spot = default;
-        if (target == null)
-        {
-            target = new Note { Title = "Quick notes", Color = 7, Appear = 0.6, Parent = Root, Tidy = true }; File.Inbox = target.Id; double x = 0, y = 0; if (Root.ContentBounds() is { } b) { x = b.x0; y = b.y1 + 60; }
-            var z = Shapes.Fit(target.Form, Note.NewCircle, Note.NewCircle, true); target.W = z.Width; target.H = z.Height; (x, y) = Beside(Root, target, x, y); spot = new Rect(x, y, z.Width, z.Height);
-            target.W = Note.DefaultW; target.X = x; target.Y = y; Measure(target); AddTo(Root, target);
-        }
-        foreach (var n in list) { Measure(n); n.Appear = 0.6; }
-        PutBelow(target, list); foreach (var n in list) { n.FitPicture(); Activity.Add("created", n); }
-        if (made) { target.SetBox(spot); target.Frame(); target.VK = target.K; target.VIX = target.IX; target.VIY = target.IY; } else if (target.Parent != null && target.Children.Count == list.Count) { target.Frame(); target.MakeRoom(); }
-        Changed(target); if (list.Count > 0 && target.Tidy) TidySoon(list[0]);
-        return target;
-    }
     public static bool Within(Note n, Note outer) { for (var p = n; p != null; p = p.Parent) if (p == outer) return true; return false; }
 
     /// Lays notes beside or below what a board holds, whichever keeps it closer to the shape of a window.

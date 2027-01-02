@@ -15,7 +15,7 @@ public sealed partial class MainWindow
 
     static readonly string[] Pages = ["Look", "Board", "App", "Data"]; const int InLook = 0, InBoard = 1, InApp = 2, InData = 3;
     /// What can be found in the settings, by name: its page, and the line that has to be open there.
-    static readonly (string Name, int Page, string? Part)[] SettingsParts = [("Look", InLook, null), ("Background", InLook, null), ("Lettering", InLook, null), ("Shape of all projects", InBoard, null), ("Pictures", InBoard, null), ("Map and moving around", InBoard, null), ("Quick capture", InApp, "capture"), ("Daily reminder", InApp, "remind"), ("Videos and music", InApp, null), ("Start with Windows", InApp, null), ("New versions", InApp, "updates"), ("Your data", InData, null)];
+    static readonly (string Name, int Page, string? Part)[] SettingsParts = [("Look", InLook, null), ("Background", InLook, null), ("Lettering", InLook, null), ("Shape of all projects", InBoard, null), ("Pictures", InBoard, null), ("Map and moving around", InBoard, null), ("Daily reminder", InApp, "remind"), ("Videos and music", InApp, null), ("Start with Windows", InApp, null), ("New versions", InApp, "updates"), ("Your data", InData, null)];
     int _page; readonly HashSet<string> _unfolded = new();   // the page that is showing, and the lines on it that are open
     void ShowSettings(int page, string? part = null) { _page = page; _connections = false; if (part != null) _unfolded.Add(part); _setHost.Child = null; OpenSide(_settings); FillSettings(); }
     void ToggleSettings() { if (_settings.Open) CloseSettings(); else ShowSettings(_page); }
@@ -95,16 +95,7 @@ public sealed partial class MainWindow
             Pair("Small map", Choice(["Auto", "Always", "Never"], s.Map, i => { s.Map = i; Sync(); SaveSoon(); })); Slide("Zooming", "Slow", "Fast", new DotSlider(-1.2, -0.15, -s.ZoomSeconds), v => s.ZoomSeconds = -v);
             break;
         case InApp:
-            Head("Writing things down");
-            Fold("capture", "pen", "Quick capture", s.CaptureKey > 0 ? Hotkey.Keys[s.CaptureKey].Name : "Off", () =>
-            {
-                Say("Opens a small window over any other app to write an idea down."); Put(Choice(Hotkey.Keys.Select(k => k.Name).ToArray(), s.CaptureKey, i => { s.CaptureKey = i; SaveSoon(); StartCapture(); FillSettings(); }, true, (_, b) => b.Width = 149));
-            });
-            Fold("browser", "globe", "Button in your browser", s.FromBrowser ? "On" : "Not set up", () =>
-            {
-                Say("A button in your bookmarks bar sends the page you are on to quick capture, with the words you selected."); var set = Btn(s.FromBrowser ? "Show the page again" : "Set up the button", "Opens a page in your browser with the button on it, to drag to your bookmarks", BrowserButton);
-                if (s.FromBrowser) Buttons(set, Btn("Turn off", "The button in your browser does nothing then", () => { s.FromBrowser = false; FromBrowser.Set(false); SaveSoon(); FillSettings(); })); else Buttons(set);
-            });
+            Head("Reminder");
             Fold("remind", "bell", "Daily reminder", s.Reminders ? "At " + s.RemindAt + ":00" : "Off", () =>
             {
                 Say("Once a day, Windows tells you what is due. It works while the app is running."); Put(Choice(["Off", .. Reminders.Hours.Select(h => h + ":00")], s.Reminders ? 1 + Math.Max(0, Array.IndexOf(Reminders.Hours, s.RemindAt)) : 0, i => { s.Reminders = i > 0; if (i > 0) s.RemindAt = Reminders.Hours[i - 1]; SaveSoon(); FillSettings(); }, false, (_, b) => b.Padding = new Thickness(2, 6)));
@@ -116,7 +107,7 @@ public sealed partial class MainWindow
             Head("Opening and closing");
             Flip("board", "Open where I left off", "Off: always the main board", !s.StartOnMain, on => { s.StartOnMain = !on; SaveSoon(); });
             Flip("days", "Start with Windows", "Waits next to the clock", WithWindows.On, on => { if (!WithWindows.Set(on) && on) Tell("Windows did not allow this."); if (on) { s.StayAround = true; ShowTray(); } SaveSoon(); });
-            Flip("float", "Keep capturing when closed", "Only the window goes away", s.StayAround, on => { s.StayAround = on; SaveSoon(); ShowTray(); });
+            Flip("float", "Keep running when closed", "Next to the clock, for the reminder", s.StayAround, on => { s.StayAround = on; SaveSoon(); ShowTray(); });
             Head("More"); Lead("link", "Connections", Apps().Sum(g => g.Apps.Count(a => a.On)) + " apps on", ShowConnections); UpdateSettings(Flip, Fold, Say, Buttons);
             Lead("smart", "Welcome tour", "The app in six steps", () => { CloseSettings(); StartTour(); });
             break;
@@ -126,7 +117,7 @@ public sealed partial class MainWindow
             Head("The internet"); Flip("globe", "Names and pictures of links", "Asks the page when you add its link", s.LinkPreviews, on => { s.LinkPreviews = on; SaveSoon(); });
             Head("The app"); Lead("file", "Problem log", "Nothing from your boards is in it", OpenLog, "What went wrong and when");
             if (File.Exists(System.IO.Path.Combine(AppContext.BaseDirectory, "Other licenses.txt"))) Lead("book", "What it is made with", "The free parts, and their licenses", () => { Start(System.IO.Path.Combine(AppContext.BaseDirectory, "Other licenses.txt")); Start(System.IO.Path.Combine(AppContext.BaseDirectory, "Font licenses.txt")); });
-            Lead("undo", "Reset the look", "Your boards and connections stay", () => { _board.UseShape(Shape.Circle); bool preview = s.LinkPreviews, main = s.StartOnMain; Settings.Now = new Settings { Style = s.Style, LinkPreviews = preview, StartOnMain = main, Mode = s.Mode, CaptureKey = s.CaptureKey, CaptureInto = s.CaptureInto, StayAround = s.StayAround, BackupInto = s.BackupInto, TurnedOff = s.TurnedOff, Reminders = s.Reminders, RemindAt = s.RemindAt, RemindedOn = s.RemindedOn, LookForUpdates = s.LookForUpdates, PlayInside = s.PlayInside, Floats = s.Floats, Loud = s.Loud, SoundFolders = s.SoundFolders, SoundsBy = s.SoundsBy, Stops = s.Stops, FromBrowser = s.FromBrowser }; _walls = null; Changed(); FillSettings(); });
+            Lead("undo", "Reset the look", "Your boards and connections stay", () => { _board.UseShape(Shape.Circle); bool preview = s.LinkPreviews, main = s.StartOnMain; Settings.Now = new Settings { Style = s.Style, LinkPreviews = preview, StartOnMain = main, Mode = s.Mode, StayAround = s.StayAround, BackupInto = s.BackupInto, TurnedOff = s.TurnedOff, Reminders = s.Reminders, RemindAt = s.RemindAt, RemindedOn = s.RemindedOn, LookForUpdates = s.LookForUpdates, PlayInside = s.PlayInside, Floats = s.Floats, Loud = s.Loud, SoundFolders = s.SoundFolders, SoundsBy = s.SoundsBy, Stops = s.Stops, FromBrowser = s.FromBrowser }; _walls = null; Changed(); FillSettings(); });
             Say("Version " + ProblemLog.Version);
             break;
         }

@@ -1,13 +1,9 @@
 using IdeasBoard; using Avalonia;
 static class T9 {
  public static int Run(){ int bad=0; void Ok(bool b,string s){Console.WriteLine((b?"ok   ":"FAIL ")+s); if(!b)bad++;}
-  // quick capture
-  var root=new Note{Title="Main board"}; root.Link(); var a=new Note{Title="A",W=300}; root.Add(a); a.Add(new Note{Title="x"}); var b=new Note{Title="Plain",X=600}; root.Add(b); var f=new BoardFile{Root=root}; var v=new BoardView(f);
-  var box=a.Box; var q=v.Capture([new Note{Title="one"}],null); v.EndSlide(); Ok(q.Title=="Quick notes"&&q.Children.Count==1&&f.Inbox==q.Id&&a.Box==box&&!q.Box.Intersects(a.Box)&&q.IsProject,"a first capture makes the quick notes, and moves nothing");
-  Ok(v.Capture([new Note{Title="two"},new Note{Title="three"}],null)==q&&q.Children.Count==3,"the next ones go there too"); Ok(v.Capture([new Note{Title="p"}],a.Id)==a&&a.Children.Count==2,"into a project");
-  Ok(v.Capture([new Note{Title="m"}],"")==root&&root.Children.Any(n=>n.Title=="m"),"on the main board"); Ok(v.Capture([new Note{Title="g"}],"gone")==q,"a project that is gone: quick notes");
-  Ok(v.Capture([new Note{Title="in"}],b.Id)==b&&b.IsProject&&b.Children.Count==1,"a plain note becomes a project"); v.EndSlide(); v.Undo(); Ok(v.Root.Find(b.Id)!.Children.Count==0,"undone in one step");
-  Store.Save(f); Ok(Store.Load(out _).Inbox==q.Id,"the place is remembered");
+  // notes that were captured with an earlier version
+  var root=new Note{Title="Main board"}; root.Link(); var kept=new Note{Title="Quick notes",W=300}; root.Add(kept); kept.Add(new Note{Title="one"}); var f=new BoardFile{Root=root}; var v=new BoardView(f); Store.Save(f);
+  { var file=Directory.GetFiles(Store.Folder,"board.json").Single(); File.WriteAllText(file,File.ReadAllText(file).Replace("\"Version\":","\"Inbox\": \"old\", \"Version\":")); var back=Store.Load(out _); Ok(back.Root.Children.Single() is {Title:"Quick notes",Children:[{Title:"one"}]},"what was captured before stays where it is"); }
   // books
   File.Copy("/tmp/fake/goodreads_library_export.csv",Path.Combine(Store.Folder,"g.csv"),true); Books.Load(); Ok(Task.Run(()=>Books.Import(Path.Combine(Store.Folder,"g.csv"))).Result==null&&Books.Library.Books.Count==7,"an export is read");
   root=new Note{Title="Main board"}; root.Link(); v=new BoardView(new BoardFile{Root=root}); int n=v.FillBooks(); var g=v.ShelfOf(Books.Group)!; var r=v.ShelfOf(Books.Read)!; var w=v.ShelfOf(Books.Want)!;

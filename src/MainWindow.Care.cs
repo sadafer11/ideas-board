@@ -22,13 +22,13 @@ public sealed partial class MainWindow
             Dispatcher.UIThread.Post(() => Tell("Something went wrong just now, and the app went on. If something looks odd, close and open it again.", false, ("Open the log", OpenLog)));
         };
         if (ProblemLog.StoppedBefore()) Tell("The app stopped by itself last time. Your board is as it was last saved, and the reason is in the problem log.", false, ("Open the log", OpenLog));
-        WithWindows.Refresh(); if (Settings.Now.FromBrowser) FromBrowser.Set(true);
+        WithWindows.Refresh(); if (Settings.Now.FromBrowser) { BrowserButton.Remove(); Settings.Now.FromBrowser = false; SaveSoon(); }
         _minute.Tick += (_, _) => { Remind(); if (DateTime.UtcNow - _looked > TimeSpan.FromHours(12)) _ = LookForNew(false); };
         _minute.Start(); DispatcherTimer.RunOnce(() => { Remind(); _ = LookForNew(false); }, TimeSpan.FromSeconds(6));
     }
 
     /// Started together with Windows: nothing to see but the icon next to the clock.
-    public void StartQuiet() { _quiet = true; StartCapture(); StartCare(); StartConnections(); }
+    public void StartQuiet() { _quiet = true; ShowTray(); StartCare(); StartConnections(); }
 
     void OpenLog() { if (File.Exists(ProblemLog.FilePath)) Start(ProblemLog.FilePath); else Tell("Nothing has gone wrong so far, so there is no log.", true); }
 

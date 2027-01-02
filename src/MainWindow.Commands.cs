@@ -64,8 +64,7 @@ public sealed partial class MainWindow
         Add("image", s.PicturesInColor ? "Show pictures in grey" : "Show pictures in color", "", () => { s.PicturesInColor = !s.PicturesInColor; Changed(false); });
         Add("board", s.Map == 1 ? "Show the map only when useful" : "Always show the map", "", () => { s.Map = s.Map == 1 ? 0 : 1; Sync(); SaveSoon(); });
         if (here.Children.Count > 0) Add("image", "Export “" + NameOf(here) + "” as a picture or PDF", "Ctrl+E", () => ShowExport(here));
-        Add("text", "Quick capture", Settings.Now.CaptureKey > 0 && OperatingSystem.IsWindows() ? Hotkey.Keys[Settings.Now.CaptureKey].Name : "Ctrl+Q", Capture);
-        Add("globe", "Set up the browser button", "", BrowserButton); Add("settings", "Settings", "Ctrl+,", ToggleSettings); foreach (var (name, page, part) in SettingsParts) Add("settings", "Settings: " + name, "", () => ShowSettings(page, part)); Add("trash", "Trash", "", ShowTrash); Add("days", "Backups", "", ShowBackups); Add("file", "Open problem log", "", OpenLog); if (Updates.Installed) Add("run", "Look for a new version", "", () => { ShowSettings(InApp, "updates"); _ = LookForNew(true); }); Add("run", "All keys", "F1", ShowShortcuts); Add("run", "Welcome tour", "", StartTour);
+        Add("settings", "Settings", "Ctrl+,", ToggleSettings); foreach (var (name, page, part) in SettingsParts) Add("settings", "Settings: " + name, "", () => ShowSettings(page, part)); Add("trash", "Trash", "", ShowTrash); Add("days", "Backups", "", ShowBackups); Add("file", "Open problem log", "", OpenLog); if (Updates.Installed) Add("run", "Look for a new version", "", () => { ShowSettings(InApp, "updates"); _ = LookForNew(true); }); Add("run", "All keys", "F1", ShowShortcuts); Add("run", "Welcome tour", "", StartTour);
         return all;
     }
 
@@ -127,7 +126,7 @@ public sealed partial class MainWindow
         ("Add more than words", "Checklists, pictures, links, films, books, and templates to start from. Dropping and pasting work too.", () => _new),
         ("Keep it in order", "Next to the name of where you are: tidy up, export as a picture or PDF, and more.", () => _hereRow.IsVisible ? _hereRow : _dock),
         ("Find anything", "Search by words or by date. The same box runs anything the app can do: type what you want.", () => _find),
-        ("Everything else", "Capture writes an idea down from any app. Week and Activity show your days, and Music plays your songs. Menu has connections, the trash and all settings.", () => _more),
+        ("Everything else", "Week and Activity show your days, and Music plays your songs. Menu has connections, the trash and all settings.", () => _more),
     ];
 
     void BuildTour()

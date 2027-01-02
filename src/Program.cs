@@ -16,7 +16,6 @@ public sealed class App : Application
             if (d.Args?.Contains("--quiet") == true) { d.ShutdownMode = Avalonia.Controls.ShutdownMode.OnExplicitShutdown; App.Window.StartQuiet(); }
             else { d.ShutdownMode = Avalonia.Controls.ShutdownMode.OnMainWindowClose; d.MainWindow = App.Window; }
         }
-        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { Args: { } args } && args.Select(FromBrowser.Read).FirstOrDefault(p => p != null) is { } page) Dispatcher.UIThread.Post(() => Window?.Capture(page), DispatcherPriority.Background);
         base.OnFrameworkInitializationCompleted();
     }
 }
@@ -27,16 +26,15 @@ static class Program
     public static void Main(string[] args)
     {
         // First of all: the installer starts the app for a moment to finish its own steps, and that ends here.
-        Velopack.VelopackApp.Build().OnBeforeUninstallFastCallback(_ => { WithWindows.Set(false); FromBrowser.Set(false); try { Directory.Delete(FloatWindow.Keeps, true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }).Run();
+        Velopack.VelopackApp.Build().OnBeforeUninstallFastCallback(_ => { WithWindows.Set(false); BrowserButton.Remove(); try { Directory.Delete(FloatWindow.Keeps, true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }).Run();
         ProblemLog.Listen();
         // Two copies open at once would overwrite each other's saves.
-        var mine = "IdeasBoard-" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(Store.Folder.ToLowerInvariant())))[..16]; var sent = args.FirstOrDefault(a => FromBrowser.Read(a) != null);
+        var mine = "IdeasBoard-" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(Store.Folder.ToLowerInvariant())))[..16];
         using var one = new Mutex(true, mine, out bool first);
         var name = "IdeasBoard-show-" + Environment.UserName;
         if (!first)
         {   // Another start brings the window that is open to the front.
-            if (sent != null) { if (OperatingSystem.IsWindows()) Hotkey.AllowSetForegroundWindow(-1); if (FromBrowser.Hand(mine, sent)) return; }
-            if (OperatingSystem.IsWindows() && EventWaitHandle.TryOpenExisting(name, out var bell)) { Hotkey.AllowSetForegroundWindow(-1); bell.Set(); bell.Dispose(); }
+            if (OperatingSystem.IsWindows() && EventWaitHandle.TryOpenExisting(name, out var bell)) { Front.AllowSetForegroundWindow(-1); bell.Set(); bell.Dispose(); }
             return;
         }
         if (OperatingSystem.IsWindows())
@@ -44,7 +42,6 @@ static class Program
             var ring = new EventWaitHandle(false, EventResetMode.AutoReset, name);
             new Thread(() => { while (ring.WaitOne()) Dispatcher.UIThread.Post(() => App.Window?.Come()); }) { IsBackground = true }.Start();
         }
-        FromBrowser.Listen(mine, page => Dispatcher.UIThread.Post(() => App.Window?.Capture(page)));
         var app = AppBuilder.Configure<App>().UsePlatformDetect().WithInterFont()
             .With(new X11PlatformOptions { OverlayPopups = true, RenderingMode = Environment.GetEnvironmentVariable("IDEASBOARD_GL") == "1" ? [X11RenderingMode.Egl] : [X11RenderingMode.Software] }).With(new Win32PlatformOptions { OverlayPopups = true });
         // Fallback for a PC whose graphics driver shows an empty window: IdeasBoard.exe --software

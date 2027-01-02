@@ -15,7 +15,7 @@ public sealed partial class MainWindow
     readonly StackPanel _zoomRow = new() { Orientation = Orientation.Horizontal, Children = { } };
     readonly Pane _corner = Panel(new StackPanel { Orientation = Orientation.Horizontal });
     readonly StackPanel _hereRow = new() { Orientation = Orientation.Horizontal, Spacing = 2 };
-    Button _drawBtn = null!, _out = null!, _tidyBtn = null!, _exportBtn = null!, _hereBtn = null!, _menuBtn = null!, _captureBtn = null!, _musicBtn = null!, _weekBtn = null!, _logBtn = null!;
+    Button _drawBtn = null!, _out = null!, _tidyBtn = null!, _exportBtn = null!, _hereBtn = null!, _menuBtn = null!, _musicBtn = null!, _weekBtn = null!, _logBtn = null!;
     readonly List<(Control Icon, Control Text)> _named = new(), _hereNamed = new(); int _roomy = -1, _hereRoomy = -1;
 
     static Button Named(string icon, string text, string tip, Action act, List<(Control, Control)> into)
@@ -29,7 +29,6 @@ public sealed partial class MainWindow
     {
         Orientation = Orientation.Horizontal, Children =
         {
-            (_captureBtn = Named("pen", "Capture", "Write an idea down quickly (Ctrl+Q)", Capture, _named)),
             (_weekBtn = Named("week", "Week", "This week: due dates and your calendar (Ctrl+W)", ToggleWeek, _named)),
             (_logBtn = Named("days", "Activity", "What you did, day by day (Ctrl+H)", ToggleLog, _named)),
             (_musicBtn = Named("music", "Music", "What plays and what comes next, at the right of the board (Ctrl+J)", ToggleMusic, _named)),

@@ -58,13 +58,11 @@ public sealed class Settings
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? Volume { get; set; }   // up to version 0.29, when the slider was the loudness itself
     /// What one hears is not even: half of the strength is nearly as loud as all of it. So the slider goes up gently, and its lower part is really quiet.
     public static double Strength(double slider) => Math.Pow(Math.Clamp(slider, 0, 1), 3);
-    public bool FromBrowser { get; set; }           // the button in the browser may send pages here
+    public bool FromBrowser { get; set; }           // up to version 0.31: a button in the browser could send pages here
 
-    public int CaptureKey { get; set; } = 1;        // which key opens quick capture from any app; 0 none
     public List<string> TurnedOff { get; set; } = [];   // apps the person does not want to see
     public string? BackupInto { get; set; }         // the folder a second copy of the backups goes to
-    public string? CaptureInto { get; set; }        // where the last one went: null quick notes, "" the main board, or a project
-    public bool StayAround { get; set; }            // closing the window leaves the app running for quick capture
+    public bool StayAround { get; set; }            // closing the window leaves the app running next to the clock
 
     public bool Reminders { get; set; } = true;     // once a day, what is due
     public int RemindAt { get; set; } = 9;          // from this hour on
@@ -96,7 +94,7 @@ public sealed class Settings
         Accent = Math.Clamp(Accent, 0, Palette.Accents.Length - 1);
         Lettering = Math.Clamp(Lettering, 0, Look.Mixes.Length - 1);
         Bend = In(Bend, 0, 0.9, 0.45); DotGap = In(DotGap, 9, 22, 12.5); React = In(React, 0, 2, 1); ZoomSeconds = In(ZoomSeconds, 0.15, 1.2, 0.52);
-        TurnedOff ??= []; Map = Math.Clamp(Map, 0, 2); if (CaptureKey < 0 || CaptureKey >= Hotkey.Keys.Length) CaptureKey = 1;
+        TurnedOff ??= []; Map = Math.Clamp(Map, 0, 2);
         if (!IdeasBoard.Reminders.Hours.Contains(RemindAt)) RemindAt = 9;
         if (!Enum.IsDefined(Shape)) Shape = Shape.Circle;
         if (!Enum.IsDefined(Mode)) Mode = Mode.Light; if (!Enum.IsDefined(Style)) Style = Skin.Glass;

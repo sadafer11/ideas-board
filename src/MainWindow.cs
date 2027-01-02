@@ -116,7 +116,7 @@ public sealed partial class MainWindow : Window
         _board.AddHandler(PointerPressedEvent, (_, _) => { _board.PutsAway = _editing != null; FinishEdit(true); }, RoutingStrategies.Tunnel);
         PrepareDrop(); PrepareFolders(); _look.Tick += (_, _) => LookAgain();
         Closing += (_, e) => { _board.CancelLift(); FinishEdit(true); _save.Stop(); SaveNow(); CloseFloats(); _music.Leave(); if (StepBack(e)) return; if (_tray != null) _tray.IsVisible = false; Toast.Away(); };
-        Opened += (_, _) => { if (_opened) return; _opened = true; SeeThrough(); _board.Focus(); PaintFrame(); StartFilms(); if (!_quiet) { StartConnections(); StartCapture(); } StartCare(); if (Store.Fresh) StartTour(); };
+        Opened += (_, _) => { if (_opened) return; _opened = true; SeeThrough(); _board.Focus(); PaintFrame(); StartFilms(); if (!_quiet) { StartConnections(); ShowTray(); } StartCare(); if (Store.Fresh) StartTour(); };
         _map.SizeChanged += (_, _) => { PlaceBars(); if (_tools.IsVisible && _toolsMark == null) PlaceTools(); };
         foreach (var p in new Control[] { _dock, _more, _find }) p.SizeChanged += (_, _) => Dispatcher.UIThread.Post(Places, DispatcherPriority.Loaded);
         PropertyChanged += (_, e) =>
@@ -363,7 +363,6 @@ public sealed partial class MainWindow : Window
             case Key.E when ctrl: ShowExport(_board.Selected is { IsProject: true } sel ? sel : _board.Current); break;
             case Key.T when ctrl: ShowTemplates(null); break;
             case Key.H when ctrl: ShowLog(); break;
-            case Key.Q when ctrl: Capture(); break;
             case Key.N when ctrl: _board.Begin(ElementKind.Text); break;
             case Key.D when ctrl && _board.PickedMark is { } mark: _board.CopyMark(mark); break;
             case Key.D when ctrl && _board.Selected != null: _board.Duplicate(_board.Picked); break;

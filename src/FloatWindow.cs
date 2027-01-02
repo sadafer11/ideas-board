@@ -28,11 +28,11 @@ public sealed class FloatWindow : Window
     public bool Plays => _what.Kind == Playable.Video;
     /// A PDF has buttons of its own and nothing may lie on it. It stands in a thin frame, and the bar is a part of that.
     bool Framed => _what.Kind == Playable.Paper;
-    /// Nothing may lie on a film of YouTube either, but it needs no frame: its buttons float just above it.
-    bool Page => _what.IsPage && Plays; WindowPill? _pill; readonly Ring _ring;
+    /// Nothing may lie on a film of YouTube either, but it needs no frame: its buttons float just above it. Films of this PC look the same.
+    bool Page => Plays; bool FromWeb => _what.IsPage && Plays; WindowPill? _pill; readonly Ring _ring;
     double Above_ => _pill != null ? WindowPill.Row + WindowPill.Gap : 0;
-    /// The buttons for a video of YouTube stand under it, outside of its picture.
-    readonly TubePanel? _under; double Below_ => _under?.HighAt(new(Width, Height)) ?? 0;
+    /// The buttons for a video stand under it, outside of its picture.
+    readonly PlayPanel? _under; double Below_ => _under?.HighAt(new(Width, Height)) ?? 0;
     /// YouTube did not want the app's page here, so its own buttons are used. Kept until the app closes.
     static bool _plain; public Action? Anew;
     /// Opens it in its own program or in the browser. The words say why, or null when the person asked for it.
@@ -67,14 +67,14 @@ public sealed class FloatWindow : Window
         _all.Children.Add(_stage); Content = _all;
         if (Page) { buttons.Margin = new Thickness(4, 0); _pill = Loose(new WindowPill(buttons, true)); }
         _ring = new Ring(this, !Page) { Pulled = Pull };
-        _bar = new Hud(this, _pill != null ? _pill : _ours || _what.Kind == Playable.Picture ? Loose(new WindowPill(buttons)) : Bar(new DockPanel { Background = Brushes.Transparent, Children = { light, buttons, _name } }, Top), own, true);
-        buttons.Margin = Framed ? default : new Thickness(4, 0); if (_ours) { _deck = new Hud(this, Page ? _under = Loose(TubeRow()) : Loose(PlayRow(title)), own, false); }
+        _bar = new Hud(this, _pill != null ? _pill : _what.Kind == Playable.Picture ? Loose(new WindowPill(buttons)) : Bar(new DockPanel { Background = Brushes.Transparent, Children = { light, buttons, _name } }, Top), own, true);
+        buttons.Margin = Framed ? default : new Thickness(4, 0); if (_ours) { _deck = new Hud(this, _under = Loose(PlayRow()), own, false); }
         if (what.Kind == Playable.Picture) _deck = new Hud(this, ZoomRow(), own, false);
         ShowPin(); Restyle();
         PropertyChanged += (_, e) => { if (e.Property == WindowStateProperty || e.Property == ActualTransparencyLevelProperty) SeeThrough(); if (e.Property == OffScreenMarginProperty) _all.Margin = OffScreenMargin; if (e.Property == WindowStateProperty) { if (Page) Edge(); if (Framed) _stage.Margin = WindowState == WindowState.Normal ? new Thickness(Rim, Top, Rim, Rim) : new Thickness(0, Top, 0, 0); Arrange_(); } };
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel); PositionChanged += (_, _) => Arrange_(); Resized += (_, _) => Arrange_();
         Closing += (_, _) => Remember(); Closed += (_, _) => { All.Remove(this); _watch.Stop(); _hold.Stop(); _bar.Gone(); _deck?.Gone(); _ring.Gone(); Clean(); };
-        Opened += (_, _) => { All.Add(this); Round(); _was = ClientSize; _until = Now + 5; Room(); _ring.Open(Topmost); _bar.Open(Topmost); _deck?.Open(Topmost); Arrange_(); Pointing.InFront(this, _ring.Own, _bar.Own, _deck?.Own); _watch.Start(); if (Page) _hold.Start(); }; _hold.Tick += (_, _) => Hold(); _watch.Tick += (_, _) => Watch();
+        Opened += (_, _) => { All.Add(this); Round(); _was = ClientSize; _until = Now + 5; Room(); _ring.Open(Topmost); _bar.Open(Topmost); _deck?.Open(Topmost); Arrange_(); Pointing.InFront(this, _ring.Own, _bar.Own, _deck?.Own); _watch.Start(); if (FromWeb) _hold.Start(); }; _hold.Tick += (_, _) => Hold(); _watch.Tick += (_, _) => Watch();
         if (what.Kind == Playable.Picture) ShowPicture();
         // The part that plays takes a moment to start. The controls are drawn before that, so they are there at once.
         else Opened += (_, _) => DispatcherTimer.RunOnce(() => { if (All.Contains(this)) ShowPage(plays); }, TimeSpan.FromMilliseconds(70));
@@ -117,7 +117,7 @@ public sealed class FloatWindow : Window
             if (_under != null)
             {
                 _under.Full = all; _under.Spare = all ? w : 0; double tall = _under.HighAt(ClientSize); _deck!.Place(new PixelPoint(me.X, all ? me.Bottom - (int)Math.Round(tall * s) : me.Bottom), new Size(ClientSize.Width, tall)); _under.InvalidateMeasure(); _under.InvalidateArrange();
-                if (all) { _bar.Place(new PixelPoint(me.Right - (int)Math.Round((w + TubePanel.Foot) * s), me.Bottom - (int)Math.Round((TubePanel.Foot + (TubePanel.Line + WindowPill.Row) / 2) * s)), new Size(w, Above_)); return; }
+                if (all) { _bar.Place(new PixelPoint(me.Right - (int)Math.Round((w + PlayPanel.Foot) * s), me.Bottom - (int)Math.Round((PlayPanel.Foot + (PlayPanel.Line + WindowPill.Row) / 2) * s)), new Size(w, Above_)); return; }
             }
             _bar.Place(new PixelPoint(me.Right - (int)Math.Round((w + (all ? 8 : 0)) * s), all ? me.Y + (int)Math.Round(WindowPill.Gap / 2 * s) : me.Y - (int)Math.Round(Above_ * s)), new Size(w, Above_)); return;
         }
@@ -132,10 +132,10 @@ public sealed class FloatWindow : Window
         if (_pill == null || WindowState != WindowState.Normal || Screens.ScreenFromWindow(this) is not { } on) return; int top = on.WorkingArea.Y + (int)Math.Round((Above_ + 4) * RenderScaling), low = on.WorkingArea.Bottom - (int)Math.Round((Height + Below_) * RenderScaling);
         int y = Math.Max(top, _under != null ? Math.Min(Position.Y, low) : Position.Y); if (y != Position.Y) Position = new(Position.X, y);
     }
-    /// On the whole screen the picture makes room for its buttons while they are there, because nothing may lie on it.
+    /// On the whole screen a picture from YouTube makes room for its buttons while they are there, because nothing may lie on it.
     void Edge()
     {
-        if (!Page) return; bool all = WindowState != WindowState.Normal; var m = !all || !_bar.On ? default : _under != null ? new Thickness(0, 0, 0, TubePanel.Line + 2 * TubePanel.Foot) : new Thickness(0, Above_, 0, 0); if (_stage.Margin != m) _stage.Margin = m;
+        if (!FromWeb) return; bool all = WindowState != WindowState.Normal; var m = !all || !_bar.On ? default : _under != null ? new Thickness(0, 0, 0, PlayPanel.Line + 2 * PlayPanel.Foot) : new Thickness(0, Above_, 0, 0); if (_stage.Margin != m) _stage.Margin = m;
     }
 
     /// The window follows the pointer until the button is let go. This works over a playing film too, which has the pointer to itself.
@@ -207,32 +207,20 @@ public sealed class FloatWindow : Window
         if (IsVisible && Screens.ScreenFromWindow(this) is { } on) { var (r, z) = (on.WorkingArea, PixelSize.FromSize(new Size(Width, Height), RenderScaling)); var to = new PixelPoint(Math.Max(r.X, Math.Min(Position.X, r.Right - z.Width)), Math.Max(r.Y, Math.Min(Position.Y, r.Bottom - z.Height))); if (to != Position) Position = to; Room(); }
     }
 
-    FilmPanel PlayRow(string title)
-    {
-        var play = Btn(_playIcon, "Play or pause (Space)", () => Run("flip()")); play[!Border.CornerRadiusProperty] = Rounds.Of(Rounds.All_); play.MinWidth = play.MinHeight = 0; Middle(play);
-        Button Round38(Button b) { b.Width = b.Height = 38; b[!Border.CornerRadiusProperty] = Rounds.Of(Rounds.All_); return Middle(b); }
-        var back = Round38(IconBtn("skipback", "10 seconds back (Left)", () => Run("go(m.currentTime-10)"))); var on = Round38(IconBtn("skipon", "10 seconds on (Right)", () => Run("go(m.currentTime+10)")));
-        _repeat = Round38(IconBtn("repeat", "Play it over and over", () => { _loops = !_loops; ShowLoops(); Run("m.loop=" + (_loops ? "true" : "false")); }));
-        _speed = Words("1×", 13.5, "IbInk"); _speed.FontWeight = FontWeight.SemiBold; var speed = Round38(Btn(_speed, "How fast it plays. Each press is the next speed.", () => Speed(Playable.NextSpeed(_rate)))); speed.Width = 50;
-        var loud = Small(Btn(_loud, "Sound on or off", () => { if (_volume.Value > 0) { _before = _volume.Value; Sound(0); } else Sound(_before > 0 ? _before : 1); })); Middle(loud);
-        var time = Times();
-        _name.FontSize = 16; _name.TextAlignment = TextAlignment.Center; _name.Margin = default; var under = Words(Path.GetFileName(Path.GetDirectoryName(_what.Page.LocalPath)) ?? "", 12, "IbSoft"); under.TextAlignment = TextAlignment.Center; under.TextTrimming = TextTrimming.CharacterEllipsis; under.IsHitTestVisible = false;
-        return new FilmPanel(_name, under, time, _repeat, back, play, on, speed, _volume, loud);
-        static Button Middle(Button b) { b.Padding = default; b.HorizontalContentAlignment = HorizontalAlignment.Center; b.VerticalContentAlignment = VerticalAlignment.Center; return b; }
-    }
-    /// YouTube's own buttons are off, so what they did is here, in one low panel.
-    TubePanel TubeRow()
+    /// The name, the time and all the buttons, in one low panel.
+    PlayPanel PlayRow()
     {
         Button B(Button b, double wide = 34) { b.Width = wide; b.Height = b.MinHeight = 34; b.MinWidth = 0; b.Padding = default; b.HorizontalContentAlignment = HorizontalAlignment.Center; b.VerticalContentAlignment = VerticalAlignment.Center; b[!Border.CornerRadiusProperty] = Rounds.Of(Rounds.All_); return b; }
         var play = B(Btn(_playIcon, "Play or pause (Space)", () => Run("flip()")), 36); play.Height = 36; var main = new Bubble(play, 40) { Margin = new Thickness(5, 0) }; var back = B(IconBtn("skipback", "10 seconds back (Left)", () => Run("go(m.currentTime-10)"))); var on = B(IconBtn("skipon", "10 seconds on (Right)", () => Run("go(m.currentTime+10)")));
         _repeat = B(IconBtn("repeat", "Play it over and over", () => { _loops = !_loops; ShowLoops(); Run("m.loop=" + (_loops ? "true" : "false")); }));
         _speed = Words("1×", 13, "IbInk"); _speed.FontWeight = FontWeight.SemiBold; var speed = B(Btn(_speed, "How fast it plays. Each press is the next speed.", () => Speed(Playable.NextSpeed(_rate))), 44);
-        var said = Words("CC", 12, "IbInk"); said.FontWeight = FontWeight.Bold; _words = B(Btn(said, "Subtitles on or off", () => { Settings.Now.Subtitles = !Settings.Now.Subtitles; ShowWords(); Run("words(" + (Settings.Now.Subtitles ? "true" : "false") + ")"); })); ShowWords();
+        Button Said() { var said = Words("CC", 12, "IbInk"); said.FontWeight = FontWeight.Bold; _words = B(Btn(said, "Subtitles on or off", () => { Settings.Now.Subtitles = !Settings.Now.Subtitles; ShowWords(); Run("words(" + (Settings.Now.Subtitles ? "true" : "false") + ")"); })); ShowWords(); return _words; }
         var loud = B(Btn(_loud, "Sound", () => { if (_under?.Beside == false) { _under.Open(); return; } if (_volume.Value > 0) { _before = _volume.Value; Sound(0); } else Sound(_before > 0 ? _before : 1); })); var whole = B(IconBtn("max", "Fill the screen, or back", Grow));
         _name.FontSize = 14; _name.Margin = default; _name.TextAlignment = TextAlignment.Center;
-        var right = new (Control, int)[] { (_words, 4), (_repeat, 5), (speed, 3), (whole, 2) };
-        if (!_what.Many) return new TubePanel(_name, main, [(back, 1)], [(on, 1)], Times(), right, _volume, loud);
-        return new TubePanel(_name, main, [(B(IconBtn("before", "The video before", () => Run("before()"))), 1), (back, 6)], [(on, 6), (B(IconBtn("next", "The next video", () => Run("after()"))), 1)], Times(), right, _volume, loud);
+        // A film of this PC has no subtitles that could be turned on here.
+        var right = new List<(Control, int)> { (_repeat, 5), (speed, 3), (whole, 2) }; if (_what.Tube) right.Insert(0, (Said(), 4));
+        if (!_what.Many) return new PlayPanel(_name, main, [(back, 1)], [(on, 1)], Times(), [.. right], _volume, loud);
+        return new PlayPanel(_name, main, [(B(IconBtn("before", "The video before", () => Run("before()"))), 1), (back, 6)], [(on, 6), (B(IconBtn("next", "The next video", () => Run("after()"))), 1)], Times(), [.. right], _volume, loud);
     }
     /// How far it is, the line to move along, and how long it is.
     DockPanel Times()

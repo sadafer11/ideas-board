@@ -36,12 +36,5 @@ public sealed partial class MainWindow
         w.Outside = why => { if (why != null) Tell(why, true); if (n.Kind == ElementKind.Link ? url != null && Web.Address(url) is not null : file != null) Start(n.Kind == ElementKind.Link ? Web.Address(url!)! : file!); };
     }
 
-    void BrowserButton()
-    {
-        if (!FromBrowser.Set(true) && OperatingSystem.IsWindows()) { Tell("Windows did not let the app listen to the browser."); return; }
-        Settings.Now.FromBrowser = true; SaveSoon(); if (_settings.Open) FillSettings();
-        try { var page = System.IO.Path.Combine(Store.Folder, "browser button.html"); File.WriteAllText(page, FromBrowser.Page()); Start(page); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Tell("The page with the button could not be made: " + e.Message); }
-    }
-
     void CloseFloats() { foreach (var f in _floats.ToList()) f.Close(); }
 }
