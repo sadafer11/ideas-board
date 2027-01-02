@@ -47,7 +47,7 @@ static class T10 {
     static double Apart(Color a, Color b) { double x = Lum(a), y = Lum(b); return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05); }
     double over = 99, soft = 99; foreach (bool dark in new[] { false, true }) for (int w = 0; w < 6; w++) { Settings.Now.WallNow = Wall.Liquid + w; Settings.Now.LiquidClear = 1; Palette.Apply(dark); over = Math.Min(over, Apart(Palette.Ink, Glass.Over(dark ? Colors.White : Colors.Black))); foreach (var c in (dark ? Waves.All[w].Dark : Waves.All[w].Light)) soft = Math.Min(soft, Apart(Palette.SoftInk, Glass.Over(Color.FromUInt32(0xFF000000 | c)))); }
     Console.WriteLine($"contrast on liquid glass: over a picture {over:0.0} soft words {soft:0.0}"); Ok(over >= 4.5, "words readable with any picture behind the liquid glass"); Ok(soft >= 4.5, "and the soft ones on its own backgrounds");
-    Settings.Now.WallNow = Wall.Own; Ok(Settings.Now.WallNow == Wall.LiquidOwn, "the desktop picture is clearer behind liquid glass"); Settings.Now.Style = Skin.Glass; Ok(Settings.Now.WallNow == Wall.Own, "and softer behind the minimal panels"); Settings.Now = keep; Palette.Apply(false);
+    Settings.Now.WallNow = Wall.Own; Ok(Settings.Now.WallNow == Wall.LiquidOwn, "the desktop picture is clearer behind liquid glass"); Settings.Now.Style = Skin.Glass; Ok(Settings.Now.WallNow == Wall.LiquidOwn, "and just as clear in Minimal"); Settings.Now.Style = Skin.Dots; Ok(Settings.Now.WallNow == Wall.Own, "and softer under the words of Dots"); Settings.Now = keep; Palette.Apply(false);
   }
   {
     // The small map: a click goes to a project, and what is moved by way of it lands there.
