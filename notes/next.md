@@ -10,6 +10,7 @@
 - **Shorter right-click menus**: color, size, shape and date are icons at the top, and the rarer options are under More.
 - **Settings on four pages**: Look, Board, App and Data. The usual choice comes first. Backups and the welcome tour are in there too.
 - **The bar at the bottom moves aside** when the small map grows, so that all of it stays in view.
+- **See-through reaches the side panels and playlists too**: with that setting on, they let your desktop through like the menus do.
 
 **Fixed**
 - Crystal in light mode showed a black window on PCs without a graphics card.

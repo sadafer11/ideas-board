@@ -15,5 +15,7 @@ public static class T21 {
   { var keep=Settings.Now; bool dark=Palette.Dark; Settings.Now=new Settings{Style=Skin.Liquid,Mode=Mode.Light}; Palette.Dark=false; using var map=new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize(120,60)); string? wrong=null;
     try { var wall=Wall.Of(0,false); using var g=map.CreateDrawingContext(); g.Custom(new LiquidOperation(new Rect(10,10,100,40),12,Avalonia.Media.Colors.White,Avalonia.Media.Colors.White,0,1,(wall.Image,new Rect(0,0,120,60),Avalonia.Media.Colors.Transparent))); } catch(Exception e){ wrong=e.Message; }
     Ok(wrong==null,"light glass is drawn without a graphics card "+wrong); Settings.Now=keep; Palette.Dark=dark; }
+  // panels let the desktop through when that is chosen
+  { var keep=Settings.Now; double V(Skin k,int see){Settings.Now=new Settings{Style=k,SeeThrough=see};return Glass.Veil;} Ok(V(Skin.Liquid,2)<0.25&&V(Skin.Liquid,1)<0.25&&V(Skin.Glass,2)<0.1&&V(Skin.Liquid,0)>0.6,"large panels are clear when See-through is on, and solid when it is off"); Settings.Now=keep; }
   return bad; }
 }

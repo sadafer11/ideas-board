@@ -33,7 +33,7 @@ public sealed class Side
         Box = Panel(new Border { ClipToBounds = true, [!Border.CornerRadiusProperty] = Rounds.Of(Rounds.Panel), Child = new Panel { Children = { _veil, _tint, all } } });
         Box.Padding = default; Box.Width = Wide; Box.HorizontalAlignment = HorizontalAlignment.Right; Box.Margin = new Thickness(0, MainWindow.BarHeight, 12, 14); Box.IsVisible = false; Box.Focusable = true; Box.BoxShadow = BoxShadows.Parse("0 14 34 -14 #40000000"); Restyle();
     }
-    public void Restyle() { Title.FontFamily = Look.Project; Title.FontSize = Look.ProjectSize(18); _veil.Opacity = Look.Liquid ? 0.66 : Look.Glass ? 0.3 : 0; }
+    public void Restyle() { Title.FontFamily = Look.Project; Title.FontSize = Look.ProjectSize(18); _veil.Opacity = Glass.Veil; }
     public void Tint(Color? c) => _tint.Background = c is { } k ? Pictures.Fading(k) : null;
     public void Tint(IBrush? b) => _tint.Background = b;
 

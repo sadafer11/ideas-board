@@ -232,6 +232,8 @@ public static class Glass
     static double Body => Look.Liquid ? Palette.Dark ? 0.73 - 0.40 * Settings.Now.ClearNow : 0.70 - 0.55 * Settings.Now.ClearNow : Palette.Dark ? 0.86 - 0.19 * Settings.Now.GlassClear : 0.88 - 0.22 * Settings.Now.GlassClear;
     /// How a panel looks with this color behind it.
     public static Color Over(Color behind) => Look.Liquid ? Palette.Mix(Palette.Dark ? Palette.Mix(Colors.Black, behind, LiquidOperation.Keep) : LiquidOperation.Lifted(behind), Dye, Body) : Palette.Mix(behind, Dye, Body);
+    /// How solid a layer large panels with many words have on their glass. With "See-through" on there is hardly any, so that what is behind them comes through as it does in a menu.
+    public static double Veil => !Look.Glass ? 0 : Settings.Now.SeeThrough > 0 ? Look.Liquid ? 0.16 : 0.06 : Look.Liquid ? 0.66 : 0.3;
     internal static Color Dye => Palette.Dark ? Palette.Mix(Palette.Root, Colors.Black, 0.25) : Palette.Mix(Palette.Root, Colors.White, 0.78);
     public static void Draw(DrawingContext g, Rect box, double round, bool see = true, Color? tint = null, double more = 0)
     {

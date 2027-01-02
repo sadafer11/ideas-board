@@ -177,7 +177,7 @@ public sealed partial class MainWindow : Window
     void SeeThrough()
     {
         bool on = LetThrough(this);
-        Background = on ? Brushes.Transparent : new SolidColorBrush(Palette.Root); BoardView.Solid = on ? BoardView.SolidNow : 1; _board.InvalidateVisual(); foreach (var f in _floats) f.SeeThrough();
+        Background = on ? Brushes.Transparent : new SolidColorBrush(Palette.Root); BoardView.Solid = on ? BoardView.SolidNow : 1; _board.InvalidateVisual(); foreach (var f in _floats) f.SeeThrough(); foreach (var s in Sides) s.Restyle(); _songVeil.Opacity = Glass.Veil;
         // Letters with colored edges only work on something solid.
         TextOptions.SetTextRenderingMode(this, on ? TextRenderingMode.Antialias : TextRenderingMode.Unspecified); Sync();
     }

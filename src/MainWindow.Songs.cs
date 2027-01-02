@@ -44,7 +44,7 @@ public sealed partial class MainWindow
         _songScroll.Content = new Panel { Children = { _tint, new StackPanel { Children = { head, tools, _songRows, _songNote } } } };
         // Once the head is out of sight, a small one takes its place.
         var play2 = In(_songPlay2, "Play all, or pause", 36, () => PlayList(false)); _songSmall.TextTrimming = TextTrimming.CharacterEllipsis; _songSmall.Margin = new Thickness(12, 0);
-        _songTop.Child = new DockPanel { Margin = new Thickness(18, 0, 64, 0), Children = { Docked(play2, Dock.Left), Docked(_coverSmall, Dock.Left), _songSmall } }; _coverSmall.Margin = new Thickness(10, 0, 0, 0); _songTop.Use(Border.BackgroundProperty, "IbSolid");
+        _songTop.Child = new DockPanel { Margin = new Thickness(18, 0, 64, 0), Children = { Docked(play2, Dock.Left), Docked(_coverSmall, Dock.Left), _songSmall } }; _coverSmall.Margin = new Thickness(10, 0, 0, 0);
         var close = IconBtn("close", "Close (Esc)", CloseSongs); close.HorizontalAlignment = HorizontalAlignment.Right; close.VerticalAlignment = VerticalAlignment.Top; close.Margin = new Thickness(0, 12, 16, 0);
         _songsBox = Panel(new Border { ClipToBounds = true, [!Border.CornerRadiusProperty] = Rounds.Of(Rounds.Panel), Child = new Panel { Children = { _songVeil, _songScroll, _songTop, close } } }); _songsBox.Padding = default; _songsBox.HorizontalAlignment = HorizontalAlignment.Center; _songsBox.Margin = new Thickness(14);
         _songs.Children.Add(back); _songs.Children.Add(_songsBox);
@@ -60,6 +60,8 @@ public sealed partial class MainWindow
     void SeeSongs()
     {
         double top = _songRows.TranslatePoint(default, _songScroll)?.Y ?? 0; _songRows.See(Math.Max(0, -top), _songScroll.Viewport.Height); double on = Math.Clamp((_songScroll.Offset.Y - 150) / 60, 0, 1); _songTop.Opacity = on; _songTop.IsHitTestVisible = on > 0.9;
+        // On glass the small head has no ground of its own: the songs end below it instead.
+        _songTop.Background = Look.Glass ? null : new SolidColorBrush(Palette.Panel); _songScroll.Clip = Look.Glass && on > 0 ? new RectangleGeometry(new Rect(0, _songTop.Height * on, _songScroll.Bounds.Width, Math.Max(0, _songScroll.Bounds.Height - _songTop.Height * on))) : null;
     }
 
     /// A card of a playlist or album whose songs can be read.
@@ -89,7 +91,7 @@ public sealed partial class MainWindow
     {
         FinishEdit(true); ClosePop(); CloseSearch();
         _songList = l; _songOrder = ""; _songFind.Text = ""; _songScroll.Offset = default; SizeSongs();
-        _songTitle.FontFamily = _songSmall.FontFamily = Look.Project; _songTitle.FontSize = Look.ProjectSize(38); _songSmall.FontSize = Look.ProjectSize(17); _songVeil.Opacity = Look.Liquid ? 0.74 : Look.Glass ? 0.35 : 0; _songRows.OneAlbum = l.Word == "Album"; bool fresh = !SongsOpen; _songsGo = false; _songs.IsVisible = _songs.IsHitTestVisible = true; if (fresh) { _songsAt = Environment.TickCount64; RiseSongs(false, false); RequestAnimationFrame(_ => RequestAnimationFrame(_ => { if (!_songsGo) RiseSongs(true, true); })); } FillSongs(); NowPlaying(); _songRows.Focus(); ReadSongs(l, ++_songAsk);
+        _songTitle.FontFamily = _songSmall.FontFamily = Look.Project; _songTitle.FontSize = Look.ProjectSize(38); _songSmall.FontSize = Look.ProjectSize(17); _songVeil.Opacity = Glass.Veil; _songRows.OneAlbum = l.Word == "Album"; bool fresh = !SongsOpen; _songsGo = false; _songs.IsVisible = _songs.IsHitTestVisible = true; if (fresh) { _songsAt = Environment.TickCount64; RiseSongs(false, false); RequestAnimationFrame(_ => RequestAnimationFrame(_ => { if (!_songsGo) RiseSongs(true, true); })); } FillSongs(); NowPlaying(); _songRows.Focus(); ReadSongs(l, ++_songAsk);
     }
     void SizeSongs() { double side = MusicRoom, w = Math.Min(1040, Bounds.Width - side - 28); _songsBox.Width = w; var m = new Thickness(14, BarHeight, 14 + side, Foot); if (_songsBox.Margin != m) { _songsBox.Margin = m; _songsBack.Margin = new Thickness(0, BarHeight, 0, Foot < 20 ? 0 : Foot); } _cover.Width = _cover.Height = Bounds.Height < 640 || w < 640 ? 120 : 176; _songSearch.Width = w < 640 ? 150 : 210; }
     /// It rises into its place from a little below and a little smaller, and goes back the same way.
