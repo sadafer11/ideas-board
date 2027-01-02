@@ -30,16 +30,18 @@ public sealed class FloatWindow : Window
     bool Framed => _what.Kind == Playable.Paper;
     /// Nothing may lie on a film of YouTube either, but it needs no frame: its buttons float just above it. Films of this PC look the same.
     bool Page => Plays; bool FromWeb => _what.IsPage && Plays; WindowPill? _pill; readonly Ring _ring;
-    double Above_ => _pill != null ? WindowPill.Row + WindowPill.Gap : 0;
+    /// As large as the app's other buttons.
+    double _unit = Ui.Unit; double Bar_ => Top * _unit;
+    double Above_ => _pill != null ? (WindowPill.Row + WindowPill.Gap) * _unit : 0;
     /// The buttons for a video stand under it, outside of its picture.
-    readonly PlayPanel? _under; double Below_ => _under?.HighAt(new(Width, Height)) ?? 0;
+    readonly PlayPanel? _under; double Below_ => _under?.HighAt(new Size(Width, Height) / _unit) * _unit ?? 0;
     /// YouTube did not want the app's page here, so its own buttons are used. Kept until the app closes.
     static bool _plain; public Action? Anew;
     /// Opens it in its own program or in the browser. The words say why, or null when the person asked for it.
     public Action<string?>? Outside;
     public Action<string>? OpenPage;
     /// What the frame takes from the window.
-    double Across => Framed ? 2 * Rim : 0; double Down => Framed ? Top + Rim : 0;
+    double Across => Framed ? 2 * Rim : 0; double Down => Framed ? Bar_ + Rim : 0;
     static double Now => Environment.TickCount64 / 1000.0;
 
     public FloatWindow(Playable what, string key, string title, bool plays)
@@ -63,21 +65,27 @@ public sealed class FloatWindow : Window
 #if FAKE
         own |= Environment.GetEnvironmentVariable("IDEASBOARD_BARS") == "own";
 #endif
-        if (!own && !Framed) { _all.Children.Add(new Backdrop()); } if (Framed) { _all.Children.Add(_ground); _stage.Margin = new Thickness(Rim, Top, Rim, Rim); }
+        if (!own && !Framed) { _all.Children.Add(new Backdrop()); } if (Framed) { _all.Children.Add(_ground); _stage.Margin = new Thickness(Rim, Bar_, Rim, Rim); }
         _all.Children.Add(_stage); Content = _all;
         if (Page) { buttons.Margin = new Thickness(4, 0); _pill = Loose(new WindowPill(buttons, true)); }
         _ring = new Ring(this, !Page) { Pulled = Pull };
         _bar = new Hud(this, _pill != null ? _pill : _what.Kind == Playable.Picture ? Loose(new WindowPill(buttons)) : Bar(new DockPanel { Background = Brushes.Transparent, Children = { light, buttons, _name } }, Top), own, true);
         buttons.Margin = Framed ? default : new Thickness(4, 0); if (_ours) { _deck = new Hud(this, _under = Loose(PlayRow()), own, false); }
         if (what.Kind == Playable.Picture) _deck = new Hud(this, ZoomRow(), own, false);
-        ShowPin(); Restyle();
-        PropertyChanged += (_, e) => { if (e.Property == WindowStateProperty || e.Property == ActualTransparencyLevelProperty) SeeThrough(); if (e.Property == OffScreenMarginProperty) _all.Margin = OffScreenMargin; if (e.Property == WindowStateProperty) { if (Page) Edge(); if (Framed) _stage.Margin = WindowState == WindowState.Normal ? new Thickness(Rim, Top, Rim, Rim) : new Thickness(0, Top, 0, 0); Arrange_(); } };
+        Scale(Ui.Unit); ShowPin(); Restyle();
+        PropertyChanged += (_, e) => { if (e.Property == WindowStateProperty || e.Property == ActualTransparencyLevelProperty) SeeThrough(); if (e.Property == OffScreenMarginProperty) _all.Margin = OffScreenMargin; if (e.Property == WindowStateProperty) { if (Page) Edge(); if (Framed) _stage.Margin = WindowState == WindowState.Normal ? new Thickness(Rim, Bar_, Rim, Rim) : new Thickness(0, Bar_, 0, 0); Arrange_(); } };
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel); PositionChanged += (_, _) => Arrange_(); Resized += (_, _) => Arrange_();
         Closing += (_, _) => Remember(); Closed += (_, _) => { All.Remove(this); _watch.Stop(); _hold.Stop(); _bar.Gone(); _deck?.Gone(); _ring.Gone(); Clean(); };
         Opened += (_, _) => { All.Add(this); Round(); _was = ClientSize; _until = Now + 5; Room(); _ring.Open(Topmost); _bar.Open(Topmost); _deck?.Open(Topmost); Arrange_(); Pointing.InFront(this, _ring.Own, _bar.Own, _deck?.Own); _watch.Start(); if (FromWeb) _hold.Start(); }; _hold.Tick += (_, _) => Hold(); _watch.Tick += (_, _) => Watch();
         if (what.Kind == Playable.Picture) ShowPicture();
         // The part that plays takes a moment to start. The controls are drawn before that, so they are there at once.
         else Opened += (_, _) => DispatcherTimer.RunOnce(() => { if (All.Contains(this)) ShowPage(plays); }, TimeSpan.FromMilliseconds(70));
+    }
+
+    public void Scale(double unit)
+    {
+        _unit = unit; _bar.Scale(unit); _deck?.Scale(unit); MinWidth = (Page ? 360 : 320) * Math.Max(1, unit); if (Framed) _stage.Margin = WindowState == WindowState.Normal ? new Thickness(Rim, Bar_, Rim, Rim) : new Thickness(0, Bar_, 0, 0);
+        if (!IsVisible) return; Edge(); Arrange_(); Room();
     }
 
     static Button Small(Button b) { b.Width = 32; b.Height = 28; b[!Border.CornerRadiusProperty] = Rounds.Of(Rounds.Item); return b; }
@@ -113,13 +121,13 @@ public sealed class FloatWindow : Window
         if (!IsVisible) return; var me = Box(); double s = RenderScaling; _ring.Place(me, s, WindowState != WindowState.Normal); double high = _deck?.High(ClientSize) ?? 0; int deck = (int)Math.Round(high * s); double round = WindowState == WindowState.Normal ? EdgeBar.Round : 0; if (Framed) { Corners(); return; }
         if (_pill != null)
         {
-            double w = _pill.Wide; bool all = WindowState != WindowState.Normal;
+            double w = _pill.Wide * _unit; bool all = WindowState != WindowState.Normal;
             if (_under != null)
             {
-                _under.Full = all; _under.Spare = all ? w : 0; double tall = _under.HighAt(ClientSize); _deck!.Place(new PixelPoint(me.X, all ? me.Bottom - (int)Math.Round(tall * s) : me.Bottom), new Size(ClientSize.Width, tall)); _under.InvalidateMeasure(); _under.InvalidateArrange();
-                if (all) { _bar.Place(new PixelPoint(me.Right - (int)Math.Round((w + PlayPanel.Foot) * s), me.Bottom - (int)Math.Round((PlayPanel.Foot + (PlayPanel.Line + WindowPill.Row) / 2) * s)), new Size(w, Above_)); return; }
+                _under.Full = all; _under.Spare = all ? _pill.Wide : 0; double tall = _under.HighAt(ClientSize / _unit) * _unit; _deck!.Place(new PixelPoint(me.X, all ? me.Bottom - (int)Math.Round(tall * s) : me.Bottom), new Size(ClientSize.Width, tall)); _under.InvalidateMeasure(); _under.InvalidateArrange();
+                if (all) { _bar.Place(new PixelPoint(me.Right - (int)Math.Round((w + PlayPanel.Foot * _unit) * s), me.Bottom - (int)Math.Round((PlayPanel.Foot + (PlayPanel.Line + WindowPill.Row) / 2) * _unit * s)), new Size(w, Above_)); return; }
             }
-            _bar.Place(new PixelPoint(me.Right - (int)Math.Round((w + (all ? 8 : 0)) * s), all ? me.Y + (int)Math.Round(WindowPill.Gap / 2 * s) : me.Y - (int)Math.Round(Above_ * s)), new Size(w, Above_)); return;
+            _bar.Place(new PixelPoint(me.Right - (int)Math.Round((w + (all ? 8 : 0)) * s), all ? me.Y + (int)Math.Round(WindowPill.Gap / 2 * _unit * s) : me.Y - (int)Math.Round(Above_ * s)), new Size(w, Above_)); return;
         }
         // In a window of its own a bar makes the round corners itself; otherwise the window cuts them.
         _bar.Shape(_bar.Own != null ? round : 0); 
@@ -135,7 +143,7 @@ public sealed class FloatWindow : Window
     /// On the whole screen a picture from YouTube makes room for its buttons while they are there, because nothing may lie on it.
     void Edge()
     {
-        if (!FromWeb) return; bool all = WindowState != WindowState.Normal; var m = !all || !_bar.On ? default : _under != null ? new Thickness(0, 0, 0, PlayPanel.Line + 2 * PlayPanel.Foot) : new Thickness(0, Above_, 0, 0); if (_stage.Margin != m) _stage.Margin = m;
+        if (!FromWeb) return; bool all = WindowState != WindowState.Normal; var m = !all || !_bar.On ? default : _under != null ? new Thickness(0, 0, 0, (PlayPanel.Line + 2 * PlayPanel.Foot) * _unit) : new Thickness(0, Above_, 0, 0); if (_stage.Margin != m) _stage.Margin = m;
     }
 
     /// The window follows the pointer until the button is let go. This works over a playing film too, which has the pointer to itself.

@@ -108,7 +108,7 @@ public sealed partial class MainWindow
         bool plain = top.Color == 0 && top.CustomHue == null; var c = plain ? Palette.Mix(Palette.Root, Palette.SoftInk, 0.5) : Palette.Led(top); c = Palette.Mix(c, Colors.Black, Palette.Dark ? plain ? 0.1 : 0.34 : 0.06);
         var tile = Side.Tile(check, Look.Glass ? new ImmutableLinearGradientBrush([new ImmutableGradientStop(0, c), new ImmutableGradientStop(1, Palette.Mix(c, Colors.Black, 0.28))], 1, null, null, GradientSpreadMethod.Pad, new RelativePoint(0, 0, RelativeUnit.Relative), new RelativePoint(0, 1, RelativeUnit.Relative)) : new ImmutableSolidColorBrush(c));
         var line = Side.Line(tile, name, string.Join("  ·  ", facts.Distinct()), end, () => { _board.Reveal(n); if (_board.Free == _board.Bounds.Width) CloseWeek(); }, "Click to go to it, right-click to change its date");
-        line.PointerPressed += (_, e) => { if (!e.GetCurrentPoint(line).Properties.IsRightButtonPressed) return; e.Handled = true; AskDate([n], d.Step == null ? null : n.Items!.IndexOf(d.Step), e.GetPosition(this), FillWeek); };
+        line.PointerPressed += (_, e) => { if (!e.GetCurrentPoint(line).Properties.IsRightButtonPressed) return; e.Handled = true; AskDate([n], d.Step == null ? null : n.Items!.IndexOf(d.Step), e.GetPosition(_frame), FillWeek); };
         return line;
     }
 

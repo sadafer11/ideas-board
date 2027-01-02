@@ -142,22 +142,22 @@ public sealed partial class MainWindow
         var tile = new DrawerTile(i); ToolTip.SetTip(tile, Search.TitleOf(i.Note) + "\nDrag it onto the board, or double-click");
         tile.PointerPressed += (_, e) =>
         {
-            var k = e.GetCurrentPoint(tile).Properties; e.Handled = true; FinishEdit(true); if (k.IsRightButtonPressed) { ShowDrawerMenu(i, e.GetPosition(this)); return; } if (!k.IsLeftButtonPressed) return;
-            if (e.ClickCount == 2) { PutOut(i, _board.FreeSpot()); return; } _pulled = (i, tile, e.GetPosition(this), false); e.Pointer.Capture(tile);
+            var k = e.GetCurrentPoint(tile).Properties; e.Handled = true; FinishEdit(true); if (k.IsRightButtonPressed) { ShowDrawerMenu(i, e.GetPosition(_frame)); return; } if (!k.IsLeftButtonPressed) return;
+            if (e.ClickCount == 2) { PutOut(i, _board.FreeSpot()); return; } _pulled = (i, tile, e.GetPosition(_frame), false); e.Pointer.Capture(tile);
         };
         tile.PointerMoved += (_, e) =>
         {
-            if (_pulled is not { } d || d.From != tile) return; var p = e.GetPosition(this);
+            if (_pulled is not { } d || d.From != tile) return; var p = e.GetPosition(_frame);
             if (!d.Moves) { if (Math.Abs(p.X - d.At.X) + Math.Abs(p.Y - d.At.Y) < 6) return; _pulled = d with { Moves = true }; ToolTip.SetIsOpen(tile, false); tile.Opacity = 0.35; Cursor = new Cursor(StandardCursorType.SizeAll); }
             ShowGhost(i.Note, e.GetPosition(_board), null); _board.Aim(Lands(p) ? _board.HolderAt(e.GetPosition(_board), [i.Note]) : null);
         };
-        tile.PointerReleased += (_, e) => { if (_pulled is not { } d || d.From != tile) return; var p = e.GetPosition(this); var at = e.GetPosition(_board); bool lands = d.Moves && Lands(p); LetGo(); e.Pointer.Capture(null); if (lands) PutOut(i, at); };
+        tile.PointerReleased += (_, e) => { if (_pulled is not { } d || d.From != tile) return; var p = e.GetPosition(_frame); var at = e.GetPosition(_board); bool lands = d.Moves && Lands(p); LetGo(); e.Pointer.Capture(null); if (lands) PutOut(i, at); };
         tile.PointerCaptureLost += (_, _) => { if (_pulled?.From == tile) LetGo(); };
         return tile;
         void LetGo() { _pulled = null; tile.Opacity = 1; Cursor = null; ShowGhost(null, default, null); _board.Aim(null); }
     }
     /// Only the board itself takes things, not the bars and panels over it.
-    bool Lands(Point p) => this.InputHitTest(p) == _board;
+    bool Lands(Point p) => _frame.InputHitTest(p) == _board;
     void PutOut(DrawerItem i, Point at)
     {
         if (!_board.TakeOut([i], at)) return; if (i.Note.Kind == ElementKind.Link && i.Note.Media == null) FetchPreview(i.Note); _board.Focus();
@@ -205,7 +205,7 @@ sealed class DrawerFace(Note n) : Control
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e) { base.OnDetachedFromVisualTree(e); Pictures.Loaded -= InvalidateVisual; }
     public override void Render(DrawingContext g)
     {
-        var box = new Rect(Bounds.Size); double corner = Math.Min(Rounds.Value(Rounds.Item), 12), scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1; bool small = box.Height < 60; if (small) corner = Math.Min(corner, 9);
+        var box = new Rect(Bounds.Size); double corner = Math.Min(Rounds.Value(Rounds.Item), 12), scale = Ui.Sharp(this); bool small = box.Height < 60; if (small) corner = Math.Min(corner, 9);
         var image = n.Media == null || BoardView.IsIcon(n) ? null : Pictures.Get(n.Media, Math.Max(box.Width, box.Height) * 1.4 * scale, out _); if (image != null) { g.Custom(new PictureOperation(image, BoardView.FullPicture(n, box), box, corner, 1, 1)); return; }
         bool plain = n.Color == 0 && n.CustomHue == null; var ground = plain ? Palette.Fade(Palette.Ink, Palette.Dark ? 0.08 : 0.06) : Palette.Mix(Palette.Panel, Palette.Card(n), Palette.Dark ? 0.6 : 0.75);
         g.DrawRectangle(new SolidColorBrush(ground), null, new RoundedRect(box, corner)); var ink = plain ? Palette.Ink : Palette.Ink;

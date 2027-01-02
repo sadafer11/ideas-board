@@ -123,7 +123,7 @@ public sealed class SongRows : Decorator
             var spot = new Rect(Side + 4, mid - 11, 22, 22);
             if (over) DotIcon.Draw(g, now && !_still ? "pause" : "play", spot.Deflate(3), _onNumber ? Palette.Accent : Palette.Ink, _onNumber ? Palette.Accent : Palette.Ink);
             else if (!now) { using var n = Say((i + 1).ToString(), 13, Palette.SoftInk, 60); n.Draw(g, new Point(spot.Center.X - n.WidthIncludingTrailingWhitespace / 2, mid - n.Height / 2)); }
-            var box = new Rect(at.Cover, mid - 20, 40, 40); var file = SongArt.Of(p.Pictures, TopLevel.GetTopLevel(this)?.RenderScaling ?? 1); var image = file == null ? null : Pictures.Get(file, 90, out _);
+            var box = new Rect(at.Cover, mid - 20, 40, 40); var file = SongArt.Of(p.Pictures, Ui.Sharp(this)); var image = file == null ? null : Pictures.Get(file, 90, out _);
             if (image != null) g.Custom(new PictureOperation(image, box, box, 5, 1, 1)); else { g.DrawRectangle(B(Palette.Mix(Palette.Panel, Palette.Edge, 0.4)), null, new RoundedRect(box, 5)); DotIcon.Draw(g, "music", box.Deflate(13), Palette.SoftInk, Palette.SoftInk); }
             using (var t = Say(p.Title, 14, now ? Palette.Accent : Palette.Ink, at.TitleWide)) using (var who = Say(p.Info.By ?? "", 12.5, Palette.SoftInk, at.TitleWide)) { bool two = !string.IsNullOrEmpty(p.Info.By); double high = t.Height + (two ? who.Height + 1 : 0); t.Draw(g, new Point(at.Title, mid - high / 2)); if (two) who.Draw(g, new Point(at.Title, mid - high / 2 + t.Height + 1)); }
             if (Albums && p.Info.Album is { } album) { using var t = Say(album, 13, Palette.SoftInk, at.AlbumWide); t.Draw(g, new Point(at.Album, mid - t.Height / 2)); }
@@ -164,7 +164,7 @@ public sealed class CoverFace : Control
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e) { base.OnDetachedFromVisualTree(e); Pictures.Loaded -= InvalidateVisual; }
     public override void Render(DrawingContext g)
     {
-        var all = new Rect(Bounds.Size); double scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1; bool four = _files.Count >= 4; double gap = four ? 4 : 0, side = four ? (all.Width - gap) / 2 : all.Width, round = four || side < 80 ? 5 : 8;
+        var all = new Rect(Bounds.Size); double scale = Ui.Sharp(this); bool four = _files.Count >= 4; double gap = four ? 4 : 0, side = four ? (all.Width - gap) / 2 : all.Width, round = four || side < 80 ? 5 : 8;
         for (int i = 0; i < (four ? 4 : 1); i++)
         {
             var box = new Rect(i % 2 * (side + gap), i / 2 * (side + gap), side, side); var image = i < _files.Count ? Pictures.Get(_files[i], side * scale, out _) : null;

@@ -32,6 +32,8 @@ public sealed class Settings
     public int Corners { get; set; }               // 0 as round as they can be, 1 soft, 2 like the corners of a window, 3 sharp
     public int SeeThrough { get; set; }            // the desktop behind the board while the window is not maximized: 0 no, 1 clear, 2 out of focus
     public double SeeMuch { get; set; } = 0.5;
+    public double Size { get; set; } = 1;            // of the buttons, the panels and the words of the app itself
+    public static readonly double[] Sizes = [0.85, 1, 1.15, 1.3, 1.5];
     public double PlainHue { get; set; } = 210;      // a plain background in a color of one's own
     public double PlainStrength { get; set; } = 0.6;
     public double Bend { get; set; } = 0.45;       // how far the dots move aside: 0 none, 1 completely
@@ -101,7 +103,7 @@ public sealed class Settings
         if (!Enum.IsDefined(Mode)) Mode = Mode.Light; if (!Enum.IsDefined(Style)) Style = Skin.Glass;
         if (Volume is { } was) { Loud = Math.Min(0.7, Math.Cbrt(In(was, 0, 1, 1))); Volume = null; } Loud = In(Loud, 0, 1, 0.7);
         Background ??= Wall.FromBefore(Style, (Style switch { Skin.Glass => GlassTheme, Skin.Liquid => LiquidTheme, _ => Theme }) ?? 0); Theme = GlassTheme = LiquidTheme = null; if (!Wall.Exists(Background.Value)) Background = 0;
-        if (Corners < 0 || Corners >= Rounds.Names.Length) Corners = 0; if (SeeThrough is < 0 or > 2) SeeThrough = 0; SeeMuch = In(SeeMuch, 0, 1, 0.5);
+        if (Corners < 0 || Corners >= Rounds.Names.Length) Corners = 0; if (SeeThrough is < 0 or > 2) SeeThrough = 0; SeeMuch = In(SeeMuch, 0, 1, 0.5); Size = In(Size, Sizes[0], Sizes[^1], 1);
         PlainHue = In(PlainHue, 0, 360, 210); PlainStrength = In(PlainStrength, 0, 1, 0.6); GlassAccent = Math.Clamp(GlassAccent, 0, Palette.Accents.Length - 1); GlassLettering = Math.Clamp(GlassLettering, 0, Look.Mixes.Length - 1); GlassClear = In(GlassClear, 0, 1, 0.75);
         LiquidAccent = Math.Clamp(LiquidAccent, 0, Palette.Accents.Length - 1); LiquidLettering = Math.Clamp(LiquidLettering, 0, Look.Mixes.Length - 1); LiquidClear = In(LiquidClear, 0, 1, 0.7);
     }

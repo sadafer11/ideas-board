@@ -63,6 +63,8 @@ public sealed partial class MainWindow
             Put(Words(string.Join("  ·  ", new[] { Wall.NameOf(now), s.SeeThrough == 0 ? null : s.SeeThrough == 1 ? "clear" : "frosted", Palette.AccentsNow[Math.Min(s.AccentNow, Palette.AccentsNow.Length - 1)].Name.ToLowerInvariant() }.OfType<string>()), 13, "IbSoft"), -2);
             var styles = Styles_(s.Style, st => { s.Style = st; Changed(); FillSettings(); }); Put(styles, 8); styles.Margin = new Thickness(3, 8, 3, 6);
             Pair("Brightness", Order([("Dark", 1), ("Light", 0), ("Windows", 2)], (int)s.Mode, i => { s.Mode = (Mode)i; Changed(); FillSettings(); }));
+            Pair("Size", Choice(Settings.Sizes.Select(z => Math.Round(z * 100).ToString()).ToArray(), Array.FindIndex(Settings.Sizes, z => Math.Abs(z - s.Size) < 0.01), i => { s.Size = Settings.Sizes[i]; Resized_(); FillSettings(); }, false, (_, b) => b.Padding = new Thickness(1, 6)));
+            if (_unit < s.Size - 0.01) Say("This window is small, so the app is at " + Math.Round(_unit * 100) + "% until there is room.");
             Pair("Background", Choice(["Soft", "Waves", "Plain"], _walls.Value, i => { _walls = i; FillSettings(); }));
             var walls = Walls(_walls.Value, now, i => { s.Background = i; Changed(); FillSettings(); }); Put(walls); walls.Margin = new Thickness(3, 4, 3, 6);
             if (_walls == 2 && now == Wall.PlainOwn)
@@ -117,7 +119,7 @@ public sealed partial class MainWindow
             Head("The internet"); Flip("globe", "Names and pictures of links", "Asks the page when you add its link", s.LinkPreviews, on => { s.LinkPreviews = on; SaveSoon(); });
             Head("The app"); Lead("file", "Problem log", "Nothing from your boards is in it", OpenLog, "What went wrong and when");
             if (File.Exists(System.IO.Path.Combine(AppContext.BaseDirectory, "Other licenses.txt"))) Lead("book", "What it is made with", "The free parts, and their licenses", () => { Start(System.IO.Path.Combine(AppContext.BaseDirectory, "Other licenses.txt")); Start(System.IO.Path.Combine(AppContext.BaseDirectory, "Font licenses.txt")); });
-            Lead("undo", "Reset the look", "Your boards and connections stay", () => { _board.UseShape(Shape.Circle); bool preview = s.LinkPreviews, main = s.StartOnMain; Settings.Now = new Settings { Style = s.Style, LinkPreviews = preview, StartOnMain = main, Mode = s.Mode, StayAround = s.StayAround, BackupInto = s.BackupInto, TurnedOff = s.TurnedOff, Reminders = s.Reminders, RemindAt = s.RemindAt, RemindedOn = s.RemindedOn, LookForUpdates = s.LookForUpdates, PlayInside = s.PlayInside, Floats = s.Floats, Loud = s.Loud, SoundFolders = s.SoundFolders, SoundsBy = s.SoundsBy, Stops = s.Stops, FromBrowser = s.FromBrowser }; _walls = null; Changed(); FillSettings(); });
+            Lead("undo", "Reset the look", "Your boards and connections stay", () => { _board.UseShape(Shape.Circle); bool preview = s.LinkPreviews, main = s.StartOnMain; Settings.Now = new Settings { Style = s.Style, Size = s.Size, LinkPreviews = preview, StartOnMain = main, Mode = s.Mode, StayAround = s.StayAround, BackupInto = s.BackupInto, TurnedOff = s.TurnedOff, Reminders = s.Reminders, RemindAt = s.RemindAt, RemindedOn = s.RemindedOn, LookForUpdates = s.LookForUpdates, PlayInside = s.PlayInside, Floats = s.Floats, Loud = s.Loud, SoundFolders = s.SoundFolders, SoundsBy = s.SoundsBy, Stops = s.Stops, FromBrowser = s.FromBrowser }; _walls = null; Changed(); FillSettings(); });
             Say("Version " + ProblemLog.Version);
             break;
         }
@@ -131,7 +133,9 @@ public sealed partial class MainWindow
     }
 
     /// The outlines, drawn.
-    static Control ShapeChoice(Shape chosen, Action<Shape> act) => Choice(Shapes.Names, (int)chosen, i => act((Shape)i), false, (i, b) => { b.Content = new ShapePicture((Shape)i); ToolTip.SetTip(b, Shapes.Names[i]); b.Height = 42; b.Padding = new Thickness(4); b.VerticalContentAlignment = VerticalAlignment.Center; });
+    static Control ShapeChoice(Shape chosen, Action<Shape> act) => ShapeChoice(chosen, f => act(f!.Value), false);
+    /// whole: a picture can also be shown as it is.
+    static Control ShapeChoice(Shape? chosen, Action<Shape?> act, bool whole) => Choice(whole ? ["The whole picture", .. Shapes.Names] : Shapes.Names, (chosen is { } c ? (int)c : -1) + (whole ? 1 : 0), i => act(whole ? i == 0 ? null : (Shape)(i - 1) : (Shape)i), false, (i, b) => { if (whole) i--; b.Content = i < 0 ? new Icon("image", 21, true) : new ShapePicture((Shape)i); ToolTip.SetTip(b, i < 0 ? "The whole picture" : Shapes.Names[i]); b.Height = 42; b.Padding = new Thickness(4); b.VerticalContentAlignment = VerticalAlignment.Center; });
     sealed class ShapePicture : Control
     {
         readonly Shape _f; public ShapePicture(Shape f) { _f = f; Width = 38; Height = 28; IsHitTestVisible = false; }
@@ -144,8 +148,8 @@ public sealed partial class MainWindow
 
     void ShowShapes(List<Note> several, Point? at = null)
     {
-        var list = several.Where(n => n.IsProject && n.Album == null).ToList(); if (list.Count == 0) return;
-        var pick = ShapeChoice(list[0].Form, f => { ClosePop(); _board.SetShape(list, f); }); pick.Width = 260;
+        var list = several.Where(BoardView.Shaped).ToList(); if (list.Count == 0) return; bool pictures = list.All(n => n.Kind == ElementKind.Image);
+        var pick = ShapeChoice(pictures ? list[0].Cut : list.First(n => n.IsProject).Form, f => { ClosePop(); _board.SetShape(list, f); _toolsFor = null; Sync(); }, pictures); pick.Width = pictures ? 312 : 260;
         var head = Words("Shape", 12.5, "IbSoft"); head.Margin = new Thickness(13, 6, 0, 4); var r = _board.PickedRect();
         Pop(new StackPanel { Children = { head, pick } }, at is { } p ? p + new Vector(4, 4) : new Point(r.Right + 18, r.Y));
     }

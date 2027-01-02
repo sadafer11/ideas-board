@@ -35,8 +35,13 @@ public sealed partial class MainWindow
     {
         ClosePop(); _popClosed = closed;
         _pop.Child = content; _shade.IsVisible = _popLayer.IsVisible = true; _tools.IsVisible = false;
-        _pop.Measure(Size.Infinity); var z = _pop.DesiredSize;
-        if (_anchor is { } b && b.TranslatePoint(default, this) is { } o)
+        _pop.Measure(Size.Infinity); var z = _pop.DesiredSize; double most = Bounds.Height - 20, frame = _pop.Padding.Top + _pop.Padding.Bottom + 4;
+        if (z.Height > most)
+        {   // What is taller than the window scrolls.
+            if (content is ScrollViewer own) own.MaxHeight = most - frame; else { _pop.Child = null; _pop.Child = new ScrollViewer { Content = content, MaxHeight = most - frame, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled }; }
+            _pop.Measure(Size.Infinity); z = _pop.DesiredSize;
+        }
+        if (_anchor is { } b && b.TranslatePoint(default, _frame) is { } o)
         {   // Next to its button: above it at the bottom of the window, below it at the top.
             above = o.Y > Bounds.Height / 2; center = above; at = above ? new Point(o.X + b.Bounds.Width / 2, o.Y - 12) : new Point(o.X + b.Bounds.Width - z.Width + 5, o.Y + b.Bounds.Height + 12);
         }
@@ -57,7 +62,7 @@ public sealed partial class MainWindow
     void ShowAdd()
     {
         FinishEdit(true);
-        var p = _dock.TranslatePoint(new Point(_dock.Bounds.Width / 2, 0), this) ?? default;
+        var p = _dock.TranslatePoint(new Point(_dock.Bounds.Width / 2, 0), _frame) ?? default;
         Pop(AddMenu(null), p - new Vector(0, 10), true, true);
     }
 
@@ -137,7 +142,7 @@ public sealed partial class MainWindow
         if (_board.Current.Rule != null && n != _board.Current) { Icons(Color_(several), One(true, "week", "Date", () => AskDate(several, null, p))); MirrorMenu(several, p, Add, Line); Show(); return; }
         if (several.Count > 1)
         {
-            Icons(Color_(several), One(!inAlbum && _board.Sizable(several), "fit", "Size", () => ShowSizes(several, p)), One(several.Any(k => k.IsProject && k.Album == null), "round", "Shape", () => ShowShapes(several, p)), One(true, "week", "Date", () => AskDate(several, null, p)));
+            Icons(Color_(several), One(!inAlbum && _board.Sizable(several), "fit", "Size", () => ShowSizes(several, p)), One(several.Any(BoardView.Shaped), "round", "Shape", () => ShowShapes(several, p)), One(true, "week", "Date", () => AskDate(several, null, p)));
             Add("Tags…", null, () => ShowTags(several, p)); if (!inAlbum) Add("Tidy up…", "Ctrl+L", () => ShowTidy(_board.Current, several, p));
             Line(); if (!inAlbum) Add("Put in a new project", "Ctrl+G", () => _board.PutTogether(several)); Add("Put in an album…", null, () => ShowAlbums(several)); Add("Send to…", "Ctrl+M", () => ShowSend(several)); Add("Put in the drawer", null, () => PutAside(several));
             if (TracksOn(several) is { Count: > 0 }) { Line(); Add("Play these", null, () => Play(TracksOn(several), 0)); Add("Add them to the queue", null, () => Queue(TracksOn(several), false)); }
@@ -153,7 +158,7 @@ public sealed partial class MainWindow
             Line(); Add("Send to…", "Ctrl+M", () => ShowSend([n])); Add("Put in the drawer", null, () => PutAside([n])); if (!n.IsAuto) Add("Duplicate", "Ctrl+D", () => _board.Duplicate([n])); Add("Delete", "Del", () => Delete([n]));
             if (n.Rule != null) Rare("Keep as it is now", null, () => { _toolsFor = null; _board.KeepAsIs(n); }); if (!n.IsAuto) Rare("Turn into a project", null, () => { _toolsFor = null; _board.AsBoard(n); }); Show(); return;
         }
-        Icons(n.Kind != ElementKind.Image ? Color_([n]) : null, One(!inAlbum && _board.Sizable([n]), "fit", "Size", () => ShowSizes([n], p)), One(n.IsProject, "round", "Shape", () => ShowShapes([n], p)), One(true, "week", n.Due is { } nd ? Dues.Short(nd) : "Date", () => AskDate([n], null, p)));
+        Icons(n.Kind != ElementKind.Image ? Color_([n]) : null, One(!inAlbum && _board.Sizable([n]), "fit", "Size", () => ShowSizes([n], p)), One(BoardView.Shaped(n), "round", "Shape", () => ShowShapes([n], p)), One(true, "week", n.Due is { } nd ? Dues.Short(nd) : "Date", () => AskDate([n], null, p)));
         if (HasSongs(n)) Add("Show its songs", "Enter", () => ShowSongs(n)); bool plays = Settings.Now.PlayInside && Floats(n); if (Floats(n) || Looks(n)) Add(Looks(n) ? "Keep in a window" : FloatWord(n), plays && !HasSongs(n) ? "Enter" : null, () => { if (!Float(n)) OpenElsewhere(n); });
         if (Track.Of(n) is { } song) { Add("Play next", null, () => QueueWhole(song, true)); Add("Add to the queue", null, () => QueueWhole(song, false)); }
         Add(n.Kind switch { ElementKind.Image => "Look at it", ElementKind.Link => n.Film != null ? "Open on Letterboxd" : n.Book != null ? "Open on Goodreads" : n.Thing != null ? (OtherApps.InSteam(n) != null && OtherApps.Has("steam") ? "Open in " : "Open on ") + Sets.NameOf(n.Thing.Of) : n.Repo != null ? "Open on GitHub" : "Open in browser", ElementKind.File => "Open file", ElementKind.Checklist or ElementKind.Roadmap => "Edit", _ => "Go inside" }, plays ? null : "Enter", () => { if (plays) OpenElsewhere(n); else _board.Open(n); });
@@ -212,6 +217,7 @@ public sealed partial class MainWindow
         }
         if (n.Rule != null) _toolRow.Children.Add(Btn("What it shows", "Choose what this album fills itself with", () => ShowRule(n, null))); else _toolRow.Children.Add(Btn("Tags", "Words that hold things together, wherever they are", () => ShowTags([n])));
         if (_board.Sizable([n])) _toolRow.Children.Add(Btn("Size", "Ready-made sizes, so that things match", () => ShowSizes([n])));
+        if (n.Kind == ElementKind.Image && BoardView.Shaped(n)) _toolRow.Children.Add(Btn("Shape", "A circle, a hexagon, or the whole picture", () => ShowShapes([n])));
         if (_board.Current.Album != null) _toolRow.Children.Add(Btn("Album", "Put it in another album", () => ShowAlbums([n])));
         if (n.Album == null) _toolRow.Children.Add(Btn("Date", "When it is due", () => AskDate([n], null, new Point(_board.PickedRect().Right + 18, _board.PickedRect().Y))));
         if (_board.Current.Album == null) _toolRow.Children.Add(Btn("Arrow", "Draw an arrow from here to another note. You can also drag the red dot on its right", () => _board.BeginArrow(n)));
@@ -219,7 +225,7 @@ public sealed partial class MainWindow
         void More() { OfferMore(); if (several.Count == 1) OfferFind(n); }
         void OfferMore() => _toolRow.Children.Add(IconBtn("more", "Everything else", () =>
         {
-            var p = _tools.TranslatePoint(new Point(_tools.Bounds.Width - 46, _tools.Bounds.Height), this) ?? default;
+            var p = _tools.TranslatePoint(new Point(_tools.Bounds.Width - 46, _tools.Bounds.Height), _frame) ?? default;
             ShowMenu(n, p);
         }));
     }

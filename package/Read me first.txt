@@ -14,7 +14,7 @@ Extract the zip and double-click IdeasBoard.exe. Everything works, but that copy
 cannot update itself. Don't run it together with the installed one; they share your boards.
 
 WHERE THE BUTTONS ARE
-Top right        Capture, Week, Activity, Music, and Menu with the rest: connections,
+Top right        Week, Activity, Music, and Menu with the rest: connections,
                  templates, trash, your boards, light or dark, settings, all keys.
                  Week, Activity, Music, Search and Settings all open at the right, one at a time
 Bottom middle    Add, the way back out, and for what is open: Tidy up, Draw, Export, and ...
@@ -35,7 +35,9 @@ Background holds for all three: Soft and Waves are pictures, Plain has single ca
 and one of your own, and "My desktop" uses your own desktop picture. It stays when you
 change the style. Each style keeps its own accent color and lettering.
 Use the app's main look, at the end of that page, goes back to how the app starts.
-Shapes and words, Corners: Full, Soft, Like a window or Sharp.
+Corners: Full, Soft, Window or Sharp.
+Size: how large the app's own buttons, panels and words are, from 85 to 150 percent. Your
+notes keep their size. In a small window the app grows only as far as there is room.
 
 ADD THINGS
 Double-click empty space     write a note there
@@ -75,19 +77,6 @@ thing out to put it on the board, or double-click it. Right-click for more.
 All your boards share one drawer, so things can go in on one board and come out on another.
 Date, Type and Name change the order. What was in "Quick notes" is in the drawer now.
 
-QUICK CAPTURE
-Ctrl+Shift+Space in any app opens a small window: write, press Enter, and it is on your
-board, in "Quick notes" or in a project you pick. It takes dropped files and what you
-copied too. Capture at the top right does the same.
-It works while the app is running. To keep it after closing the window: Menu, Settings,
-Quick capture, "Keep capturing". The app then waits next to the clock. The key can be changed.
-
-FROM YOUR BROWSER
-Menu, Settings, App, Button in your browser, "Set up the button" opens a page with a button. Drag it to
-your bookmarks bar. On any web page, click it there: the page comes to quick capture, with
-the words you selected on it. Press Keep. The first time, your browser asks if it may open
-Ideas Board. It works in Edge, Chrome, Firefox and others, also while the app is closed.
-
 MUSIC
 Music, at the top right, opens a panel at the right side of the board. It has what plays now,
 its time and sound, mixed order, back, play, next and repeat (all songs, or this one), and
@@ -118,14 +107,13 @@ anywhere, while you go on with the board. Open as many as you like. A picture ha
 next one opens it in your browser or its own program, then fill the screen, and close.
 It plays YouTube and Vimeo links, and mp4, webm and more from this PC. What it cannot play
 opens in its own program by itself. When a video starts, the music pauses.
-Files from this PC play under a floating panel: the time, repeat, 10 seconds back, play, 10
-seconds on, and the speed (each press is the next one), with the sound at the right. It goes
-away when the mouse rests. Drag the film to move its window, double-click it to fill the
-screen. Space plays and pauses, Left and Right move 10 seconds.
-Videos from YouTube have their buttons in a low panel just under the picture, because
-YouTube asks that nothing lies on it. CC turns subtitles on. In a small window the speaker
-opens the slider for the sound. Drag the picture or the panel to move the window, and
-double-click the picture to fill the screen. Vimeo keeps its own buttons in the picture.
+The buttons for a video are in a low panel just under the picture, the same for files of this PC
+and for YouTube: the time, repeat, speed (each press is the next one), 10 seconds back, play, 10
+seconds on, the sound and the full screen. It goes away when the mouse rests. YouTube also has CC
+for subtitles, and the video before and the next one in a playlist. In a small window the speaker
+opens the slider for the sound. Drag the picture or the panel to move the window, and double-click
+the picture to fill the screen. Space plays and pauses, Left and Right move 10 seconds. Vimeo
+keeps its own buttons in the picture.
 To resize any of these windows, pull at a side or a corner. Point at the window and marks
 show where. Films and pictures keep their shape.
 The player gets ready shortly after the app starts, so that videos open at once. To save
@@ -164,6 +152,8 @@ KEEPING IT TIDY
 Send to (Ctrl+M)             send what you selected to another project or board
 Tidy up (Ctrl+L)             put things in order. You can also let projects tidy themselves
 Right-click a project        Search in here; Shape: circle, square, rectangle, pill, hexagon
+Click a picture, Shape       the same shapes for a picture, or the whole of it. What is outside
+                             of the shape is only not shown; the picture itself stays as it is
 Settings                     the shape all your projects start with, and separate boards.
                              One board for everything stays the usual way
 
@@ -298,7 +288,8 @@ REMINDERS (Menu, Settings, App)
 Once a day, at the hour you choose, Windows tells you what is due today. What is late is
 added to it, and is told once by itself if the PC was off that day. Click the message
 to open the week. It only works while the app is running, so there is "Start with
-Windows" too: the app then waits next to the clock without opening a window.
+Windows" too: the app then waits next to the clock without opening a window. "Keep running
+when closed" lets it stay there after you close the window.
 Show me one now shows what it looks like. If nothing appears, look at Windows Settings,
 System, Notifications: Do not disturb may be on.
 

@@ -73,8 +73,8 @@ public sealed partial class BoardView
     {
         var c = r.Center; double dx = to.X - c.X, dy = to.Y - c.Y, d = Math.Sqrt(dx * dx + dy * dy); if (d < 1) return c;
         double w = r.Width / 2 + room, h = r.Height / 2 + room;
-        if (n.IsProject && n.Album == null) return Shapes.Edge(n.Form, r.Inflate(room), to);
-        double t = n.IsRoundPicture ? w / d : Math.Min(Math.Abs(dx) < 0.01 ? 1e9 : w / Math.Abs(dx), Math.Abs(dy) < 0.01 ? 1e9 : h / Math.Abs(dy));
+        if (n.Outline is { } form) return Shapes.Edge(form, r.Inflate(room), to);
+        double t = Math.Min(Math.Abs(dx) < 0.01 ? 1e9 : w / Math.Abs(dx), Math.Abs(dy) < 0.01 ? 1e9 : h / Math.Abs(dy));
         return new Point(c.X + dx * Math.Min(t, 0.98), c.Y + dy * Math.Min(t, 0.98));
     }
 
@@ -150,7 +150,7 @@ public sealed partial class BoardView
         DrawArrow(g, Between(a, CardRect(a, _cam), to, to == null ? new Rect(_mouse, new Size(0, 0)) : CardRect(to, _cam), _cam.S), Palette.Accent, Math.Max(0.7, _cam.S));
         if (to == null) return;
         var r = CardRect(to, _cam); var pen = new ImmutablePen(new ImmutableSolidColorBrush(Palette.Accent), 2);
-        if (to.IsProject && to.Album == null) Shapes.Draw(g, to.Form, null, pen, r.Inflate(RingRoom), _cam.S); else if (to.IsRoundPicture) g.DrawEllipse(null, pen, r.Center, r.Width / 2 + RingRoom, r.Height / 2 + RingRoom); else g.DrawRectangle(null, pen, r.Inflate(RingRoom), 12, 12);
+        if (to.Outline is { } form) Shapes.Draw(g, form, null, pen, r.Inflate(RingRoom), _cam.S); else g.DrawRectangle(null, pen, r.Inflate(RingRoom), 12, 12);
     }
 
     // ---------- due dates ----------

@@ -111,7 +111,7 @@ public sealed class MiniMap : Control
     static Color Tint(Note n) => n.Color == 0 && n.CustomHue == null ? Palette.Mix(Palette.Edge, Palette.SoftInk, 0.25) : Palette.Mix(Palette.Card(n), Palette.Led(n), 0.35);
     static void Form(DrawingContext g, Note n, Rect r, IBrush? fill, IPen? line)
     {
-        if (n.IsProject && n.Album == null) Shapes.Draw(g, n.Form, fill, line, r, 0.3); else if (n.IsRoundPicture) g.DrawEllipse(fill, line, r.Center, r.Width / 2, r.Height / 2); else g.DrawRectangle(fill, line, r, Math.Min(3, r.Height / 3), Math.Min(3, r.Height / 3));
+        if (n.Outline is { } form) Shapes.Draw(g, form, fill, line, r, 0.3); else g.DrawRectangle(fill, line, r, Math.Min(3, r.Height / 3), Math.Min(3, r.Height / 3));
     }
     /// The arrangement within a project, very small.
     static void Inside(DrawingContext g, Camera c, Rect r)

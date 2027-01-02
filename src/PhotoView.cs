@@ -48,7 +48,7 @@ public sealed class PhotoView : Control
     public Rect Where => new(_at.X, _at.Y, _w * _at.S, _h * _at.S);
     /// Where it is going to lie once it has come to rest.
     public Rect Goal => new(_to.X, _to.Y, _w * _to.S, _h * _to.S);
-    double Scaling => TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
+    double Scaling => Ui.Sharp(this);
     static double Now => Environment.TickCount64 / 1000.0;
 
     Lie Fitted() { double s = Fit; return new((Room.Left + Bounds.Width - Room.Right - _w * s) / 2, (Room.Top + Bounds.Height - Room.Bottom - _h * s) / 2, s); }

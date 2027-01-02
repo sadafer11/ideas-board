@@ -57,7 +57,7 @@ public sealed partial class MainWindow
         foreach (var b in new[] { show, flip, _mNext2 }) ToolTip.SetPlacement(b, PlacementMode.Left);
 
         _mScroll.ScrollChanged += (_, _) => SeeRows(); _mScroll.SizeChanged += (_, _) => SeeRows(); _mFind.TextChanged += (_, _) => FillRows(); _mFind.KeyDown += (_, e) => { if (e.Key is Key.Down or Key.Enter) { _mRows.Focus(); e.Handled = true; } };
-        _mRows.Plays += i => RowPlays(i); _mRows.Opens += RowOpens; _mRows.Extras += RowExtra; _mRows.More += (i, p) => ShowRowMenu(i, _mRows.TranslatePoint(p, this) ?? default); _mRows.Moves += (from, to) => { int first = RowAt(0); if (first >= 0) _music.Queue.Move(first + from, first + to); };
+        _mRows.Plays += i => RowPlays(i); _mRows.Opens += RowOpens; _mRows.Extras += RowExtra; _mRows.More += (i, p) => ShowRowMenu(i, _mRows.TranslatePoint(p, _frame) ?? default); _mRows.Moves += (from, to) => { int first = RowAt(0); if (first >= 0) _music.Queue.Move(first + from, first + to); };
         _music.Changed += MusicChanged; _music.Moved += MusicMoved; _music.Started += () => { foreach (var f in _floats) f.Pause(); }; _music.Wrong = NotPlayed; _music.Skipped = (why, t) => Tell(why == "gone" ? "“" + t.Title + "” is no longer where it was, so the next song plays." : "“" + t.Title + "” could not be played here, so the next song plays.", true); _music.OpenPage = Start; _music.HorizontalAlignment = HorizontalAlignment.Stretch; Pictures.Loaded += () => { if (_musicOpen) PaintMusic(); };
         foreach (var v in new Control[] { _popLayer, _tour }) v.PropertyChanged += (_, e) => { if (e.Property == IsVisibleProperty) PlacePage(); };
         MusicLook(); MusicChanged();
@@ -100,7 +100,7 @@ public sealed partial class MainWindow
     /// A page that shows itself lies over everything else of the window, so it goes out of the way.
     void PlacePage()
     {
-        if (!_music.IsPage) return; bool seen = _musicOpen && _musicBox.IsVisible && !_popLayer.IsVisible && !_tour.IsVisible && _photoOf == null; var at = _face.TranslatePoint(default, _music); _music.Put(seen && at is { } p && _face.Bounds.Width > 50 ? new Rect(Bounds.Width - 12 - MusicWide + 18, p.Y, _face.Bounds.Width, _face.Side) : null);
+        if (!_music.IsPage) return; bool seen = _musicOpen && _musicBox.IsVisible && !_popLayer.IsVisible && !_tour.IsVisible && _photoOf == null; var at = _face.TranslatePoint(default, _music); _music.Put(seen && at is { } p && _face.Bounds.Width > 50 ? new Rect((Bounds.Width - 12 - MusicWide + 18) * _unit, p.Y, _face.Bounds.Width * _unit, _face.Side * _unit) : null);
     }
 
     // ---------- what plays ----------

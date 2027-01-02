@@ -15,19 +15,21 @@ namespace IdeasBoard;
 /// so there the bar is a small window of its own, just as large as it looks.
 sealed class Hud
 {
-    readonly FloatWindow _of; readonly Control _body; readonly DispatcherTimer _fade = new(DispatcherPriority.Normal) { Interval = TimeSpan.FromMilliseconds(15) };
+    readonly FloatWindow _of; readonly Control _body; readonly LayoutTransformControl _sized = new(); double _unit = 1; readonly DispatcherTimer _fade = new(DispatcherPriority.Normal) { Interval = TimeSpan.FromMilliseconds(15) };
     public Window? Own { get; private set; } public bool On { get; private set; } = true; PixelPoint _at; bool _gone, _away; long _last;
 
     public Hud(FloatWindow of, Control body, bool own, bool top)
     {
-        _of = of; _body = body; _fade.Tick += (_, _) => Fade();
-        if (!own) { body.VerticalAlignment = top ? VerticalAlignment.Top : VerticalAlignment.Bottom; ((Panel)of.Content!).Children.Add(body); return; }
+        _of = of; _body = body; _sized.Child = body; _fade.Tick += (_, _) => Fade();
+        if (!own) { _sized.VerticalAlignment = top ? VerticalAlignment.Top : VerticalAlignment.Bottom; ((Panel)of.Content!).Children.Add(_sized); return; }
         // A hint has no room in a window as small as its bar: it would lie on the buttons beside it.
         if (body is Floating) ToolTip.SetServiceEnabled(body, false);
         body.VerticalAlignment = VerticalAlignment.Stretch; body.Height = double.NaN; if (body is Floating) body.LayoutUpdated += (_, _) => Outline();
-        Own = new Window { WindowDecorations = WindowDecorations.None, TransparencyLevelHint = [WindowTransparencyLevel.Transparent], Background = Brushes.Transparent, ShowActivated = false, ShowInTaskbar = false, CanResize = false, WindowStartupLocation = WindowStartupLocation.Manual, Content = body, Title = of.Title };
+        Own = new Window { WindowDecorations = WindowDecorations.None, TransparencyLevelHint = [WindowTransparencyLevel.Transparent], Background = Brushes.Transparent, ShowActivated = false, ShowInTaskbar = false, CanResize = false, WindowStartupLocation = WindowStartupLocation.Manual, Content = _sized, Title = of.Title };
         TextOptions.SetTextRenderingMode(Own, TextRenderingMode.Antialias); Own.AddHandler(InputElement.KeyDownEvent, of.OnKey, RoutingStrategies.Tunnel); Own.Closing += (_, e) => { if (!_gone && !e.IsProgrammatic) { e.Cancel = true; of.Close(); } };
     }
+    /// As large as the app's other buttons.
+    public void Scale(double unit) { _unit = unit; _sized.LayoutTransform = unit == 1 ? null : new ScaleTransform(unit, unit); _outline = ""; }
     public void Open(bool above) { if (Own is not { } w) return; w.Topmost = above; w.Show(_of); if (w.ActualTransparencyLevel == WindowTransparencyLevel.None) w.Use(Avalonia.Controls.Primitives.TemplatedControl.BackgroundProperty, "IbSolid"); }
     public void Above(bool above) { if (Own != null) Own.Topmost = above; }
     public void Gone() { _gone = true; _fade.Stop(); Own?.Close(); Own = null; }
@@ -53,7 +55,7 @@ sealed class Hud
     /// Between bubbles the pointer reaches the film below.
     void Outline()
     {
-        if (!OperatingSystem.IsWindows() || _away || _gone || Own is not { } w || _body is not Floating all || w.TryGetPlatformHandle() is not { } h) return; double s = w.RenderScaling;
+        if (!OperatingSystem.IsWindows() || _away || _gone || Own is not { } w || _body is not Floating all || w.TryGetPlatformHandle() is not { } h) return; double s = w.RenderScaling * _unit;
         var said = s + "/" + string.Join("/", all.Children.Select(b => b.Bounds)); if (said == _outline) return; _outline = said; nint sum = CreateRectRgn(0, 0, 0, 0);
         foreach (var b in all.All) { var r = b.Bounds.Inflate(1.5); int d = (int)(2 * (b.Around(b.Bounds.Size) + 1.5) * s); var one = CreateRoundRectRgn((int)(r.X * s), (int)(r.Y * s), (int)Math.Ceiling(r.Right * s) + 1, (int)Math.Ceiling(r.Bottom * s) + 1, d, d); CombineRgn(sum, sum, one, 2); DeleteObject(one); }
         SetWindowRgn(h.Handle, sum, true);
@@ -63,19 +65,19 @@ sealed class Hud
         if (away == _away || Own is not { } w) return; _away = away;
         if (!OperatingSystem.IsWindows()) w.Position = away ? new(-9000, -9000) : _at; else if (w.TryGetPlatformHandle() is { } h) SetWindowRgn(h.Handle, away ? CreateRectRgn(0, 0, 0, 0) : 0, true); _outline = ""; Outline();
     }
-    public double High(Size window) => _body is Floating b ? b.HighAt(window) : FloatWindow.Top;
+    public double High(Size window) => (_body is Floating b ? b.HighAt(window / _unit) : FloatWindow.Top) * _unit;
     public void Shape(double corner) { if (_body is EdgeBar b && b.Corner != corner) { b.Corner = corner; b.InvalidateVisual(); } }
     public void Place(PixelPoint at, Size size)
     {
         if (Own is not { } w) return; if (Math.Abs(w.Width - size.Width) > 0.5 || Math.Abs(w.Height - size.Height) > 0.5 || double.IsNaN(w.Width)) { w.Width = size.Width; w.Height = size.Height; }
         _at = at; if (w.Position != at && (!_away || OperatingSystem.IsWindows())) w.Position = at;
     }
-    public PixelRect Box() => Own is { } w ? new(_at, PixelSize.FromSize(w.ClientSize, w.RenderScaling)) : _body.IsEffectivelyVisible ? new(_body.PointToScreen(default), PixelSize.FromSize(_body.Bounds.Size, _of.RenderScaling)) : default;
+    public PixelRect Box() => Own is { } w ? new(_at, PixelSize.FromSize(w.ClientSize, w.RenderScaling)) : _body.IsEffectivelyVisible ? new(_body.PointToScreen(default), PixelSize.FromSize(_body.Bounds.Size * _unit, _of.RenderScaling)) : default;
     /// Near one of its bubbles counts too, so that the way from the film to them does not make them go.
     public bool Holds(PixelPoint p)
     {
         if (!On || !(Box() is var box && box.Contains(p))) return false; if (_body is not Floating all) return true;
-        var at = (p - box.Position).ToPoint(Own?.RenderScaling ?? _of.RenderScaling); return all.All.Any(b => b.Bounds.Inflate(12).Contains(at));
+        var at = (p - box.Position).ToPoint((Own?.RenderScaling ?? _of.RenderScaling) * _unit); return all.All.Any(b => b.Bounds.Inflate(12).Contains(at));
     }
 }
 

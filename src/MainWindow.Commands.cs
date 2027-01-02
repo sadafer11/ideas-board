@@ -42,7 +42,7 @@ public sealed partial class MainWindow
             if (picked.Count == 1) { Add("run", "Open " + what, "Enter", () => _board.Open(picked[0])); Add("text", "Edit " + what, "F2", () => StartEdit(picked[0], false)); }
             Add("tag", "Tag " + what, "", () => ShowTags(picked)); if (_board.Sizable(picked)) Add("box", "Change the size of " + what, "", () => ShowSizes(picked)); Add("week", "Set a due date for " + what, "", () => AskDate(picked, null, _board.PickedRect().TopRight + new Vector(18, 0))); if (picked.Count == 1) Add("run", "Draw an arrow from " + what, "", () => _board.BeginArrow(picked[0]));
             Add("out", "Send " + what + " to another project", "Ctrl+M", () => ShowSend(picked)); if (picked.Count > 1) Add("tidy", "Tidy up " + what, "Ctrl+L", () => ShowTidy(here, picked));
-            Add("run", "Change the color of " + what, "", () => ShowColors(picked)); if (picked.Any(n => n.IsProject && n.Album == null)) Add("board", "Change the shape of " + what, "", () => ShowShapes(picked)); Add("run", "Duplicate " + what, "Ctrl+D", () => _board.Duplicate(picked));
+            Add("run", "Change the color of " + what, "", () => ShowColors(picked)); if (picked.Any(BoardView.Shaped)) Add("board", "Change the shape of " + what, "", () => ShowShapes(picked)); Add("run", "Duplicate " + what, "Ctrl+D", () => _board.Duplicate(picked));
             Add("board", "Put " + what + " in a new project", "Ctrl+G", () => _board.PutTogether(picked));
             if (here.Parent != null) Add("run", "Move " + what + " out of this project", "", () => _board.MoveOut(picked));
             Add("trash", "Delete " + what, "Del", () => Delete(picked));
