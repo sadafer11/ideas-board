@@ -54,6 +54,8 @@ public static class SpotifyPlayer
 #else
     const string Script = "https://sdk.scdn.co/spotify-player.js";
 #endif
+    /// What this app is called in the list of devices, here and in Spotify itself.
+    public const string DeviceName = "Ideas Board";
     /// m, flip and go are named as on the page for the person's own films, so that the same buttons work with both.
     static string Page => """
         <!doctype html><meta charset=utf-8><title>Ideas Board</title><body><script>

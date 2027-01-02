@@ -47,7 +47,7 @@ public static class Templates
         new("To-do list", "Now, next and later", () => Project("To do", 1,
             [List("Now", "What you are doing today, one per line")], [List("Next", "What comes after that")], [List("Later", "What can wait")])),
         new("Brainstorm", "One question, many ideas", () => Project("Brainstorm", 13,
-            [Text("The question", "What do you want ideas for?")], [Group("Ideas", Text("An idea", "Anything goes"), Text("Another one", "Double-click beside it for more"))], [Text("Best ones", "Drag your favorites in here")])),
+            [Text("The question", "What do you want ideas for?")], [Group("Ideas", Text("An idea", "Anything goes"), Text("Another one", "Press Add for more"))], [Text("Best ones", "Drag your favorites in here")])),
         new("Moodboard", "A look and a feeling", () => Project("Moodboard", 10,
             [Text("Pictures", "Drop or paste pictures in here")], [Text("Colors", "Colors that belong to it")], [Text("Words", "Three words for how it should feel")])),
         new("Decision", "Options side by side", () => Project("Decision", 11,

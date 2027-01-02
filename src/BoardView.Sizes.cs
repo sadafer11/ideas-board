@@ -7,8 +7,8 @@ public sealed partial class BoardView
     static readonly double[] Notes_ = [180, 260, 360, 500], Pictures_ = [150, 260, 400, 600], Projects_ = [240, 340, 460, 640], Marks_ = [100, 160, 240, 360];
     const double NoteTall = 0.62, ProjectTall = 0.64, BoxTall = 0.65;
 
-    static bool Even(Note n) => n.IsProject && n.Form is Shape.Circle or Shape.Square or Shape.Hexagon;
-    static double High(Note n, double w) => n.Kind == ElementKind.Image ? 0 : !n.IsProject ? w * NoteTall : n.Form switch { Shape.Circle or Shape.Square => w, Shape.Hexagon => w * 0.87, Shape.Pill => w * 0.5, _ => w * ProjectTall };
+    static bool Even(Note n) => n.IsProject && n.Form is Shape.Circle or Shape.Square;
+    static double High(Note n, double w) => n.Kind == ElementKind.Image ? 0 : !n.IsProject ? w * NoteTall : n.Form switch { Shape.Circle or Shape.Square => w, Shape.Pill => w * 0.5, _ => w * ProjectTall };
     static bool CanSize(Note n) => n.Album == null && n.Parent?.Album == null;
     static double WidthOf(Note n, int size) => (n.Kind == ElementKind.Image ? Pictures_ : n.IsProject ? Projects_ : Notes_)[size];
 
@@ -25,7 +25,7 @@ public sealed partial class BoardView
     {
         var c = n.Box.Center;
         if (n.IsProject) { n.SetBox(new(c.X - w / 2, c.Y - h / 2, w, h)); return; }
-        n.W = w; if (n.Kind == ElementKind.Image) n.H = n.IsRoundPicture || n.MediaW <= 0 ? w : w * n.MediaH / n.MediaW; else { n.Least = h; Measure(n); }
+        n.W = w; if (n.Kind == ElementKind.Image) n.H = w * n.Tall; else { n.Least = h; Measure(n); }
         n.X = c.X - n.W / 2; n.Y = c.Y - n.H / 2;
     }
     void Resized(IReadOnlyList<Note> list, Action<Note> how, bool level = false)

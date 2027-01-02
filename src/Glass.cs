@@ -50,6 +50,7 @@ public static class Wall
         if (theme >= 50) return theme - 50 is var k && k < 7 ? PlainWall + new[] { 0, 1, 4, 6, 5, 7, 8 }[k] : PlainOwn;
         return style == Skin.Liquid ? theme >= Waves.All.Length ? Own : Liquid + theme : theme;
     }
+    public static string NameOf(int which) => which == Own || which == LiquidOwn ? "My desktop" : which == PlainOwn ? "Your own color" : IsPlain(which) ? Plains[which - PlainWall].Name : which >= Liquid ? Waves.All[which - Liquid].Name : "Soft " + All[which].Name.ToLowerInvariant();
     /// A color of the person's own: light or dark enough for the words on it.
     public static Color OwnColor(double hue, double strength, bool dark) => dark ? new HslColor(1, hue, strength * 0.6, 0.11).ToRgb() : new HslColor(1, hue, strength * 0.85, 0.90).ToRgb();
     static (SKImage, Color) Flat(int k, bool dark, int wide)
@@ -205,7 +206,6 @@ sealed class EdgeOperation(Rect box, Shape form, double round, Color light, doub
         if (context.TryGetFeature<ISkiaSharpApiLeaseFeature>() is not { } feature) return; using var lease = feature.Lease(); var c = lease.SkCanvas; double o = strength * lease.CurrentOpacity;
         using var path = new SKPath(); var r = new SKRect((float)box.X, (float)box.Y, (float)box.Right, (float)box.Bottom); float x = r.MidX, y = r.Top;
         if (form == Shape.Circle) { path.AddArc(r, -90, 359.9f); }
-        else if (form == Shape.Hexagon) { var p = Shapes.Corners(box); path.MoveTo(x, y); foreach (int i in new[] { 1, 2, 3, 4, 5, 0 }) path.LineTo((float)p[i].X, (float)p[i].Y); path.Close(); }
         else
         {
             float q = (float)Math.Min(round, Math.Min(box.Width, box.Height) / 2); path.MoveTo(x, y);
@@ -231,6 +231,8 @@ public static class Glass
     static double Body => Look.Liquid ? Palette.Dark ? 0.73 - 0.40 * Settings.Now.ClearNow : 0.70 - 0.55 * Settings.Now.ClearNow : Palette.Dark ? 0.86 - 0.19 * Settings.Now.GlassClear : 0.88 - 0.22 * Settings.Now.GlassClear;
     /// How a panel looks with this color behind it.
     public static Color Over(Color behind) => Look.Liquid ? Palette.Mix(Palette.Dark ? Palette.Mix(Colors.Black, behind, LiquidOperation.Keep) : LiquidOperation.Lifted(behind), Dye, Body) : Palette.Mix(behind, Dye, Body);
+    /// How solid a layer large panels with many words have on their glass. With "See-through" on there is hardly any, so that what is behind them comes through as it does in a menu.
+    public static double Veil => !Look.Glass ? 0 : Settings.Now.SeeThrough > 0 ? Look.Liquid ? 0.16 : 0.06 : Look.Liquid ? 0.66 : 0.3;
     internal static Color Dye => Palette.Dark ? Palette.Mix(Palette.Root, Colors.Black, 0.25) : Palette.Mix(Palette.Root, Colors.White, 0.78);
     public static void Draw(DrawingContext g, Rect box, double round, bool see = true, Color? tint = null, double more = 0)
     {

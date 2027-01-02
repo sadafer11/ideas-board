@@ -25,6 +25,8 @@ public static class DotIcon
         ["plus"] = [".......", "...#...", "...#...", ".#####.", "...#...", "...#...", "......."],
         ["minus"] = [".......", ".......", ".......", ".#####.", ".......", ".......", "......."],
         ["min"] = [".......", ".......", ".......", ".......", ".......", ".#####.", "......."],
+        ["full"] = ["....###", ".....##", "....#.#", ".......", "#.#....", "##.....", "###...."],
+        ["unfull"] = ["....#.#", "....##.", "....###", ".......", "###....", ".##....", "#.#...."],
         ["max"] = [".......", ".#####.", ".#...#.", ".#...#.", ".#...#.", ".#####.", "......."],
         ["restore"] = ["..#####", "......#", "#####.#", "#...#.#", "#...#.#", "#...#..", "#####.."],
         ["close"] = [".......", ".#...#.", "..#.#..", "...#...", "..#.#..", ".#...#.", "......."],
@@ -91,6 +93,11 @@ public static class DotIcon
         ["mute"] = ["...#...", "..##...", "####.#.", "####..#", "####.#.", "..##...", "...#..."],
         ["pin"] = ["...##..", "...###.", "..#..##", ".#..#..", "#####..", "..#....", ".#....."],
         ["draw"] = ["..##...", ".#..#..", ".#..#..", "..##.++", ".....++", "##...++", "##....."],
+        ["devices"] = [".######", ".#....#", "###...#", "#.#...#", "#.#####", "#.#.#..", "#####.."],
+        ["pc"] = ["#######", "#.....#", "#.....#", "#.....#", "#######", "...#...", ".#####."],
+        ["phone"] = [".#####.", ".#...#.", ".#...#.", ".#...#.", ".#...#.", ".#.#.#.", ".#####."],
+        ["soundbox"] = [".#####.", ".#.#.#.", ".#...#.", ".#.#.#.", ".##.##.", ".#.#.#.", ".#####."],
+        ["drawer"] = [".#####.", ".#...#.", "#.....#", "##...##", "#.+++.#", "#.....#", "#######"],
         ["more"] = [".......", ".......", ".......", ".#.#.#.", ".......", ".......", "......."],
     };
 
@@ -179,6 +186,11 @@ public sealed class DotSlider : Control
 /// The parts every panel is made of, all in the board's own look.
 public static class Ui
 {
+    /// How large the person wants the app's own buttons, panels and words.
+    public static double Unit = 1;
+    /// How many points of the screen there are to one of this control, for pictures that have to be sharp.
+    public static double Sharp(Visual v) => TopLevel.GetTopLevel(v) is { } top ? top.RenderScaling * (v.TransformToVisual(top)?.M11 is > 0.1 and var by ? by : 1) : 1;
+
     /// Colors and shapes of the few ready-made controls in use. Everything named here follows the theme.
     public static void Apply()
     {
@@ -208,7 +220,7 @@ public static class Ui
         Set(Palette.SoftInk, "ScrollBarThumbFillPointerOver", "ScrollBarThumbFillPressed");
         Set(Palette.Fade(Palette.Accent, 0.32), "TextControlSelectionHighlightColor");
         foreach (var k in new[] { "TextControlBorderThemeThickness", "TextControlBorderThemeThicknessFocused", "ButtonBorderThemeThickness" }) r[k] = new Thickness(0);
-        r["OverlayCornerRadius"] = new CornerRadius(Rounds.Value(Rounds.Item)); foreach (var k in Rounds.All) r[k] = new CornerRadius(Rounds.Value(k)); r["ToolTipBorderThemeThickness"] = new Thickness(1); r["ToolTipContentThemeFontSize"] = 12.5;
+        r["OverlayCornerRadius"] = new CornerRadius(Rounds.Value(Rounds.Item)); foreach (var k in Rounds.All) r[k] = new CornerRadius(Rounds.Value(k)); r["ToolTipBorderThemeThickness"] = new Thickness(1); r["ToolTipContentThemeFontSize"] = 12.5 * Unit;
         r["MenuFlyoutItemThemePadding"] = new Thickness(14, 7); r["ContentControlThemeFontFamily"] = Look.Buttons; r["SystemAccentColor"] = Palette.Accent;
     }
 
@@ -252,6 +264,9 @@ public static class Ui
         return b;
     }
 
+    /// A button with a soft ground of its own, so that it does not read as plain words.
+    public static Button Soft(Button b) { b.Padding = new Thickness(14, 8); return b.Use(Button.BackgroundProperty, "IbGround"); }
+
     /// Something that is on or off.
     public static Button Switch(bool on, string name, Action act)
     {
@@ -261,9 +276,9 @@ public static class Ui
     }
 
     /// A row in a menu.
-    public static Button Row(string text, string? keys, Action act)
+    public static Button Row(string text, string? keys, Action act, string? icon = null)
     {
-        var line = new DockPanel();
+        var line = new DockPanel(); if (icon != null) { var i = new Icon(icon, 15, true) { Margin = new Thickness(0, 0, 12, 0) }; DockPanel.SetDock(i, Dock.Left); line.Children.Add(i); }
         if (keys != null) { var k = Words(keys, 12, "IbSoft"); k.Margin = new Thickness(26, 0, 0, 0); DockPanel.SetDock(k, Dock.Right); line.Children.Add(k); }
         line.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
         var b = Btn(line, text, act); ToolTip.SetTip(b, null); b.HorizontalAlignment = HorizontalAlignment.Stretch; b.HorizontalContentAlignment = HorizontalAlignment.Stretch; b.Padding = new Thickness(13, 8);

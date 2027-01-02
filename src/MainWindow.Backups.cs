@@ -27,7 +27,7 @@ public sealed partial class MainWindow
             TextBlock Say(string s, string color = "IbSoft") { var t = Words(s, 13, color, Look.Text); t.TextWrapping = TextWrapping.Wrap; t.Margin = new Thickness(6, 2, 6, 4); page.Children.Add(t); return t; }
             page.Children.Add(new Border { Child = Words("Backups", 16, "IbInk", Look.Title), Margin = new Thickness(6, 2, 0, 0) }); Say("A copy of your boards every day. The last two weeks are kept, and one a week for half a year.");
             if ((note ?? Backups.Trouble) is { } n) Say(n, "IbAccent");
-            page.Children.Add(Btn("Back up now", "Saves a copy of this moment", async () => { if (!SaveNow()) return; Fill("Saving…"); var p = await Backups.Make(true); Fill(p); }));
+            Row2(Btn("Back up now", "Saves a copy of this moment", async () => { if (!SaveNow()) return; Fill("Saving…"); var p = await Backups.Make(true); Fill(p); }));
             var rows = new StackPanel();
             foreach (var b in Backups.List())
             {
@@ -56,7 +56,7 @@ public sealed partial class MainWindow
                 if (got.FirstOrDefault()?.TryGetLocalPath() is { } p) LookAt(p, System.IO.File.GetLastWriteTime(p));
             }));
         }
-        void Row2(params Control[] all) { var w = new WrapPanel(); w.Children.AddRange(all); page.Children.Add(w); }
+        void Row2(params Button[] all) { var w = new WrapPanel { Margin = new Thickness(6, 2, 0, 4) }; foreach (var b in all) { Soft(b); b.Margin = new Thickness(0, 0, 7, 5); } w.Children.AddRange(all); page.Children.Add(w); }
         async Task CopyInto(string folder) { Settings.Now.BackupInto = folder; SaveSoon(); Fill("Copying…"); Fill(await Backups.Make(false)); }
         Fill(); Pop(page, new Point(Bounds.Width / 2, 90), center: true, closed: () => open = false);
     }
@@ -66,11 +66,13 @@ public sealed partial class MainWindow
     {
         ClosePop(); var found = await Task.Run(() => Backups.Read(path)); if (found == null) { Tell("This backup could not be read."); return; }
         var here = Boards.Open.Id; BoardEntry? show = null; string day = " on " + when.Day + " " + Months[when.Month - 1][..3];
+        // What was in the drawer comes as a project of its own, on the board that is shown.
+        if (Backups.DrawerOf(path) is { Count: > 0 } kept && (found.Find(f => f.Board.Id == here).File ?? found[0].File) is { } first) BoardView.AddProject(first.Root, "Drawer", kept.Select(i => i.Note).ToList());
         try
         {
             foreach (var (b, f) in found)
             {
-                Backups.BringPictures(f, path); string name = b.Name + day; for (int i = 2; Boards.All.Any(o => o.Name == name); i++) name = b.Name + day + " " + i;
+                f.Inbox = null; Backups.BringPictures(f, path); string name = b.Name + day; for (int i = 2; Boards.All.Any(o => o.Name == name); i++) name = b.Name + day + " " + i;
                 f.Root.Title = name; var made = Boards.Add(name); Store.Write(f, Boards.FolderFor(made)); if (show == null || b.Id == here) show = made;
             }
         }
@@ -84,7 +86,7 @@ public sealed partial class MainWindow
         if (at < 0) { Tell(found == null ? "This backup could not be read. Nothing was changed." : "The board you are in is not in this backup. Nothing was changed."); return; }
         // The way it is now is kept first. Without that, nothing happens.
         if (await Backups.Make(true) is { } problem && !problem.StartsWith("The folder for", StringComparison.Ordinal) && !problem.StartsWith("The second", StringComparison.Ordinal)) { Tell(problem + " So nothing was changed."); return; }
-        if (!SaveNow()) return; var file = found![at].File; Backups.BringPictures(file, path);
+        if (!SaveNow()) return; var file = found![at].File; file.Inbox = null; Backups.BringPictures(file, path);
         _toolsFor = null; _crumbFor = null; _board.Show(file); SaveNow(); _board.RefreshFilms(); _board.RefreshUpcoming(); Sync(); _board.Focus();
         Tell("The board is back to how it was. How it was before this is the newest one in Backups.");
     }

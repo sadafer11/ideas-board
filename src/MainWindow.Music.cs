@@ -16,16 +16,14 @@ namespace IdeasBoard;
 /// The music menu at the right of the board: what plays, what comes next, and where more of it is.
 public sealed partial class MainWindow
 {
-    const double MusicWide = 352; readonly MusicPlayer _music = new(); Pane _musicBox = null!, _handle = null!; PlayerFace _face = null!; bool _musicOpen, _musicLeft; int _tab;
+    const double MusicWide = Side.Wide; readonly MusicPlayer _music = new(); Side _musicSide = null!; Pane _musicBox => _musicSide.Box; Pane _handle = null!; PlayerFace _face = null!; bool _musicOpen => _musicSide.Open; bool _musicLeft; int _tab;
     readonly CoverFace _mCover = new(), _mSmall = new() { Width = 40, Height = 40 }; readonly TextBlock _mTitle = Words("", 17, "IbInk", Look.Project), _mBy = Words("", 13, "IbSoft"), _mAt = Words("0:00", 12, "IbSoft"), _mOf = Words("0:00", 12, "IbSoft"), _mSum = Words("", 12.5, "IbSoft"), _mNote = Words("", 13, "IbSoft");
     readonly DotSlider _mTime = new(0, 1, 0), _mVolume = new(0, 1, Settings.Now.Loud); double _mBefore = 1; DateTime _mMoved;
     readonly Icon _mPlay = new("play", 24, true), _mPlay2 = new("play", 15, true), _mLoud = new("speaker", 16, true), _mAgain = new("repeat", 18, true); Button _mMix = null!, _mRepeat = null!, _mNext = null!, _mNext2 = null!, _mMore = null!, _mClear = null!, _mSort = null!, _mFolders = null!, _mAdd = null!, _mAll = null!, _mAny = null!, _mLink = null!;
-    readonly TrackRows _mRows = new(); readonly ScrollViewer _mScroll = new() { HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, BringIntoViewOnFocusChange = false }; readonly Border _mTabs = new(), _mTint = new() { Height = 300, VerticalAlignment = VerticalAlignment.Top, IsHitTestVisible = false }; Border _mFindBox = null!;
-    readonly TextBox _mFind = new() { FontSize = 13, Padding = new Thickness(9, 6), VerticalAlignment = VerticalAlignment.Center }; readonly Border _mVeil = new Border { IsHitTestVisible = false }.Use(Border.BackgroundProperty, "IbSolid"); bool _spotTab;
+    readonly TrackRows _mRows = new(); readonly ScrollViewer _mScroll = new() { HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, BringIntoViewOnFocusChange = false }; readonly Border _mTabs = new(); Border _mFindBox = null!;
+    readonly TextBox _mFind = new() { FontSize = 13, Padding = new Thickness(9, 6), VerticalAlignment = VerticalAlignment.Center }; bool _spotTab;
     /// The playlist or album that was started as a whole, so that its line shows it.
     string? _mFrom; List<string> _mFiles = []; string? _mArt;
-    /// What the panel takes from the right side.
-    double MusicRoom => _musicOpen ? MusicWide + 12 : 0;
     /// What the music and the page of songs leave free below them, so that the bar at the bottom stays in sight. A low window has no room for that.
     double Foot => Bounds.Height < 600 ? 14 : 30 + Math.Max(44, (Drawing ? _pens : _dock).Bounds.Height);
 
@@ -42,7 +40,7 @@ public sealed partial class MainWindow
         var loud = Big(_mLoud, "Sound on or off", 32, () => { if (_mVolume.Value > 0) { _mBefore = _mVolume.Value; MusicLoud(0); } else MusicLoud(_mBefore > 0 ? _mBefore : 1); }); _mVolume.Changed += MusicLoud; var sound = new DockPanel { Children = { loud, _mVolume } }; _mSound = (sound, loud);
         var words = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center, Children = { _mTitle, _mBy } }; _face = new PlayerFace(_mCover, words, time, buttons, sound);
 
-        var close = IconBtn("right", "Put the music away. It plays on (Ctrl+J)", () => OpenMusic(false)); _mMore = IconBtn("more", "More", () => From(_mMore, ShowMusicMenu)); var head = new DockPanel { Height = 40, Margin = new Thickness(0, 0, -8, 4), Children = { Docked(close, Dock.Right), Docked(_mMore, Dock.Right), Words("Music", 17, "IbInk", Look.Project) } };
+        _mMore = IconBtn("more", "More", () => From(_mMore, ShowMusicMenu));
         _mFindBox = new Border { Height = 34, VerticalAlignment = VerticalAlignment.Center, [!Border.CornerRadiusProperty] = Rounds.Of(Rounds.Field), Child = new DockPanel { Margin = new Thickness(11, 0, 2, 0), Children = { Docked(new Icon("search", 14, true), Dock.Left), _mFind } } }.Use(Border.BackgroundProperty, "IbGround"); _mFind[!TextBox.CornerRadiusProperty] = Rounds.Of(Rounds.Field);
         _mAdd = IconBtn("plus", "Add sound files from this PC to the queue", () => _ = ChooseSounds()); _mClear = Btn("Clear", "Take out all that comes next", _music.Queue.Clear); _mClear.FontSize = 12.5;
         _mAny = IconBtn("shuffle", "Play all of these in a mixed order", () => PlaySounds(-1)); _mSort = IconBtn("sort", "The order of the songs", () => From(_mSort, ShowSoundOrders)); _mFolders = IconBtn("folder", "The folders the songs come from", () => From(_mFolders, ShowSoundFolders));
@@ -50,9 +48,8 @@ public sealed partial class MainWindow
         var line = new DockPanel { Height = 40, Margin = new Thickness(0, 6, -4, 2), Children = { Docked(new StackPanel { Orientation = Orientation.Horizontal, Children = { _mClear, _mAdd, _mAny, _mSort, _mFolders } }, Dock.Right), new Panel { Children = { _mSum, _mFindBox } } } };
         _mNote.TextWrapping = TextWrapping.Wrap; _mNote.Margin = new Thickness(4, 14, 4, 12); _mNote.LineHeight = 19; _mAll = Btn("", "", () => _mAct?.Invoke()); _mLink = Btn("", "", () => _mAct2?.Invoke()); foreach (var b in new[] { _mAll, _mLink }) { b.Padding = new Thickness(14, 8); b.HorizontalAlignment = HorizontalAlignment.Left; b.Use(Button.BackgroundProperty, "IbGround"); }
         var empty = new StackPanel { Spacing = 8, VerticalAlignment = VerticalAlignment.Top, Children = { _mNote, _mAll, _mLink } }; _mEmpty = empty; _mRows.VerticalAlignment = VerticalAlignment.Top; _mScroll.Content = _mRows; _mScroll.Margin = new Thickness(-8, 0, -12, 0); _mScroll.Padding = new Thickness(0, 0, 4, 0);
-        var body = new DockPanel { Margin = new Thickness(18, 8, 18, 10), Children = { Docked(head, Dock.Top), Docked(_face, Dock.Top), Docked(_mTabs, Dock.Top), Docked(line, Dock.Top), new Panel { Children = { _mScroll, empty } } } }; _mTabs.Margin = new Thickness(0, 10, 0, 0);
-        _musicBox = Panel(new Border { ClipToBounds = true, [!Border.CornerRadiusProperty] = Rounds.Of(Rounds.Panel), Child = new Panel { Children = { _mVeil, _mTint, body } } }); _musicBox.Padding = default; _musicBox.Width = MusicWide; _musicBox.HorizontalAlignment = HorizontalAlignment.Right; _musicBox.Margin = new Thickness(0, BarHeight, 12, 14); _musicBox.IsVisible = false; _musicBox.BoxShadow = BoxShadows.Parse("0 14 34 -14 #40000000");
-        _musicBox.Transitions = [new TransformOperationsTransition { Property = RenderTransformProperty, Duration = TimeSpan.FromMilliseconds(220), Easing = new CubicEaseOut() }];
+        var body = new DockPanel { Children = { Docked(_face, Dock.Top), Docked(_mTabs, Dock.Top), Docked(line, Dock.Top), new Panel { Children = { _mScroll, empty } } } }; _mTabs.Margin = new Thickness(0, 10, 0, 0);
+        _musicSide = new("Music", "Put the music away. It plays on (Ctrl+J)", body, () => OpenMusic(false)); _musicSide.Tools.Children.Insert(0, _mMore); _musicSide.Tools.Children.Insert(0, DeviceButton()); _musicSide.Closed = () => _musicLeft = _music.Now != null;
 
         // While the panel is away, a small handle at the edge has the two buttons one needs most.
         var show = Big(_mSmall, "Open the music", 44, () => OpenMusic(true)); show.Width = show.Height = 44; var flip = Big(_mPlay2, "Play or pause", 36, MusicFlip); _mNext2 = Big(new Icon("next", 14, true), "The next song", 36, _music.Next);
@@ -60,9 +57,9 @@ public sealed partial class MainWindow
         foreach (var b in new[] { show, flip, _mNext2 }) ToolTip.SetPlacement(b, PlacementMode.Left);
 
         _mScroll.ScrollChanged += (_, _) => SeeRows(); _mScroll.SizeChanged += (_, _) => SeeRows(); _mFind.TextChanged += (_, _) => FillRows(); _mFind.KeyDown += (_, e) => { if (e.Key is Key.Down or Key.Enter) { _mRows.Focus(); e.Handled = true; } };
-        _mRows.Plays += i => RowPlays(i); _mRows.Opens += RowOpens; _mRows.Extras += RowExtra; _mRows.More += (i, p) => ShowRowMenu(i, _mRows.TranslatePoint(p, this) ?? default); _mRows.Moves += (from, to) => { int first = RowAt(0); if (first >= 0) _music.Queue.Move(first + from, first + to); };
+        _mRows.Plays += i => RowPlays(i); _mRows.Opens += RowOpens; _mRows.Extras += RowExtra; _mRows.More += (i, p) => ShowRowMenu(i, _mRows.TranslatePoint(p, _frame) ?? default); _mRows.Moves += (from, to) => { int first = RowAt(0); if (first >= 0) _music.Queue.Move(first + from, first + to); };
         _music.Changed += MusicChanged; _music.Moved += MusicMoved; _music.Started += () => { foreach (var f in _floats) f.Pause(); }; _music.Wrong = NotPlayed; _music.Skipped = (why, t) => Tell(why == "gone" ? "“" + t.Title + "” is no longer where it was, so the next song plays." : "“" + t.Title + "” could not be played here, so the next song plays.", true); _music.OpenPage = Start; _music.HorizontalAlignment = HorizontalAlignment.Stretch; Pictures.Loaded += () => { if (_musicOpen) PaintMusic(); };
-        foreach (var v in new Control[] { _popLayer, _settings, _search, _week, _log, _tour }) v.PropertyChanged += (_, e) => { if (e.Property == IsVisibleProperty) PlacePage(); };
+        foreach (var v in new Control[] { _popLayer, _tour }) v.PropertyChanged += (_, e) => { if (e.Property == IsVisibleProperty) PlacePage(); };
         MusicLook(); MusicChanged();
     }
     (DockPanel Box, Button Loud) _mSound; StackPanel _mEmpty = null!; Action? _mAct, _mAct2;
@@ -72,15 +69,10 @@ public sealed partial class MainWindow
     void ToggleMusic() => OpenMusic(!_musicOpen);
     void OpenMusic(bool open)
     {
-        if (open == _musicOpen) return; FinishEdit(true); _musicOpen = open; _musicLeft = !open && _music.Now != null; static TransformOperations At(double x) => TransformOperations.Parse("translateX(" + (int)x + "px)");
-        if (open)
-        {
-            if (_settings.IsVisible) ToggleSettings(); _musicBox.RenderTransform = At(MusicWide + 24); _musicBox.IsVisible = true; SizeMusic(); if (_tab == 0 && _music.Now == null) _tab = HasLibrary ? 1 : 2; PutTabs(); PaintMusic(); Dispatcher.UIThread.Post(() => _musicBox.RenderTransform = At(0), DispatcherPriority.Background);
-        }
-        else { _musicBox.RenderTransform = At(MusicWide + 24); DispatcherTimer.RunOnce(() => { if (!_musicOpen) _musicBox.IsVisible = false; }, TimeSpan.FromMilliseconds(230)); if (_musicBox.IsKeyboardFocusWithin) _board.Focus(); }
-        if (SongsOpen) SizeSongs(); ShowHandle(); PlacePage(); Sync();
+        if (open == _musicOpen) return; if (!open) { CloseSide(_musicSide); return; }
+        _musicLeft = false; if (_tab == 0 && _music.Now == null) _tab = HasLibrary ? 1 : 2; OpenSide(_musicSide, false); SizeMusic(); PutTabs(); PaintMusic();
     }
-    void ShowHandle() => _handle.IsVisible = !_musicOpen && _music.Now != null;
+    void ShowHandle() => _handle.IsVisible = _side == null && _music.Now != null;
     bool HasLibrary => AddIns.On(AddIns.Spotify) && Sets.From(Sets.Spotify).Any();
 
     void SizeMusic()
@@ -91,26 +83,34 @@ public sealed partial class MainWindow
     /// The map and the bar at the bottom make room for the panel where there is some.
     void PlaceMusic()
     {
-        double side = MusicRoom, wide = Bounds.Width; _board.Side = side; bool low = Foot < 20; var fit = new Thickness(0, BarHeight, 12, Foot); if (_musicBox.Margin != fit) { _musicBox.Margin = fit; SizeMusic(); } if (SongsOpen) SizeSongs(); foreach (var bar in new[] { _dock, _pens }) { double over = side == 0 || !low ? 0 : Math.Max(0, wide / 2 + bar.Bounds.Width / 2 + 14 - (wide - side)); var m = new Thickness(14, 14, 14 + Math.Min(2 * over, Math.Max(0, wide - bar.Bounds.Width - 28)), 18); if (bar.Margin != m) bar.Margin = m; }
+        PlaceDrawer(); double side = MusicRoom, wide = Bounds.Width; _board.Side = side; bool low = Foot < 20; var fit = new Thickness(0, BarHeight, 12, Foot); if (_musicBox.Margin != fit) { foreach (var s in Sides) s.Box.Margin = fit; SizeMusic(); }
         // Where the map does not fit beside the bar, it goes over it.
-        bool beside = side == 0 || wide - side - (wide / 2 + _dock.Bounds.Width / 2) > MiniMap.SmallW + 30, room = beside || !low && _board.Free < wide; var k = new Thickness(0, 0, 16 + side, beside ? 18 : Foot); if (_map.Margin != k) _map.Margin = k; if (!room) _map.IsVisible = false;
+        bool beside = side == 0 || wide - side - (wide / 2 + _dock.Bounds.Width / 2) > MiniMap.SmallW + 30, room = beside || !low && _board.Free < wide; var k = new Thickness(0, 0, 16 + side, beside ? 18 : Foot); if (_map.Margin != k) _map.Margin = k; if (!room) _map.IsVisible = false; PlaceBars();
+    }
+    /// The bar at the bottom glides to the left when the map grows over it, or a panel does in a low window, and back again.
+    void PlaceBars()
+    {
+        double wide = Bounds.Width, room = wide - 14 - (Foot < 20 ? MusicRoom : 0);
+        if (_map.IsVisible && _map.Margin.Bottom < 20) room = Math.Min(room, wide - _map.Margin.Right - _map.Width - 10);
+        foreach (var bar in new[] { _dock, _pens }) { double over = Math.Max(0, wide / 2 + bar.Bounds.Width / 2 - room); var m = new Thickness(14, 14, 14 + Math.Min(2 * over, Math.Max(0, wide - bar.Bounds.Width - 28)), 18); if (bar.Margin != m) bar.Margin = m; }
+        PlaceCorner();
     }
     /// After a change of style.
-    void MusicLook() { _mTitle.FontFamily = Look.Project; _mTitle.FontSize = Look.ProjectSize(18); _mVeil.Opacity = Look.Liquid ? 0.66 : Look.Glass ? 0.3 : 0; if (_musicOpen) PaintMusic(); }
+    void MusicLook() { _mTitle.FontFamily = Look.Project; _mTitle.FontSize = Look.ProjectSize(18); foreach (var s in Sides) s.Restyle(); DrawerLook(); if (_musicOpen) PaintMusic(); }
     /// A page that shows itself lies over everything else of the window, so it goes out of the way.
     void PlacePage()
     {
-        if (!_music.IsPage) return; bool seen = _musicOpen && _musicBox.IsVisible && !_popLayer.IsVisible && !_settings.IsVisible && !_search.IsVisible && !_week.IsVisible && !_log.IsVisible && !_tour.IsVisible && _photoOf == null; var at = _face.TranslatePoint(default, _music); _music.Put(seen && at is { } p && _face.Bounds.Width > 50 ? new Rect(Bounds.Width - 12 - MusicWide + 18, p.Y, _face.Bounds.Width, _face.Side) : null);
+        if (!_music.IsPage) return; bool seen = _musicOpen && _musicBox.IsVisible && !_popLayer.IsVisible && !_tour.IsVisible && _photoOf == null; var at = _face.TranslatePoint(default, _music); _music.Put(seen && at is { } p && _face.Bounds.Width > 50 ? new Rect((Bounds.Width - 12 - MusicWide + 18) * _unit, p.Y, _face.Bounds.Width * _unit, _face.Side * _unit) : null);
     }
 
     // ---------- what plays ----------
 
     void MusicFlip() { if (_music.Now != null) _music.Flip(); }
-    void MusicLoud(double v) { _mVolume.Value = v; Settings.Now.Loud = v; _mLoud.Name2 = v > 0 ? "speaker" : "mute"; _mLoud.InvalidateVisual(); _music.Sound(v); SaveSoon(); }
+    void MusicLoud(double v) { _mVolume.Value = v; _mLoud.Name2 = v > 0 ? "speaker" : "mute"; _mLoud.InvalidateVisual(); if (_music.There) { _music.SoundThere(v); return; } Settings.Now.Loud = v; _music.Sound(v); SaveSoon(); }
     void MusicChanged()
     {
         var now = _music.Now; var q = _music.Queue; var inside = _music.Inside; _mTitle.Text = inside?.Title ?? now?.Title ?? ""; _mBy.Text = _music.Waiting && now?.IsWhole == true && inside == null ? "Starting…" : inside?.By ?? (now == null ? "" : now.By.Length > 0 ? now.By : now.Album); ToolTip.SetTip(_mTitle, _mTitle.Text == "" ? null : _mTitle.Text);
-        foreach (var i in new[] { _mPlay, _mPlay2 }) { i.Name2 = _music.Still ? "play" : "pause"; i.InvalidateVisual(); } _mLoud.Name2 = _mVolume.Value > 0 ? "speaker" : "mute";
+        foreach (var i in new[] { _mPlay, _mPlay2 }) { i.Name2 = _music.Still ? "play" : "pause"; i.InvalidateVisual(); } DeviceChanged(); _mLoud.Name2 = _mVolume.Value > 0 ? "speaker" : "mute";
         void Mark(Button b, bool on, string tip) { if (on) { b.Use(Button.ForegroundProperty, "IbAccent"); b.Use(Button.BackgroundProperty, "IbChosen"); } else { b.Use(Button.ForegroundProperty, "IbInk"); b.Background = Brushes.Transparent; } ToolTip.SetTip(b, tip); }
         Mark(_mMix, q.Mixed, q.Mixed ? "Back to the usual order" : "Mix the songs"); _mAgain.Name2 = q.Again == MusicQueue.Repeat.One ? "repeat1" : "repeat"; Mark(_mRepeat, q.Again != MusicQueue.Repeat.Off, q.Again switch { MusicQueue.Repeat.Off => "Repeat all of them", MusicQueue.Repeat.All => "Repeat this song", _ => "Stop repeating" });
         foreach (var b in new[] { _mNext, _mNext2 }) { b.IsHitTestVisible = _music.CanNext; b.Opacity = _music.CanNext ? 1 : 0.35; }
@@ -125,7 +125,7 @@ public sealed partial class MainWindow
         string? file = inside == null ? t?.Cover : null; var url = inside != null ? inside.Art : t?.Pictures.FirstOrDefault(); if (file == null && !string.IsNullOrEmpty(url)) file = Films.Kept(url)?.File; if (file != null || string.IsNullOrEmpty(url)) Show(file); else try { var got = await Films.Poster(url); if (key == _mArt) Show(got?.File); } catch (Exception e) when (e is System.Net.Http.HttpRequestException or OperationCanceledException or IOException or UnauthorizedAccessException) { if (key == _mArt) Show(null); }
         void Show(string? f) { _mFiles = f == null ? [] : [f]; _mCover.Files = _mSmall.Files = _mFiles; PaintMusic(); }
     }
-    void PaintMusic() => _mTint.Background = _mFiles.Count > 0 && Pictures.Get(_mFiles[0], 90, out _) is { } art ? Pictures.Fading(Pictures.Tint(_mFiles[0], art)) : null;
+    void PaintMusic() => _musicSide.Tint(_mFiles.Count > 0 && Pictures.Get(_mFiles[0], 90, out _) is { } art ? Pictures.Tint(_mFiles[0], art) : (Color?)null);
 
     /// False when it has to open elsewhere. from: the playlist or album it is, when it is all of it.
     bool Play(IEnumerable<Track> all, int at, bool? mixed = null, string? from = null)
@@ -224,8 +224,8 @@ public sealed partial class MainWindow
     {
         switch (_mRows.All[i].Of)
         {
-            case ThingSet s: ShowList(new() { Word = "Your library", Title = "Liked songs", Songs = s.Things, Whole = s.Whole, Uri = s.Whole ? null : Sets.AllLiked }); break;
-            case Piece p: bool album = p.Url.Contains("/album/"); var card = Sets.Card(p); ShowList(new() { Word = album ? "Album" : "Playlist", Title = p.Title, By = p.Info.By, Card = card, Uri = SpotifyPlayer.Uri_(p.Url), Cover = p.Pictures.FirstOrDefault(), Reading = true }); break; default: RowPlays(i); break;
+            case ThingSet s: Visit(new() { Word = "Your library", Title = "Liked songs", Songs = s.Things, Whole = s.Whole, Uri = s.Whole ? null : Sets.AllLiked }, null); break;
+            case Piece p: bool album = p.Url.Contains("/album/"); var card = Sets.Card(p); Visit(new() { Word = album ? "Album" : "Playlist", Title = p.Title, By = p.Info.By, Card = card, Uri = SpotifyPlayer.Uri_(p.Url), Cover = p.Pictures.FirstOrDefault(), Reading = true }, null); break; default: RowPlays(i); break;
         }
     }
     void RowExtra(int i) { switch (_mRows.All[i].Of) { case Track t when _tab == 0: _music.Remove(_music.Queue.Songs.IndexOf(t)); break; case Track t: Queue([t], false); break; case ThingSet s: Queue(s.Things.Select(Track.Of), false); break; case Piece p: QueueWhole(Track.Of(p), false); break; } }

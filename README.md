@@ -2,7 +2,7 @@
 
 A zoomable board for Windows 11 where every note can be a board of its own.
 
-**This is an early test version.** Things can break, so keep a backup of anything important.
+Keep a backup of anything important. The app makes one of its own every day.
 
 ## Install
 

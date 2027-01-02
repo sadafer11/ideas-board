@@ -25,7 +25,7 @@ public sealed partial class BoardView
         Selected = all.Count > 0 ? all[0] : null; _others.AddRange(all.Skip(1));
         Wake(); ViewChanged?.Invoke();
     }
-    public void SelectEverything() => PickAll(Current.Children.ToList());
+    public void SelectEverything() { if (Current.Album is not { Listed: true }) PickAll(Current.Children.ToList()); }
 
     /// The part of the window that everything selected takes up.
     public Rect PickedRect() { Rect? all = null; foreach (var n in Picked) { var r = ScreenRect(n); all = all?.Union(r) ?? r; } return all ?? default; }
@@ -193,7 +193,7 @@ public sealed partial class BoardView
     {
         if (_lift != null) return;
         double s = Current == Root ? _cam.S : Math.Max(FitCamera(Root).S, 0.5);
-        var to = new Camera(Root, s, FW / 2 - x * s, VH / 2 - y * s);
+        var to = new Camera(Root, s, CX - x * s, VH / 2 - y * s);
         if (smooth) Fly(to, null); else { _fly = null; SetCam(to); }
     }
 }

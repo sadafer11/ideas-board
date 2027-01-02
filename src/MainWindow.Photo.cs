@@ -25,9 +25,9 @@ public sealed partial class MainWindow
             Gap(), _photoWindow, IconBtn("out", "Open in its usual app", () => { if (_photoOf is { } n && PhotoPath(n) is { } f) Start(f); }), IconBtn("close", "Back to the board (Esc)", ClosePhoto) } });
         _photoBar.HorizontalAlignment = HorizontalAlignment.Center; _photoBar.VerticalAlignment = VerticalAlignment.Bottom; _photoBar.Margin = new Thickness(0, 0, 0, 20);
         _photoName.TextTrimming = TextTrimming.CharacterEllipsis; _photoName.MaxWidth = 420; _photoCaption = Panel(_photoName, 15); _photoCaption.Padding = new Thickness(13, 6); _photoCaption.IsHitTestVisible = false; _photoCaption.HorizontalAlignment = HorizontalAlignment.Center; _photoCaption.VerticalAlignment = VerticalAlignment.Bottom; _photoCaption.Margin = new Thickness(0, 0, 0, 72);
-        foreach (var p in new Control[] { _photoBar, _photoCaption, _dock, _corner, _hint }) p.Transitions = [new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(180) }];
+        foreach (var p in new Control[] { _photoBar, _photoCaption, _dock, _corner, _hint }) p.Transitions = [new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(180) }]; _corner.Transitions!.Add(new ThicknessTransition { Property = MarginProperty, Duration = TimeSpan.FromMilliseconds(160) });
         _photo.Children.Add(_view); _photo.Children.Add(_photoCaption); _photo.Children.Add(_photoBar);
-        _view.Beside = ClosePhoto; _view.Changed += () => _photoZoom.Text = Math.Round(_view.Zoom * RenderScaling * 100) + "%"; _view.Unreadable += () => { ClosePhoto(); Tell("This picture could not be read.", true); };
+        _view.Beside = ClosePhoto; _view.Changed += () => _photoZoom.Text = Math.Round(_view.Zoom * Ui.Sharp(_view) * 100) + "%"; _view.Unreadable += () => { ClosePhoto(); Tell("This picture could not be read.", true); };
         _view.Over = (g, r) => { if (_photoOf is { } n) _board.DrawOnPicture(g, n, r); };
         _photo.AddHandler(PointerMovedEvent, (_, _) => WakePhoto(), Avalonia.Interactivity.RoutingStrategies.Tunnel); _photoRest.Tick += (_, _) => { _photoRest.Stop(); if (!_photoBar.IsPointerOver) _photoBar.Opacity = _photoCaption.Opacity = 0; };
     }

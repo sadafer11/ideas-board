@@ -24,7 +24,7 @@ public sealed partial class BoardView
     /// On the way to a place one has opened, one counts as being there already: going back leads to where one came from, not a step before it.
     void Bound()
     {
-        if (_fly == null) { Been(); return; } if (_goal is not { } g || g.Id == _place || Root.Find(g.Id) != g) return;
+        if (_fly == null) { Been(); return; } if (_goal is not { } g || g.Id == _place || Known(g.Id) != g) return;
         _past.Add(_place ?? Root.Id); if (_past.Count > 100) _past.RemoveAt(0); _ahead.Clear(); _place = g.Id;
     }
 
@@ -37,7 +37,7 @@ public sealed partial class BoardView
     }
     public void GoForward() { if (_lift != null) return; Bound(); if (Next(_ahead) is { } n) { if (_place != null) _past.Add(_place); _place = n.Id; FlyTo(n); } }
     /// The last place in a list that is still there. Others are forgotten.
-    Note? Next(List<string> from) { while (from.Count > 0) { var id = from[^1]; from.RemoveAt(from.Count - 1); if (id != _place && Root.Find(id) is { } n) return n; } return null; }
+    Note? Next(List<string> from) { while (from.Count > 0) { var id = from[^1]; from.RemoveAt(from.Count - 1); if (id != _place && Known(id) is { } n) return n; } return null; }
 
     /// Whether a press was one of the side buttons.
     public bool SideButton(PointerPointProperties p)

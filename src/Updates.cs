@@ -22,7 +22,8 @@ public static class Updates
     public static bool Installed { get { try { return Manager is { IsInstalled: true }; } catch (Exception) { return false; } } }
     public static bool Possible => Source != null;
     public static string? Newer => _found == null ? null : Shown(_found.TargetFullRelease.Version.ToString());
-    public static string Shown(string version) => version.EndsWith(".0", StringComparison.Ordinal) && version.Count(c => c == '.') == 2 ? version[..^2] : version;
+    /// From 1.0.0 on in full; before that, a first number like 0.31.0 went without its last part.
+    public static string Shown(string version) => version.StartsWith("0.", StringComparison.Ordinal) && version.EndsWith(".0", StringComparison.Ordinal) && version.Count(c => c == '.') == 2 ? version[..^2] : version;
 
     /// Whether there is a newer version. Throws nothing; the words say what went wrong.
     public static async Task<(bool Newer, string? Trouble)> Look()

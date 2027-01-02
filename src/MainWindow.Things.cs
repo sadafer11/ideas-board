@@ -76,7 +76,7 @@ public sealed partial class MainWindow
         while (_board.Busy || _editing != null) await Task.Delay(300);
         _board.BeforeFill(); foreach (var s in got) { Sets.Keep(s); added += _board.FillSet(Sets.ByShelf(s.Shelf)!, true); }
         if (!_board.Root.Children.Any(n => n.Shelf?.Of == Sets.Mark + Sets.Spotify && BoardView.Within(_board.Current, n))) _board.SettleHome(Sets.Spotify);
-        SaveSoon(); RefillConnections(); if (_settings.IsVisible) ToggleSettings(); Tell(added == 0 ? "Your music is up to date." : "Your Spotify albums, playlists and liked songs are in Music.", true);
+        SaveSoon(); RefillConnections(); CloseSettings(); Tell(added == 0 ? "Your music is up to date." : "Your Spotify albums, playlists and liked songs are in Music.", true);
         if (_board.ShelfOf(Sets.Mark + Sets.Spotify) is { } home && !BoardView.Within(_board.Current, home)) _board.FlyTo(home);
     }
 
@@ -93,7 +93,7 @@ public sealed partial class MainWindow
         while (_board.Busy || _editing != null) await Task.Delay(300);
         bool isNew = _board.ShelfOf(s.Shelf) == null; if (isNew && !asked) { Sets.Keep(s); return; }
         if (asked) _board.BeforeFill(); Sets.Keep(s); _pictureAsked.Clear(); int added = _board.FillSet(Sets.ByShelf(s.Shelf)!, asked); SaveSoon(); if (!asked) return;
-        RefillConnections(); if (_settings.IsVisible) ToggleSettings();
+        RefillConnections(); CloseSettings();
         Tell(added == 0 ? s.Title + " is up to date." : added + " " + Sets.Word(s.Of, added) + " added to " + s.Title + (s.Of == Sets.Folder ? "." : ". Pictures come in as you look at them."), true);
         if (_board.ShelfOf(s.Shelf) is { } shelf && shelf.Parent is { } home && (isNew || _board.Current != home)) { if (isNew) _board.SettleHome(s.Of); _board.FlyTo(home); }
     }

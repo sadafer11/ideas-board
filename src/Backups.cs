@@ -12,7 +12,7 @@ public sealed record Backup(string Path, DateTime When, bool ByHand);
 public static class Backups
 {
     const string Day = "yyyy-MM-dd", Moment = "yyyy-MM-dd HH-mm-ss"; public const int Days = 14, Weeks = 26;
-    static readonly string[] Files = ["boards.json", "settings.json", "templates.json", "films.json", "books.json"], PerBoard = ["board.json", "activity.jsonl", "trash.json"];
+    static readonly string[] Files = ["boards.json", "settings.json", "templates.json", "films.json", "books.json", "drawer.json"], PerBoard = ["board.json", "activity.jsonl", "trash.json"];
     public static string Folder => Path.Combine(Store.Folder, "backups");
     /// The folder of the second copy, inside the one the person chose.
     public static string? Second => Settings.Now.BackupInto is { Length: > 0 } f ? Path.Combine(f, "Ideas Board backups") : null;
@@ -103,6 +103,13 @@ public static class Backups
             return found.Count == 0 ? null : found;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or InvalidDataException) { return null; }
+    }
+
+    /// What was in the drawer.
+    public static List<DrawerItem> DrawerOf(string path)
+    {
+        try { using var zip = ZipFile.OpenRead(path); if (zip.GetEntry("drawer.json") is not { Length: < 300_000_000 } e) return []; using var r = new StreamReader(e.Open()); return Drawer.Read(r.ReadToEnd()).Items; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or InvalidDataException) { return []; }
     }
 
     public static int CountOf(BoardFile f) { int n = 0; void Walk(Note k) { foreach (var c in k.Own) { n++; Walk(c); } } Walk(f.Root); return n; }

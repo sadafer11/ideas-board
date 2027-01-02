@@ -124,6 +124,6 @@ public sealed partial class MainWindow
     void MirrorMenu(IReadOnlyList<Note> several, Point p, Action<string, string?, Action> add, Action line)
     {
         var n = several[0]; if (several.Count == 1) { add("Go to it", null, () => _board.Reveal(_board.Real(n))); if (n.Kind is ElementKind.Link or ElementKind.File or ElementKind.Image) add("Open", "Enter", () => _board.Open(n)); if (n.Kind == ElementKind.Image) add("Keep in a window", null, () => Float(n)); line(); }
-        add("Color", null, () => ShowColors(several.ToList())); add("Tags…", null, () => ShowTags(several, p)); add("Due date", null, () => AskDate(several.ToList(), null, p)); add("Send to…", "Ctrl+M", () => ShowSend(several.ToList())); line(); add("Copy", "Ctrl+C", () => CopyNotes(several.ToList()));
+        add("Tags…", null, () => ShowTags(several, p)); add("Send to…", "Ctrl+M", () => ShowSend(several.ToList())); line(); add("Copy", "Ctrl+C", () => CopyNotes(several.ToList()));
     }
 }

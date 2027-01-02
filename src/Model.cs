@@ -72,7 +72,8 @@ public sealed class Note
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public SmartRule? Rule { get; set; }      // an album that fills itself with whatever this finds
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? MirrorOf { get; set; }     // a card in such an album: the thing it shows
     [JsonIgnore] public string? Look, LiesIn;
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Shape? Shape { get; set; }         // the outline as a project, when it is not the usual one
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Shape? Shape { get; set; }         // the outline as a project or of a picture, when it is not the usual one
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Whole { get; set; }         // a picture that is shown as it is where others are round
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public double Least { get; set; }       // a note is at least this high, even when its words need less
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<Mark>? Marks { get; set; }    // drawn on the board inside this note
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<Mark>? Pins { get; set; }     // drawn on or around this note; they go wherever it goes
@@ -81,18 +82,26 @@ public sealed class Note
     [JsonIgnore] public IEnumerable<Note> Own => Rule != null ? [] : Children;
 
     /// Fills itself: every film you have watched, or everything on your watchlist.
-    [JsonIgnore] public bool IsAuto => Rule != null || Shelf?.Of is Films.Watched or Films.Watchlist or Books.Read or Books.Now or Books.Want or Books.Own || Album != null && Shelf?.Of.StartsWith(Sets.Mark, StringComparison.Ordinal) == true;
+    [JsonIgnore] public bool IsAuto => Guest || Rule != null || Shelf?.Of is Films.Watched or Films.Watchlist or Books.Read or Books.Now or Books.Want or Books.Own || Album != null && Shelf?.Of.StartsWith(Sets.Mark, StringComparison.Ordinal) == true;
     /// A film or a book: a cover with a few facts under it.
     [JsonIgnore] public bool IsCard => Film != null || Book != null;
     [JsonIgnore] public Note? Parent;
+    /// A page that is open but lies on no board: the songs of a playlist that is only a card, or only in the library.
+    [JsonIgnore] public bool Guest;
     [JsonIgnore] public TextCache? Text;
     // What is on screen right now; eases towards K/IX/IY when a board grows.
     [JsonIgnore] public double VK, VIX, VIY;
     [JsonIgnore] public double Appear = 1;
-    [JsonIgnore] public double Color01;          // a grey picture turns to color as this goes to 1
+    [JsonIgnore] public double Color01 = Settings.Now.PicturesInColor ? 1 : 0;          // a grey picture turns to color as this goes to 1
 
     [JsonIgnore] public bool Holds => Kind == ElementKind.Text;
-    [JsonIgnore] public bool IsRoundPicture => Kind == ElementKind.Image && OnMain && Settings.Now.RoundPictures;
+    /// What a picture on a board is cut to, or null when all of it is shown. The file stays as it is.
+    [JsonIgnore] public Shape? Cut => Kind != ElementKind.Image || Parent?.Album != null ? null : Shape ?? (!Whole && OnMain && Settings.Now.RoundPictures ? IdeasBoard.Shape.Circle : null);
+    [JsonIgnore] public bool IsRoundPicture => Cut == IdeasBoard.Shape.Circle;
+    /// The outline of what is more than a plain box: of projects, and of pictures that are cut to one.
+    [JsonIgnore] public Shape? Outline => IsProject && Album == null ? Form : Cut is IdeasBoard.Shape.Circle or IdeasBoard.Shape.Pill ? Cut : null;
+    /// How high a picture is for its width.
+    [JsonIgnore] public double Tall => Cut switch { IdeasBoard.Shape.Circle or IdeasBoard.Shape.Square => 1, IdeasBoard.Shape.Pill => 0.5, IdeasBoard.Shape.Rectangle => MediaH > MediaW ? 1.5 : 0.667, _ => MediaW <= 0 ? 1 : MediaH / MediaW };
     [JsonIgnore] public bool HasSteps => Kind is ElementKind.Checklist or ElementKind.Roadmap;
 
     // How much is checked off in here, at any depth. Counted again only after a change.
@@ -111,11 +120,11 @@ public sealed class Note
         }
     }
 
-    /// A picture is a circle on the main board and has its own shape elsewhere. Its middle stays where it is.
+    /// A picture has the height that its shape asks for. Its middle stays where it is.
     public void FitPicture()
     {
         if (Kind != ElementKind.Image) return;
-        double h = IsRoundPicture || MediaW <= 0 ? W : W * MediaH / MediaW;
+        double h = W * Tall;
         Y += (H - h) / 2; H = h;
     }
 
@@ -289,7 +298,7 @@ public sealed class BoardFile
     /// The usual outline of projects when it was saved. Another board may have changed that since.
     public Shape Shape { get; set; }
     public SavedView? View { get; set; }
-    /// The project that quick capture fills.
+    /// The project with the quick notes of earlier versions. What was in it goes to the drawer.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Inbox { get; set; }
     public Note Root { get; set; } = new();
 }
@@ -371,7 +380,7 @@ public static class Store
         }
         // A project gets its place after its first note has turned it into one.
         void At(Note n, double x, double y, double w, double h) { n.SetBox(new Rect(x, y, w, h)); n.IX = n.IY = 0; n.Refit(); }
-        N(root, "Start here", "Double-click empty space to add a note.\nRight-click for pictures, links, checklists and more.\nDouble-click a note to go inside it, Esc to come back out.\nPress Ctrl+F to search everything.", 1, -470, -190, 330);
+        N(root, "Start here", "Press Add at the bottom for a note, a picture, a link, a checklist and more, or right-click where it should go.\nDouble-click a note to go inside it, Esc to come back out.\nPress Ctrl+F to search everything.", 1, -470, -190, 330);
         var video = N(root, "Garden video", "", 5, -90, -210);
         N(video, "Hook", "This whole salad grew on one windowsill.", 0, 40, 60);
         At(video, -90, -210, 400, 400);

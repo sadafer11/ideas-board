@@ -22,10 +22,10 @@ public sealed partial class BoardView
     // ---------- making and changing ----------
 
     /// Where the mouse is, or the middle when it is not over the board.
-    public Point DropPoint => _pointerHere ? _mouse : new Point(FW / 2, VH / 2);
+    public Point DropPoint => _pointerHere ? _mouse : new Point(CX, VH / 2);
 
     /// Puts new elements on the board, the first one with its middle at p. inside: into the project that is there, if any. One step to undo.
-    public void AddElements(IReadOnlyList<Note> list, Point p, bool record = true, bool middle = true, bool inside = true)
+    public void AddElements(IReadOnlyList<Note> list, Point p, bool record = true, bool middle = true, bool inside = true, string did = "created")
     {
         if (Busy || list.Count == 0) return;
         StepTo(p); OutOfAuto(); Push(Snapshot());
@@ -41,7 +41,7 @@ public sealed partial class BoardView
             n.VK = n.K; n.Appear = 0.6;
             x += n.W + 30; high = Math.Max(high, n.H); i++;
             AddTo(board, n);
-            if (record) Activity.Add("created", n);
+            if (record) Activity.Add(did, n);
         }
         Selected = board == Current ? list[^1] : board;
         Changed(list[^1]);
@@ -77,7 +77,7 @@ public sealed partial class BoardView
     /// Nothing of the current board is in this part of the window.
     public bool IsFree(Rect r) { foreach (var n in Current.Children) if (CardRect(n, _cam).Intersects(r)) return false; return true; }
 
-    public Point FreeSpot() => new(FW / 2, VH / 2 - 40);
+    public Point FreeSpot() => new(CX, VH / 2 - 40);
 
     /// Takes back a new note that was left empty.
     public void Discard(Note n)
@@ -106,11 +106,12 @@ public sealed partial class BoardView
     /// The name and picture of a page arrive a little later than the link. This is not a step to undo.
     public void SetPreview(string id, string url, Web.Page page)
     {
-        if (Root.Find(id) is not { } n || n.Url != url) return;
+        bool put = Root.Find(id) == null; if ((Root.Find(id) ?? Drawer.Find(id)?.Note) is not { } n || n.Url != url) return;
         if (page.By != null) n.Body = page.By;
         n.CoverShape = page.Shape;
         if (n.Title == "" && page.Title != null) n.Title = page.Title;
         if (page.File != null) { Pictures.Again(page.File); n.Media = page.File; n.MediaW = page.W; n.MediaH = page.H; }
+        if (put) { Forget(n); Measure(n); Drawer.Renewed(); return; }
         Forget(n); Measure(n); n.MakeRoom(); LayOpen();
         ContentChanged?.Invoke(); Wake(); ViewChanged?.Invoke();
     }
@@ -118,8 +119,8 @@ public sealed partial class BoardView
     /// The preview of a file, once Windows has made it.
     public void SetPreview(string id, (string File, double W, double H) p)
     {
-        if (Root.Find(id) is not { } n) return;
-        n.Media = p.File; n.MediaW = p.W; n.MediaH = p.H;
+        bool put = Root.Find(id) == null; if ((Root.Find(id) ?? Drawer.Find(id)?.Note) is not { } n) return;
+        n.Media = p.File; n.MediaW = p.W; n.MediaH = p.H; if (put) { Forget(n); Measure(n); Drawer.Renewed(); return; }
         Forget(n); Measure(n); n.MakeRoom(); LayOpen();
         ContentChanged?.Invoke(); Wake(); ViewChanged?.Invoke();
     }
@@ -187,7 +188,7 @@ public sealed partial class BoardView
     // ---------- pictures ----------
 
     /// The whole picture, in the size in which it fills this note's box.
-    static Rect FullPicture(Note n, Rect box)
+    internal static Rect FullPicture(Note n, Rect box)
     {
         if (n.MediaW <= 0 || n.MediaH <= 0) return box;
         double f = Math.Max(box.Width / n.MediaW, box.Height / n.MediaH), w = n.MediaW * f, h = n.MediaH * f;
@@ -201,7 +202,7 @@ public sealed partial class BoardView
     public PhotoView.Place? PictureOnScreen(Note n)
     {
         if (n.Kind != ElementKind.Image || n.Parent is not { } p || p != Current && !(p.Album is { Open: true } && p.Parent == Current)) return null; var box = ScreenRect(n);
-        return box.Width > 4 && box.Intersects(new Rect(0, 0, VW, VH)) ? new(FullPicture(n, box), box, n.IsRoundPicture ? box.Width / 2 : 12, Settings.Now.PicturesInColor ? 1 : n.Color01) : null;
+        return box.Width > 4 && box.Intersects(new Rect(0, 0, VW, VH)) ? new(FullPicture(n, box), box, n.Cut is Shape.Circle or Shape.Pill ? box.Height / 2 : 12, Settings.Now.PicturesInColor ? 1 : n.Color01) : null;
     }
     /// What was drawn on a picture, over the picture as it is shown now.
     public void DrawOnPicture(DrawingContext g, Note n, Rect at)
@@ -212,18 +213,18 @@ public sealed partial class BoardView
 
     void DrawPicture(DrawingContext g, Note n, Rect r, double s)
     {
-        if (n == _lent) return; double small = Math.Min(r.Width, r.Height), corner = n.IsRoundPicture ? small / 2 : Math.Min(Rounds.Value(Rounds.Panel) * s, small * 0.3); var full = FullPicture(n, r); var window = r;
+        if (n == _lent) return; double small = Math.Min(r.Width, r.Height), corner = n.Cut is Shape.Circle or Shape.Pill ? small / 2 : Math.Min(Rounds.Value(Rounds.Panel) * s, small * 0.3); var full = FullPicture(n, r); var window = r;
         bool missing = true; var image = n.Media == null ? null : Pictures.Get(n.Media, Math.Max(full.Width, full.Height) * Scaling, out missing);
-        if (image != null) g.Custom(new PictureOperation(image, full, window, corner, n.Color01, Smooth(0.5, 1, n.Appear)));
-        else
+        Draw();
+        void Draw() { if (image != null) g.Custom(new PictureOperation(image, full, window, corner, n.Color01, Smooth(0.5, 1, n.Appear))); else g.DrawRectangle(B(Palette.Mix(Palette.Panel, Palette.Edge, 0.4)), null, new RoundedRect(window, corner)); }
+        if (image == null)
         {
-            g.DrawRectangle(B(Palette.Mix(Palette.Panel, Palette.Edge, 0.4)), null, new RoundedRect(window, corner));
             if (missing && s > 0.3) Label(g, "Picture not found", window.Center.X, window.Center.Y, Math.Min(1.4, s), Math.Max(80, r.Width / s - 20), false);
         }
         if (n.Title != "" && s > 0.28)
-            Label(g, n.Title, window.Center.X, window.Bottom - (n.IsRoundPicture ? 0.12 * r.Height : 24 * Math.Min(1.4, s)), Math.Min(1.4, s), Math.Max(60, window.Width / Math.Min(1.4, s) - 24), true);
+            Label(g, n.Title, window.Center.X, window.Bottom - (n.Cut is Shape.Circle ? 0.12 * r.Height : 24 * Math.Min(1.4, s)), Math.Min(1.4, s), Math.Max(60, window.Width / Math.Min(1.4, s) - 24), true);
     }
-    double Scaling => Avalonia.Controls.TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
+    double Scaling => Ui.Sharp(this);
 
     /// A caption on its own small plate.
     void Label(DrawingContext g, string text, double x, double y, double s, double most, bool plate)

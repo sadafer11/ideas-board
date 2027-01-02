@@ -1,10 +1,10 @@
-IDEAS BOARD - prototype 0.31
+IDEAS BOARD 1.0.0
 
 INSTALL IT (Windows 11, 64-bit)
 1. Close any older version first.
 2. Double-click IdeasBoard-Setup.exe. It installs for you only, needs no administrator,
    puts Ideas Board in the Start menu and on the desktop, and opens it.
-3. Windows may show "Windows protected your PC", because this prototype has no
+3. Windows may show "Windows protected your PC", because this app has no
    paid signing certificate. Choose More info, then Run anyway.
 Your boards from older versions are there right away; they stay in the same place.
 To remove the app: Windows Settings, Apps, Ideas Board. Your boards are not removed.
@@ -14,15 +14,17 @@ Extract the zip and double-click IdeasBoard.exe. Everything works, but that copy
 cannot update itself. Don't run it together with the installed one; they share your boards.
 
 WHERE THE BUTTONS ARE
-Top right        Capture, Week, Activity, Music, and Menu with the rest: connections,
-                 templates, trash, backups, your boards, light or dark, settings, all keys
+Top right        Calendar, Activity, Music, and Menu with the rest: connections,
+                 templates, trash, your boards, light or dark, settings, all keys.
+                 Calendar, Activity, Music, Search and Settings all open at the right, one at a time
 Bottom middle    Add, the way back out, and for what is open: Tidy up, Draw, Export, and ...
 Bottom left      undo, redo, zoom. Click the percentage to see everything here
-On a note        click it for its buttons; ... or right-click shows all of them
+On a note        click it for its buttons; ... or right-click shows all of them, with the
+                 rarer ones under More
 Every key below is only a faster way to one of these.
 
 THREE LOOKS
-Menu, Settings, Look, Style:
+Menu, Settings, Look:
 Minimal          see-through panels and a calm, clean board
 Dots             the dotted grid that moves aside for your notes
 Crystal          clearer, rounder glass whose edges bend what is behind them. The bending
@@ -33,11 +35,12 @@ Background holds for all three: Soft and Waves are pictures, Plain has single ca
 and one of your own, and "My desktop" uses your own desktop picture. It stays when you
 change the style. Each style keeps its own accent color and lettering.
 Use the app's main look, at the end of that page, goes back to how the app starts.
-Shapes and words, Corners: Full, Soft, Like a window or Sharp.
+Corners: Full, Soft, Window or Sharp.
+Size: how large the app's own buttons, panels and words are, from 85 to 150 percent. Your
+notes keep their size. In a small window the app grows only as far as there is room.
 
 ADD THINGS
-Double-click empty space     write a note there
-Add button                   text, checklist, roadmap, template, picture, link, file,
+Add button                   note, checklist, roadmap, template, picture, link, file,
                              paste, album, and a button for every app that is on.
                              More apps opens Connections
 Right-click empty space      the same, placed right there
@@ -65,18 +68,13 @@ large. Select several to give them all the same size, or press All like the larg
 Only as tall as the words takes the empty room in a note away again.
 Color has Back to grey, and so has your own background color in Settings.
 
-QUICK CAPTURE
-Ctrl+Shift+Space in any app opens a small window: write, press Enter, and it is on your
-board, in "Quick notes" or in a project you pick. It takes dropped files and what you
-copied too. Capture at the top right does the same.
-It works while the app is running. To keep it after closing the window: Menu, Settings,
-Quick capture, "Keep capturing". The app then waits next to the clock. The key can be changed.
-
-FROM YOUR BROWSER
-Menu, Settings, Quick capture, "Set up the button" opens a page with a button. Drag it to
-your bookmarks bar. On any web page, click it there: the page comes to quick capture, with
-the words you selected on it. Press Keep. The first time, your browser asks if it may open
-Ideas Board. It works in Edge, Chrome, Firefox and others, also while the app is closed.
+THE DRAWER
+The button in the middle of the left edge opens the drawer: a place for things that get
+their real place later. Drag something from the board to the left edge, and the drawer
+opens for it. Files, pictures and links from other apps can be dropped in it too. Drag a
+thing out to put it on the board, or double-click it. Right-click for more.
+All your boards share one drawer, so things can go in on one board and come out on another.
+Date, Type and Name change the order. What was in "Quick notes" is in the drawer now.
 
 MUSIC
 Music, at the top right, opens a panel at the right side of the board. It has what plays now,
@@ -92,6 +90,11 @@ Songs of Spotify and of this PC can be in one queue. On the board, a click on a 
 or playlist shows Play and Add to queue; Play next is in its ... menu.
 The arrow at the top closes the panel. The music goes on, and a small handle at the right edge
 shows what plays, with pause and next. Click its cover to open the panel again.
+The button with a phone and a screen, at the top of the panel, lists your Spotify devices:
+phones, speakers, other PCs. Choose one and the music goes on there; the buttons, the time and
+the sound of the panel then belong to that device. Choose This PC to bring it back. Is one
+missing? Open Spotify on it and press Look again. Files of this PC always play here: in a mixed
+queue the device waits meanwhile. It needs Premium. When you close the app, the device plays on.
 Spotify plays whole songs with Premium. Without it you hear 30 seconds of each song.
 SoundCloud links play in the panel too, with SoundCloud's own buttons.
 The sound files are only read, never changed. Files that are only online are not downloaded.
@@ -100,21 +103,24 @@ VIDEOS, PDFS AND PICTURES IN A WINDOW
 Double-click a video or a PDF, or press Play: it opens in a small window you can put
 anywhere, while you go on with the board. Open as many as you like. A picture has the button
 "In a window". At its top right: the pin keeps it above your other apps too, the
-next one opens it in your browser or its own program, then fill the screen, and close.
+next one opens it in your browser or its own program, then the arrows fill the screen, and close.
 It plays YouTube and Vimeo links, and mp4, webm and more from this PC. What it cannot play
 opens in its own program by itself. When a video starts, the music pauses.
-Files from this PC play under a floating panel: the time, repeat, 10 seconds back, play, 10
-seconds on, and the speed (each press is the next one), with the sound at the right. It goes
-away when the mouse rests. Drag the film to move its window, double-click it to fill the
-screen. Space plays and pauses, Left and Right move 10 seconds.
-YouTube and Vimeo keep their own buttons inside the picture; those sites ask for that. The
-window buttons are in a small bar just above it. Drag the picture to move the window, from
-anywhere without buttons.
+The buttons for a video are in a low panel just under the picture, the same for files of this PC
+and for YouTube: the time, repeat, speed (each press is the next one), 10 seconds back, play, 10
+seconds on, the sound and the full screen. It goes away when the mouse rests. YouTube also has CC
+for subtitles, and the video before and the next one in a playlist. In a small window the speaker
+opens the slider for the sound. Drag the picture or the panel to move the window, and double-click
+the picture to fill the screen. Space plays and pauses, Left and Right move 10 seconds. Vimeo
+keeps its own buttons in the picture.
+On the whole screen every button floats by itself along the lower edge, with the time in the middle.
+The arrows that point in, at the lower right, lead back to the window. Close and the others are at
+the upper right. Nothing may lie on a film of YouTube, so it gets a little smaller while they show.
 To resize any of these windows, pull at a side or a corner. Point at the window and marks
 show where. Films and pictures keep their shape.
 The player gets ready shortly after the app starts, so that videos open at once. To save
-memory instead: Menu, Settings, Moving around, "Start videos at once", Off.
-Prefer everything outside? Menu, Settings, Moving around, "Videos, music and PDFs".
+memory instead: Menu, Settings, App, "Start videos at once", Off.
+Prefer everything outside? Menu, Settings, App, "Play in the app".
 
 EXPORT
 Export, at the bottom, saves what is open as a picture (PNG) or a PDF, also with a page
@@ -131,6 +137,7 @@ Double-click a pile          open it. Click beside it or press Esc to close it
 Mouse wheel                  scroll through a tall album, or drag the dots at the right edge
 Arrows, or Shift+wheel       slide a row sideways
 Ctrl+wheel                   zoom in an album
+Songs of Spotify             an album with only songs is a list, and opens like any other
 Right-click an album         choose what the rows go by, and more
 Right-click a note           Put in an album. On a project: Turn into an album
 
@@ -147,13 +154,17 @@ and the thing changes. Double-click one to edit the thing. To take something out
 KEEPING IT TIDY
 Send to (Ctrl+M)             send what you selected to another project or board
 Tidy up (Ctrl+L)             put things in order. You can also let projects tidy themselves
-Right-click a project        Search in here; Shape: circle, square, rectangle, pill, hexagon
+Right-click a project        Search in here; Shape: circle, square, rectangle, pill
+Click a picture, Shape       the same shapes for a picture, or the whole of it. What is outside
+                             of the shape is only not shown; the picture itself stays as it is
 Settings                     the shape all your projects start with, and separate boards.
                              One board for everything stays the usual way
 
 DATES AND ARROWS
 Right-click a note           Due date. On a checklist, right-click a step to date just that step
-Week (Ctrl+W)                your dates and calendar: check things off, right-click one to change its date
+Calendar (Ctrl+W)            your dates and events by day, week, month or year. Check things off,
+                             right-click one to change its date. D, W, M and Y switch, and the
+                             left and right keys turn the page
 Drag the red dot             on the right of a selected note, to another note: an arrow.
                              On an empty spot it makes a new note there
 Right-click an arrow         write on it, turn it around or remove it
@@ -165,7 +176,7 @@ Double-click a note          go inside it; a picture opens large; a link or file
 Mouse wheel                  zoom in or out at the pointer
 Esc                          go out one level
 Side buttons of the mouse    back to where you were, and forward again. Menu has both too
-Click beside what is open    closes an album, a picture, the settings or a menu
+Click beside what is open    closes an album, a picture or a menu
 Drag empty space             move around
 Drag a note                  move it with everything in it; pause over a project to drop it in
 Right-click a note           copy, duplicate, color, move out, delete and more
@@ -177,15 +188,15 @@ Small map, bottom right      the whole main board. Point at it and it grows. Cli
                              Drag things from the board onto it: over a project they move
                              into it, on an empty spot they go to the main board there.
                              It shows inside projects and when the main board is larger than
-                             the window. Settings, Moving around can keep it on, or off
+                             the window. Settings, Board can keep it on, or off
 
 KEYS
-F1  all keys                           Ctrl+K  jump to a project or run any action
+F1  all keys                           Ctrl+K  run any action, from the same search
 Ctrl+F  search by words or by date     Ctrl+,  settings
 Ctrl+N  new note     F2  edit          Delete  delete
 Ctrl+T  new from a template            Ctrl+H  what you did, day by day
-Ctrl+E  export        Ctrl+Q  quick capture
-Ctrl+W  this week     Ctrl+M  send to     Ctrl+L  tidy up
+Ctrl+E  export        Ctrl+Q  the drawer
+Ctrl+W  calendar      Ctrl+M  send to     Ctrl+L  tidy up
 Ctrl+J  music         Ctrl+C, X, V, D  copy, cut, paste, duplicate
 Alt+Left, Right  back, forward         Ctrl+B, I  bold, slanted
 Ctrl+Z, Y  undo, redo                  Ctrl +, -  zoom
@@ -222,7 +233,7 @@ Books       Goodreads offers a file only. Export it on goodreads.com (My Books, 
             Open Library, one by one. Add, Book finds any other book.
 Calendar    Paste the "Secret address in iCal format" from Google Calendar. On its website:
             Settings, your calendar's name on the left, Integrate calendar.
-            Events show in Week, and Add, Calendar puts what is next on the board.
+            Events show in Calendar, and Add, Calendar puts what is next on the board.
             It is read every 5 minutes, and when you come back to the app.
             It only reads: nothing in your calendar changes. Outlook and Apple work too.
 GitHub      Paste the link of a project on the board: its card shows the milestones.
@@ -239,7 +250,7 @@ Spotify     Your saved albums, playlists and liked songs. It needs Premium and a
             registration of your own; its page shows the three steps. Open a playlist,
             an album or your liked songs to see all the songs in a list. Click a number
             to play from there, or Play and the mixed order at the top. Find, Sort and
-            ... are there too: ... shows the songs as cards on the board instead.
+            ... are there too: ... shows the songs as cards instead.
             Get songs keeps the songs of a playlist on the board.
             Spotify lends its covers: copies are kept for about a week, and
             Disconnect takes its albums off the board.
@@ -265,7 +276,7 @@ Notion      The 100 pages you changed last, with their covers.
 Figma       With a token, the link of a Figma file shows the design on its card.
 Links       Pinterest and Reddit links become cards too. Reddit gives no picture.
 
-BACKUPS (Menu, Backups)
+BACKUPS (Menu, Settings, Data)
 A copy of all your boards is made every day the app runs. The last 14 days are kept, and
 one a week for half a year. Back up now makes one whenever you like (the newest 10 stay).
 Look            opens a backup as a board of its own; nothing else changes
@@ -278,21 +289,22 @@ On another PC   Open a backup file, and choose one from that folder
 Keys and sign-ins are never in a backup, so on another PC you connect the apps again.
 Files you linked are not in it either, only where they are.
 
-REMINDERS (Menu, Settings, Reminders)
+REMINDERS (Menu, Settings, App)
 Once a day, at the hour you choose, Windows tells you what is due today. What is late is
 added to it, and is told once by itself if the PC was off that day. Click the message
 to open the week. It only works while the app is running, so there is "Start with
-Windows" too: the app then waits next to the clock without opening a window.
+Windows" too: the app then waits next to the clock without opening a window. "Keep running
+when closed" lets it stay there after you close the window.
 Show me one now shows what it looks like. If nothing appears, look at Windows Settings,
 System, Notifications: Do not disturb may be on.
 
 NEW VERSIONS
 The installed app looks for a new version twice a day and shows an Update button. It gets the
-new one, and opens again by itself. Settings, New versions has a button for
+new one, and opens again by itself. Settings, App has a button for
 it, and can turn it off.
 
 IF SOMETHING GOES WRONG
-The app writes what happened to problems.log (Settings, Your data, Open problem log). It holds the
+The app writes what happened to problems.log (Settings, Data, Problem log). It holds the
 time, the version and the place in the code; names, paths, addresses and keys are left
 out. It stays on this PC. Nobody gets it unless you send it.
 
@@ -314,7 +326,7 @@ Pictures are copied there. Files are not: the board only remembers where they ar
 move or rename one, click its card and press Find it: the app looks for it on your PC, or you
 choose it yourself. Cards that moved along with it are connected too. It works for folders as well.
 When you add a link, the app asks that website for its name and picture. You can
-turn this off in Settings, Your data. With TMDB connected, film
+turn this off in Settings, Data. With TMDB connected, film
 titles go to TMDB; with Letterboxd connected, your public name goes to Letterboxd.
 Steam and Trakt get your key and profile name, YouTube the addresses you paste, and
 Spotify, Todoist, Notion and Figma your sign-in or token. Book titles and numbers go to Open Library, and GitHub links to GitHub.

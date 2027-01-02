@@ -10,15 +10,15 @@ using static IdeasBoard.Ui;
 
 namespace IdeasBoard;
 
-/// One box that finds everything, by words, by date, or both.
+/// One box that finds everything, by words, by date, or both, and runs anything the app can do.
 public sealed partial class MainWindow
 {
-    readonly Panel _search = new() { IsVisible = false };
-    readonly TextBox _query = new() { PlaceholderText = "Search notes, checklists, links and pictures", FontSize = 17, FontFamily = Look.Text, Padding = new Thickness(10, 9), VerticalAlignment = VerticalAlignment.Center };
-    readonly StackPanel _results = new() { Spacing = 1 };
+    Side _search = null!;
+    readonly TextBox _query = new() { FontSize = 14, Padding = new Thickness(10, 7), VerticalAlignment = VerticalAlignment.Center };
+    readonly StackPanel _results = new() { Margin = new Thickness(0, 0, 0, 8) };
     readonly TextBlock _found = Words("", 12, "IbSoft");
-    readonly Border _calendar = new() { IsVisible = false, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(4, 2) };
-    readonly ScrollViewer _resultScroll = new() { MaxHeight = 430, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+    readonly Border _calendar = new() { IsVisible = false, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 8, 0, 0) };
+    ScrollViewer _resultScroll = null!; Button _whenBtn = null!;
     readonly Panel _chips = new();
     readonly List<(Button Row, Action? Act)> _rows = new(); int _row;
     Search? _index; List<Deed>? _deeds; DateTime? _from, _to; int _when; DateTime _month = DateTime.Today;
@@ -26,17 +26,16 @@ public sealed partial class MainWindow
 
     void BuildSearch()
     {
-        var back = new Border { Background = Brushes.Transparent }; back.PointerPressed += (_, _) => CloseSearch();
-        _resultScroll.Content = _results; _found.Margin = new Thickness(14, 6, 0, 4);
-        var top = new DockPanel { Margin = new Thickness(12, 4, 6, 0), Children = { Docked(new Icon("search", 18), Dock.Left), Docked(IconBtn("close", "Close (Esc)", CloseSearch), Dock.Right), _query } };
-        var box = Panel(new StackPanel { Spacing = 4, Children = { top, _where, _chips, _tagRow, _calendar, _resultScroll, _found, _foot } }, 26);
-        box.Width = 640; box.Padding = new Thickness(8); box.VerticalAlignment = VerticalAlignment.Top; box.HorizontalAlignment = HorizontalAlignment.Center; box.Margin = new Thickness(0, 10, 0, 0);
-        _search.Children.Add(back); _search.Children.Add(box);
-        _query.TextChanged += (_, _) => { if (_search.IsVisible) Refresh(); };
+        _resultScroll = Side.List(_results); _found.Margin = new Thickness(0, 6, 0, 0); _query[!TextBox.CornerRadiusProperty] = Rounds.Of(Rounds.Field);
+        _whenBtn = IconBtn("week", "Only what you did on some days", () => From(_whenBtn, ShowTimes)); _whenBtn.Width = 34; _whenBtn.Height = 30;
+        var box = new Border { MinHeight = 40, Margin = new Thickness(0, 4, 0, 0), [!Border.CornerRadiusProperty] = Rounds.Of(Rounds.Field), Child = new DockPanel { Margin = new Thickness(13, 0, 4, 0), Children = { Docked(new Icon("search", 15, true), Dock.Left), Docked(_whenBtn, Dock.Right), _query } } }.Use(Border.BackgroundProperty, "IbGround");
+        foreach (var c in new Control[] { box, _where, _chips, _tagRow, _calendar }) DockPanel.SetDock(c, Dock.Top); foreach (var c in new Control[] { _foot, _found }) DockPanel.SetDock(c, Dock.Bottom);
+        _search = new("Search", "Put the search away (Esc)", new DockPanel { Children = { box, _where, _chips, _tagRow, _calendar, _foot, _found, _resultScroll } }, CloseSearch) { Closed = () => { _list = null; _inside = null; _foot.Children.Clear(); _index = null; _deeds = null; _commands = []; _results.Children.Clear(); _rows.Clear(); } };
+        _query.TextChanged += (_, _) => { if (_search.Open) Refresh(); };
     }
 
     /// What can be searched: the board, films and books.
-    readonly Panel _where = new() { HorizontalAlignment = HorizontalAlignment.Left, Width = 250 };
+    readonly Panel _where = new() { Margin = new Thickness(0, 10, 0, 0) };
     Note? _inside;                  // the search looks only in here
     void Where(int on)
     {
@@ -46,26 +45,34 @@ public sealed partial class MainWindow
         var near = _inside ?? (_board.Current is { Parent: not null, Rule: null } ? _board.Current : null);
         if (near != null)
         {   // In a project there is one more: only what is in it.
-            _where.Width = 290 + 112 * also.Count; _where.IsVisible = true; _where.Children.Clear(); var name = Search.TitleOf(near); if (name.Length > 18) name = name[..16].TrimEnd() + "…";
-            _where.Children.Add(Choice(["In " + name, "Everywhere", .. names], on > 0 ? also.IndexOf(on) + 2 : _inside != null ? 0 : 1, i => Go(i - 2, () => SearchIn(i == 0 ? near : null))));
+            _where.IsVisible = true; _where.Children.Clear(); var name = Search.TitleOf(near); int fits = also.Count switch { 0 => 18, 1 => 12, _ => 8 }; if (name.Length > fits) name = name[..(fits - 2)].TrimEnd() + "…";
+            _where.Children.Add(Choice(["In " + name, also.Count == 2 ? "All" : "Everywhere", .. names], on > 0 ? also.IndexOf(on) + 2 : _inside != null ? 0 : 1, i => Go(i - 2, () => SearchIn(i == 0 ? near : null))));
             return;
         }
-        _where.Children.Clear(); _where.IsVisible = also.Count > 0; if (also.Count == 0) return; _where.Width = 130 + 122 * also.Count;
+        _where.Children.Clear(); _where.IsVisible = also.Count > 0; if (also.Count == 0) return;
         _where.Children.Add(Choice(["On the board", .. names], on > 0 ? also.IndexOf(on) + 1 : 0, i => Go(i - 1, ShowSearch)));
     }
 
     /// Inside a project, the search starts with what is in it.
-    void ShowSearch() => SearchIn(_board.Current is { Parent: not null, Rule: null } ? _board.Current : null);
+    void ShowSearch() => SearchIn(Here_ is { Parent: not null, Rule: null } ? Here_ : null);
 
-    void SearchIn(Note? inside)
+    void SearchIn(Note? inside) => SearchIn(inside, false);
+    void SearchIn(Note? inside, bool actions)
     {
-        if (inside?.Rule != null) inside = null; FinishEdit(true); ClosePop(); _inside = inside; Ask(inside == null ? "Search notes, checklists, links and pictures" : "Search in " + Search.TitleOf(inside), null); Where(0);
+        if (inside?.Rule != null) inside = null; OpenSide(_search, false); _commands = Commands(); _actionsFirst = actions; _inside = inside; Ask("Search", inside == null ? "Search, or type what to do" : "Search in here, or type what to do", null); Where(0);
         _index = new Search(inside ?? _board.Root); FillTagRow(); _deeds = null; _query.Text = ""; Pick(0);
-        _search.IsVisible = true; Refresh();
+        Refresh(); _search.Tint(inside == null ? WallTint : Palette.Led(TopOf(inside)));
         Dispatcher.UIThread.Post(() => _query.Focus(), DispatcherPriority.Input);
     }
 
-    void CloseSearch() { _search.IsVisible = false; _list = null; _inside = null; _foot.Children.Clear(); _index = null; _deeds = null; _results.Children.Clear(); _rows.Clear(); _board.Focus(); }
+    void CloseSearch() => CloseSide(_search);
+
+    static readonly string[] Times = ["Any time", "Today", "Yesterday", "The last 7 days", "The last 30 days"];
+    void ShowTimes()
+    {
+        var menu = new StackPanel { MinWidth = 190 }; void Add(string text, int k) => menu.Children.Add(Row(text, k == _when ? "✓" : null, () => { ClosePop(); Pick(k); Refresh(); _query.Focus(); }));
+        for (int i = 0; i < Times.Length; i++) Add(Times[i], i); Add("Pick dates…", 5); Pop(menu, default);
+    }
 
     void Pick(int when)
     {
@@ -73,7 +80,10 @@ public sealed partial class MainWindow
         (_from, _to) = when switch { 1 => (today, today), 2 => (today.AddDays(-1), today.AddDays(-1)), 3 => (today.AddDays(-6), today), 4 => (today.AddDays(-29), today), 5 => (_from ?? today, _to ?? today), _ => ((DateTime?)null, (DateTime?)null) };
         _deeds = null; _calendar.IsVisible = when == 5; if (when == 5) DrawCalendar();
         _chips.Children.Clear();
-        _chips.Children.Add(Choice(["Any time", "Today", "Yesterday", "7 days", "30 days", when == 5 ? Span() : "Pick dates"], when, i => { Pick(i); Refresh(); _query.Focus(); }));
+        _chips.IsVisible = when > 0; if (when == 0) return;
+        // What the search is narrowed to, with a way out of it.
+        var off = IconBtn("close", "Any time", () => { Pick(0); Refresh(); _query.Focus(); }); off.Width = 30; off.Height = 28;
+        _chips.Children.Add(new DockPanel { Margin = new Thickness(2, 8, 0, 0), Children = { Docked(off, Dock.Right), Words("What you did  ·  " + (when == 5 ? Span() : Times[when].ToLowerInvariant()), 13, "IbSoft") } });
     }
 
     string Span() => _from == _to ? Day(_from!.Value) : Day(_from!.Value) + " – " + Day(_to!.Value);
@@ -107,8 +117,8 @@ public sealed partial class MainWindow
         void Turn(int by) { _month = first.AddMonths(by); DrawCalendar(); }
         var name = Words(Months[_month.Month - 1] + " " + _month.Year, 14); name.HorizontalAlignment = HorizontalAlignment.Center;
         var head = new DockPanel { Children = { Docked(Btn("‹", "Month before", () => Turn(-1)), Dock.Left), Docked(Btn("›", "Month after", () => Turn(1)), Dock.Right), name } };
-        var help = Words("Click the first day, then the last. A dot marks a day you worked on something.", 12, "IbSoft"); help.TextWrapping = TextWrapping.Wrap; help.Width = 250; help.Margin = new Thickness(22, 34, 0, 0); help.VerticalAlignment = VerticalAlignment.Top;
-        _calendar.Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { new StackPanel { Width = 270, Children = { head, days } }, help } };
+        var help = Words("Click the first day, then the last. A dot marks a day you worked on something.", 12, "IbSoft"); help.TextWrapping = TextWrapping.Wrap; help.Margin = new Thickness(4, 6, 0, 0);
+        _calendar.Child = new StackPanel { Width = 270, Children = { head, days, help } };
     }
     static T Centered<T>(T c) where T : Control { c.HorizontalAlignment = HorizontalAlignment.Center; c.VerticalAlignment = VerticalAlignment.Center; return c; }
 
@@ -116,16 +126,18 @@ public sealed partial class MainWindow
 
     void Refresh()
     {
-        if (_list != null) { _results.Children.Clear(); _rows.Clear(); _found.Text = ""; _list(_query.Text ?? ""); _resultScroll.Offset = default; Choose(_rows.FindIndex(r => r.Act != null)); return; }
+        if (_list != null) { _results.Children.Clear(); _rows.Clear(); _found.Text = ""; _found.IsVisible = false; _list(_query.Text ?? ""); _resultScroll.Offset = default; Choose(_rows.FindIndex(r => r.Act != null)); return; }
         if (_index == null) return;
         var query = _query.Text ?? ""; var words = Search.Words(query);
         _results.Children.Clear(); _rows.Clear(); int all;
         if (_from == null)
         {
             var hits = _index.Find(query); all = hits.Count;
-            if (words.Length == 0 && all > 0) Heading("Last changed");
-            foreach (var h in hits.Take(MostRows))
-                AddRow(h.Note, Marked(h.Title, words, 15), h.Snippet == null ? null : Marked(h.Snippet, words, 13), Search.PathOf(h.Note.Parent), Day(h.Note.Modified.LocalDateTime));
+            // Projects by that name first, then the notes. What the app can do stands between the best ones and the rest.
+            if (words.Length > 0) hits = hits.OrderByDescending(h => h.Note.IsProject && Search.Has(h.Title, words)).ToList(); int first = words.Length == 0 ? 6 : 8;
+            void Notes(int from, int most, string name) { if (hits.Count <= from) return; Heading(name); foreach (var h in hits.Skip(from).Take(most)) AddRow(h.Note, Marked(h.Title, words, 15), h.Snippet == null ? null : Marked(h.Snippet, words, 13), Search.PathOf(h.Note.Parent), h.Note is { IsProject: true, Progress: { All: > 0 } p } ? p.Done + "/" + p.All : Day(h.Note.Modified.LocalDateTime)); }
+            var acts = _commands.Where(a => Search.Has(a.Name, words)).ToList(); void Actions() { if (acts.Count == 0) return; Heading("Actions"); foreach (var a in acts) AddRow(a.Icon, Marked(a.Name, words, 15), null, null, a.Keys, () => { CloseSearch(); a.Act(); }); }
+            if (_actionsFirst) Actions(); Notes(0, first, words.Length == 0 ? "Last changed" : "On the board"); if (!_actionsFirst) Actions(); if (words.Length > 0) Notes(first, MostRows - first, "More on the board");
             _found.Text = words.Length == 0 || all == 0 ? "" : Count(all, "note");
             if (_inside != null && words.Length > 0)
             {   // What is elsewhere is one step away.
@@ -152,18 +164,18 @@ public sealed partial class MainWindow
             }
             _found.Text = all == 0 ? "" : Count(all, "action");
         }
-        if (all == 0) Heading(_from == null && words.Length == 0 ? "The board is still empty" : words.Length == 0 ? "Nothing was done then" : "Nothing found");
-        else if (all > MostRows) _found.Text += $", the first {MostRows} shown";
+        if (all == 0 && (_from != null || _rows.Count == 0)) Heading(_from == null && words.Length == 0 ? "The board is still empty" : words.Length == 0 ? "Nothing was done then" : "Nothing found");
+        else if (all > MostRows) _found.Text += $", the first {MostRows} shown"; _found.IsVisible = _found.Text != "";
         _resultScroll.Offset = default; Choose(_rows.FindIndex(r => r.Act != null));
     }
     static string Count(int n, string what) => n + " " + what + (n == 1 ? "" : "s");
 
-    void Heading(string text) { var t = Words(text, 12.5, "IbSoft"); t.Margin = new Thickness(14, 10, 0, 4); _results.Children.Add(t); }
+    void Heading(string text) { var t = Side.Heading(text); t.TextWrapping = TextWrapping.Wrap; _results.Children.Add(t); }
 
     /// The text with the words that were searched for in the accent color.
     static TextBlock Marked(string text, string[] words, double size)
     {
-        var t = Words("", size, size > 14 ? "IbInk" : "IbSoft", size > 14 ? Look.Title : Look.Text); t.TextTrimming = TextTrimming.CharacterEllipsis; t.Inlines = new InlineCollection();
+        var t = Words("", size > 14 ? 13.5 : 12.5, size > 14 ? "IbInk" : "IbSoft", size > 14 ? Look.Title : Look.Text); t.TextTrimming = TextTrimming.CharacterEllipsis; t.Inlines = new InlineCollection();
         var folded = Search.Fold(text); int at = 0;
         while (at < text.Length)
         {
@@ -180,23 +192,20 @@ public sealed partial class MainWindow
     {
         if (note is { Media: { } file } && note.Kind != ElementKind.File)
         {   // What has a picture is shown by its picture.
-            var picture = new Image { Stretch = Stretch.UniformToFill, Width = 36, Height = note.IsCard ? 54 : 36 }; ShowSmallFile(picture, file);
-            AddRow(new Border { Width = 36, Height = picture.Height, [!Border.CornerRadiusProperty] = Rounds.Of(Rounds.Thumb), ClipToBounds = true, Child = picture }.Use(Border.BackgroundProperty, "IbGround"), title, snippet, path, time, () => Go(note));
+            var picture = new Image { Stretch = Stretch.UniformToFill, Width = 38, Height = note.IsCard ? 56 : 38 }; ShowSmallFile(picture, file); var tile = Side.Tile(picture); tile.Height = picture.Height;
+            AddRow(tile, title, snippet, path, time, () => Go(note));
             return;
         }
         AddRow(note == null ? "close" : IconOf(note), title, snippet, path, time, note == null ? null : () => Go(note));
     }
-    static string IconOf(Note n) => n.Album != null ? "album" : n.Kind switch { ElementKind.Checklist => "check", ElementKind.Roadmap => "road", ElementKind.Image => "image", ElementKind.Link => n.Film != null ? "film" : "out", ElementKind.File => "file", _ => "text" };
+    static string IconOf(Note n) => n.Album != null ? "album" : n.IsProject ? "board" : n.Kind switch { ElementKind.Checklist => "check", ElementKind.Roadmap => "road", ElementKind.Image => "image", ElementKind.Link => n.Film != null ? "film" : "out", ElementKind.File => "file", _ => "text" };
 
-    void AddRow(string picture, TextBlock title, TextBlock? snippet, string? path, string time, Action? act) => AddRow(new Icon(picture, 17), title, snippet, path, time, act);
+    void AddRow(string picture, TextBlock title, TextBlock? snippet, string? path, string time, Action? act) => AddRow(Side.Tile(picture), title, snippet, path, time, act);
     void AddRow(Control icon, TextBlock title, TextBlock? snippet, string? path, string time, Action? act)
     {
-        icon.Margin = new Thickness(2, 0, 13, 0);
-        var text = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center, Children = { title } }; if (snippet != null) text.Children.Add(snippet);
-        if (path != null) { var where = Words(path, 12, "IbSoft"); where.TextTrimming = TextTrimming.PrefixCharacterEllipsis; text.Children.Add(where); }
-        var when = Words(time, 12, "IbSoft"); when.Margin = new Thickness(12, 0, 2, 0);
-        var b = Btn(new DockPanel { Children = { Docked(icon, Dock.Left), Docked(when, Dock.Right), text } }, title.Text ?? "", () => act?.Invoke()); ToolTip.SetTip(b, null);
-        b.HorizontalAlignment = HorizontalAlignment.Stretch; b.HorizontalContentAlignment = HorizontalAlignment.Stretch; b.Padding = new Thickness(12, 7); b.IsEnabled = act != null; b[!Border.CornerRadiusProperty] = Rounds.Of(Rounds.Item);
+        var text = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center, Children = { title } }; title.TextWrapping = TextWrapping.NoWrap; if (snippet != null) text.Children.Add(snippet);
+        if (path != null) { var where = Words(path, 12.5, "IbSoft"); where.TextTrimming = TextTrimming.PrefixCharacterEllipsis; text.Children.Add(where); }
+        var b = Side.Line(icon, text, null, time == "" ? null : Words(time, 12, "IbSoft"), act, null); Avalonia.Automation.AutomationProperties.SetName(b, title.Inlines is { Count: > 0 } w ? string.Concat(w.OfType<Run>().Select(r => r.Text)) : title.Text ?? ""); b.IsEnabled = act != null;
         _rows.Add((b, act)); _results.Children.Add(b);
     }
 
@@ -207,7 +216,7 @@ public sealed partial class MainWindow
         _rows[i].Row.Use(Button.BackgroundProperty, "IbChosen"); if (i > 0) _rows[i].Row.BringIntoView();
     }
 
-    void Go(Note? n) { if (n == null) return; CloseSearch(); _board.Reveal(n); }
+    void Go(Note? n) { if (n == null) return; CloseSearch(); if (n is { IsProject: true, Album: null } && n.Children.Count > 0) _board.FlyTo(n); else _board.Reveal(n); }
 
     void SearchKey(KeyEventArgs e, bool ctrl)
     {

@@ -19,13 +19,13 @@ public sealed partial class MainWindow
 
     bool _connections; string? _app;
     void ShowConnections() => ShowConnections(null);
-    void ShowConnections(string? app) { FinishEdit(true); ClosePop(); _connections = true; _settings.IsVisible = true; OpenApp(app); }
+    void ShowConnections(string? app) { _connections = true; OpenSide(_settings); OpenApp(app); }
     void OpenApp(string? app)
     {
-        _app = app; _settings.Child = null; FillSettings(); if ((_settings.Child as DockPanel)?.Children[1] is not Control body) return;
+        _app = app; _setHost.Child = null; FillSettings(); if (_setHost.Child is not { } body) return;
         body.Opacity = 0; body.Transitions = [new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(160) }]; Dispatcher.UIThread.Post(() => body.Opacity = 1, DispatcherPriority.Loaded);
     }
-    void RefillConnections() { if (_settings.IsVisible && _connections) FillSettings(); }
+    void RefillConnections() { if (_settings.Open && _connections) FillSettings(); }
 
     static string When(DateTimeOffset? t) => t is not { } v ? "" : (LongDay(v.LocalDateTime.Date) is "Today" ? "today, " + Hour(v) : Day(v.LocalDateTime.Date));
 
@@ -44,73 +44,47 @@ public sealed partial class MainWindow
         ("Files", [
             new("Folders", "OneDrive, Drive, PC", "What is in a folder, as an album that keeps itself up to date. It reads the folder that OneDrive or Google Drive keeps on this PC, or any other one. Files you add here are copied to the real folder, and files you remove go to the Recycle Bin after a question.", "Nothing, no account", FoldersPage)]),
         ("Plans and work", [
-            new("Google Calendar", "Your events", "Your events in Week, and a card on the board with what is next. Outlook and Apple calendars work too.", "The secret address of your calendar", CalendarPage),
+            new("Google Calendar", "Your events", "Your events in Calendar, and a card on the board with what is next. Outlook and Apple calendars work too.", "The secret address of your calendar", CalendarPage),
             new("Todoist", "Your tasks", "Your open tasks, a checklist for every project. Checking one off here checks it off in Todoist too.", "Your API token", TodoistPage),
             new("Notion", "Your pages", "The pages you changed last, as cards with their covers.", "A token", NotionPage),
             new("GitHub", "Project progress", "Paste the link of a project on the board, and its card shows the milestones and how far they are.", "Nothing. A token for private projects", GitHubPage),
             new("Figma", "Your designs", "Paste the link of a Figma file on the board, and its card shows the design, private ones too.", "A token", FigmaPage)]),
     ];
 
-    /// In place of the settings, in the middle of the window.
-    void FillHub()
-    {
-        var groups = Apps(); var open = groups.SelectMany(g => g.Apps).FirstOrDefault(a => a.Name == _app); var head = new DockPanel { Margin = new Thickness(26, 14, 12, 4) }; Control body;
-        head.Children.Add(Docked(IconBtn("close", "Close", ToggleSettings), Dock.Right));
-        if (open != null) { var back = Btn(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 9, Children = { new Icon("back", 14, true), new TextBlock { Text = "All apps" } } }, "Back to all apps (Esc)", () => OpenApp(null)); back.HorizontalAlignment = HorizontalAlignment.Left; back.Margin = new Thickness(-10, 0, 0, 0); head.Children.Add(back); body = PageOf(open); }
-        else { head.Children.Add(Words("Connections", Look.ProjectSize(25), "IbInk", Look.Project)); body = Icons(groups); }
-        var old = ((_settings.Child as DockPanel)?.Children[1] as ScrollViewer)?.Offset ?? default;
-        var scroll = new ScrollViewer { Content = body, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
-        _settings.Child = new DockPanel { Children = { Docked(head, Dock.Top), scroll } }; if (old != default) { _settings.UpdateLayout(); scroll.Offset = old; }
-    }
+    /// In place of the settings: all apps, or the page of one.
+    void FillHub() { var groups = Apps(); ShowInSettings(null, groups.SelectMany(g => g.Apps).FirstOrDefault(a => a.Name == _app) is { } open ? PageOf(open) : Icons(groups)); }
 
     /// Turns an app on or off. One that is not connected yet shows how to do that instead.
     void Turn(App a)
     {
         if (!a.Connected) { OpenApp(a.Name); return; }
-        AddIns.Turn(a.Name, !a.On); _toolsFor = null; SaveSoon(); FillSettings(); Sync(); _board.InvalidateVisual(); if (_week.IsVisible) FillWeek(); if (a.On) { _setsPause = default; if (a.Name == AddIns.Calendar) _ = FreshCalendars(0); }
+        AddIns.Turn(a.Name, !a.On); _toolsFor = null; SaveSoon(); FillSettings(); Sync(); _board.InvalidateVisual(); if (_week.Open) FillWeek(); if (a.On) { _setsPause = default; if (a.Name == AddIns.Calendar) _ = FreshCalendars(0); }
     }
 
     static Ellipse Light(bool on) => new Ellipse { Width = 7, Height = 7, VerticalAlignment = VerticalAlignment.Center }.Use(Avalonia.Controls.Shapes.Shape.FillProperty, on ? "IbAccent" : "IbEdge");
 
     Control Icons((string Group, App[] Apps)[] groups)
     {
-        var all = new StackPanel { Margin = new Thickness(20, 0, 20, 20) };
-        var say = Words("Choose the apps you want. The ones that are off have no buttons. Click an icon to see how it works.", 13.5, "IbSoft", Look.Text); say.Margin = new Thickness(6, 0, 0, 4); all.Children.Add(say);
-        StackPanel? line = null; int used = 0;
-        foreach (var (name, apps) in groups)
-        {
-            var title = Words(name, 13.5, "IbInk", Look.Title); title.Margin = new Thickness(8, 12, 0, 1); var tiles = new StackPanel { Orientation = Orientation.Horizontal };
-            foreach (var a in apps)
-            {
-                var under = Words(a.Short, 11, "IbSoft", Look.Text); under.HorizontalAlignment = HorizontalAlignment.Center; var flip = Switch(a.On, a.Name, () => Turn(a)); flip.HorizontalAlignment = HorizontalAlignment.Center;
-                var label = Words(a.Name, 13, "IbInk", Look.Title); label.HorizontalAlignment = HorizontalAlignment.Center; label.Margin = new Thickness(0, 9, 0, 1);
-                var b = Btn(new StackPanel { Children = { new AppIcon(a.Name, 60), label, under } }, a.Name, () => OpenApp(a.Name)); ToolTip.SetTip(b, null); b.Width = 134; b.Padding = new Thickness(2, 8, 2, 5); b[!Border.CornerRadiusProperty] = Rounds.Of(Rounds.Item); b.HorizontalContentAlignment = HorizontalAlignment.Center; b.Focusable = true; tiles.Children.Add(new StackPanel { Children = { b, flip } });
-            }
-            var part = new StackPanel { Children = { title, tiles } };
-            if (line == null || used + apps.Length > 5) { all.Children.Add(line = new StackPanel { Orientation = Orientation.Horizontal }); used = 0; }
-            line.Children.Add(part); used += apps.Length;
-        }
+        var all = new StackPanel { Margin = new Thickness(0, 0, 0, 12) }; var say = Words("Choose the apps you want. The ones that are off have no buttons. Click one to see how it works.", 12.5, "IbSoft", Look.Text); say.TextWrapping = TextWrapping.Wrap; say.Margin = new Thickness(8, 2, 8, 0); all.Children.Add(say);
+        foreach (var (name, apps) in groups) { all.Children.Add(Side.Heading(name)); foreach (var a in apps) all.Children.Add(Side.Line(new AppIcon(a.Name, 38), Side.Name(a.Name), a.Short, Switch(a.On, a.Name, () => Turn(a)), () => OpenApp(a.Name))); }
         return all;
     }
 
-    /// What it is on the left, always in the same place. What to do on the right.
+    /// What it is at the top, and under it what to do.
     Control PageOf(App a)
     {
-        var left = new StackPanel { Width = 196, Spacing = 9, VerticalAlignment = VerticalAlignment.Top }; var p = new Page(this, left);
-        TextBlock Text(string s, string color = "IbSoft") { var t = Words(s, 13, color, Look.Text); t.TextWrapping = TextWrapping.Wrap; return t; }
-        left.Children.Add(new AppIcon(a.Name, 88) { HorizontalAlignment = HorizontalAlignment.Left });
-        var name = Words(a.Name, Look.ProjectSize(23), "IbInk", Look.Project); name.TextWrapping = TextWrapping.Wrap; name.Margin = new Thickness(0, 5, 0, 0); left.Children.Add(name);
-        if (a.Connected) { var flip = Switch(a.On, a.Name, () => Turn(a)); left.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(-5, 0, 0, 0), Children = { flip, Words(a.On ? "On" : "Off", 12.5, "IbSoft") } }); }
-        else left.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7, Children = { Light(false), Words("Not connected yet", 12.5, "IbSoft") } });
-        left.Children.Add(Text(a.Brings, "IbInk"));
-        if (!a.Connected) { var need = Words("What it needs", 12, "IbSoft"); need.Margin = new Thickness(0, 6, 0, -6); left.Children.Add(need); left.Children.Add(Text(a.Needs, "IbInk")); }
+        var below = new StackPanel { Spacing = 9, Margin = new Thickness(0, 14, 0, 0) }; var p = new Page(this, below);
+        TextBlock Text(string s, string color = "IbSoft") { var t = Words(s, 13, color, Look.Text); t.TextWrapping = TextWrapping.Wrap; t.LineHeight = 18; return t; }
+        var state = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7, Children = { Words(a.Connected ? a.On ? "On" : "Off" : "Not connected yet", 13, "IbSoft") } }; if (!a.Connected) state.Children.Insert(0, Light(false));
+        var words = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0), Children = { Words(a.Name, Look.ProjectSize(21), "IbInk", Look.Project), state } };
+        var head = new DockPanel { Margin = new Thickness(0, 8, 0, 14), Children = { Docked(new AppIcon(a.Name, 64), Dock.Left) } }; if (a.Connected) head.Children.Add(Docked(Switch(a.On, a.Name, () => Turn(a)), Dock.Right)); head.Children.Add(words);
+        var top = new StackPanel { Spacing = 8, Children = { head, Text(a.Brings, "IbInk") } }; if (!a.Connected) top.Children.Add(Text("What it needs: " + a.Needs));
         if (a.Connected && !a.On) { p.Head("Turned off"); p.Say("Its buttons are hidden, and it is not read. " + (AddIns.NeedsNoAccount(a.Name) ? "What it put on your board stays there." : "What it put on your board stays there, and so does the connection.")); p.Add(p.Main("Turn on", "Shows its buttons again", () => Turn(a))); }
         else a.Fill(p);
-        var right = p.Right; right.Margin = new Thickness(30, 0, 0, 0);
-        return new DockPanel { Margin = new Thickness(26, 10, 26, 26), MinHeight = 330, Children = { Docked(left, Dock.Left), right } };
+        p.Right.Margin = new Thickness(0, 14, 0, 0); return new StackPanel { Margin = new Thickness(8, 0, 8, 18), Children = { top, p.Right, below } };
     }
 
-    /// The right side of an app's page, put together from a few kinds of parts.
+    /// What to do on an app's page, put together from a few kinds of parts.
     sealed class Page(MainWindow w, StackPanel left)
     {
         public readonly StackPanel Right = new() { Spacing = 10 }; int _step; TextBlock? _trouble;
@@ -165,17 +139,17 @@ public sealed partial class MainWindow
             Right.Children.Add(new Border { [!Border.CornerRadiusProperty] = Rounds.Of(Rounds.Field), Padding = new Thickness(14, 3, 4, 3), Child = new DockPanel { Children = { Docked(Twice("Remove", "Sure? The cards stay", remove), Dock.Right), Docked(Words(count, 12, "IbSoft"), Dock.Right), name } } }.Use(Border.BackgroundProperty, "IbGround"));
         }
         public static Button Twice(string text, string again, Action act) { Button b = null!; bool sure = false; b = Btn(text, text, () => { if (sure) act(); else { sure = true; b.Content = again; } }); ToolTip.SetTip(b, null); b.Focusable = true; return b; }
-        /// Always at the bottom of the left side.
+        /// Always at the end.
         public void Leave(string text, string again, Action act)
         {
-            var b = Twice(text, "Click again", () => { act(); w._toolsFor = null; w.Sync(); w.SaveSoon(); w.FillSettings(); }); b.HorizontalAlignment = HorizontalAlignment.Left; b.Margin = new Thickness(-10, 8, 0, 0); left.Children.Add(b);
-            var what = Soft(again); what.FontSize = 12; what.Margin = new Thickness(0, -6, 0, 0); left.Children.Add(what);
+            var b = Twice(text, "Click again", () => { act(); w._toolsFor = null; w.Sync(); w.SaveSoon(); w.FillSettings(); }); b.HorizontalAlignment = HorizontalAlignment.Left; Ui.Soft(b); left.Children.Add(b);
+            var what = Soft(again); what.FontSize = 12; left.Children.Add(what);
         }
     }
 
     const string Stays = "Cards on the board stay.";
     /// Closes the hub and goes to where the app's things are.
-    Button? OnBoard(Page p, string of) => _board.ShelfOf(of) is { } home ? p.Do("Show on the board", "Goes there", () => { ToggleSettings(); _board.FlyTo(home); }) : null;
+    Button? OnBoard(Page p, string of) => _board.ShelfOf(of) is { } home ? p.Do("Show on the board", "Goes there", () => { CloseSettings(); _board.FlyTo(home); }) : null;
     static Control[] Some(params Control?[] all) => all.OfType<Control>().ToArray();
 
     // ---------- films, series and books ----------
@@ -203,7 +177,7 @@ public sealed partial class MainWindow
 
     void TmdbPage(Page p)
     {
-        if (Films.HasKey) { p.Head("Everything is on"); p.Say("Search for a film with Add, Film, or in the search at the top. Posters come in by themselves."); p.Add(p.Do("Find a film", "Opens the search", () => { ToggleSettings(); ShowFilms(); })); p.Leave("Disconnect", "Removes the key.", Films.ForgetKey); }
+        if (Films.HasKey) { p.Head("Everything is on"); p.Say("Search for a film with Add, Film, or in the search at the top. Posters come in by themselves."); p.Add(p.Do("Find a film", "Opens the search", () => { CloseSettings(); ShowFilms(); })); p.Leave("Disconnect", "Removes the key.", Films.ForgetKey); }
         else
         {
             p.Step("Make a free account on TMDB", "Sign in, and ask for an API key in its settings. When it asks for an app address, any address will do, such as http://localhost.", p.Web("Open TMDB", "https://www.themoviedb.org/settings/api"));
@@ -252,7 +226,7 @@ public sealed partial class MainWindow
 
     void BooksPage(Page p)
     {
-        p.Head("Ready"); p.Say("There is nothing to connect. Type a title or an author, and click the one you want."); p.Add(p.Main("Find a book", "Opens the search", () => { ToggleSettings(); ShowBooks(null); }), p.Web("About Open Library", "https://openlibrary.org"));
+        p.Head("Ready"); p.Say("There is nothing to connect. Type a title or an author, and click the one you want."); p.Add(p.Main("Find a book", "Opens the search", () => { CloseSettings(); ShowBooks(null); }), p.Web("About Open Library", "https://openlibrary.org"));
         p.Say("For all the books you have read, connect Goodreads.");
     }
 
@@ -330,8 +304,8 @@ public sealed partial class MainWindow
         var field = p.Field(secret, on ? "Add" : "Connect", "Reading the calendar…", async () => { if (await Calendars.Add(secret.Text ?? "") is { } problem) return problem; _board.RefreshUpcoming(); FillSettings(); return null; });
         if (on)
         {
-            p.Head(Count(Calendars.Count, "calendar")); p.Say((Calendars.ReadAt == null ? "" : $"Read {When(Calendars.ReadAt)}, and again every 5 minutes. ") + "Your events are in Week, at the top right."); if (Calendars.Trouble is { } bad) p.Say("The last try did not work: " + bad);
-            p.Add(p.Main("Put what is next on the board", "A card with your next events that keeps itself up to date", () => { ToggleSettings(); _board.AddUpcoming(null); }), p.Do("Read again", "It also happens by itself", async () => await UpdateCalendars(true)));
+            p.Head(Count(Calendars.Count, "calendar")); p.Say((Calendars.ReadAt == null ? "" : $"Read {When(Calendars.ReadAt)}, and again every 5 minutes. ") + "Your events are in Calendar, at the top right."); if (Calendars.Trouble is { } bad) p.Say("The last try did not work: " + bad);
+            p.Add(p.Main("Put what is next on the board", "A card with your next events that keeps itself up to date", () => { CloseSettings(); _board.AddUpcoming(null); }), p.Do("Read again", "It also happens by itself", async () => await UpdateCalendars(true)));
             p.Head("Add another"); p.Add(field); p.Leave("Disconnect", "Removes the addresses.", Calendars.Forget); return;
         }
         p.Step("Open your calendar's settings", "On the website, not in the phone app.", p.Web("Open Google Calendar", "https://calendar.google.com/calendar/r/settings"));
@@ -345,14 +319,14 @@ public sealed partial class MainWindow
         if (Secrets.Read("todoist") != null)
         {
             p.Head("Your tasks"); p.Say("They are in Tasks on your board, and read again every 5 minutes. Everything but checking off is changed in Todoist." + (_tasksTrouble == null ? "" : "\nThe last try did not work: " + _tasksTrouble));
-            p.Add(Some(p.Main("Update now", "It also happens by itself", async () => { p.Told("Reading your tasks…"); var wrong = await ReadTasks(null, true); p.Told(wrong); if (wrong == null) { ToggleSettings(); ShowTasks(); } }), OnBoard(p, BoardView.Todo))); p.Tells();
+            p.Add(Some(p.Main("Update now", "It also happens by itself", async () => { p.Told("Reading your tasks…"); var wrong = await ReadTasks(null, true); p.Told(wrong); if (wrong == null) { CloseSettings(); ShowTasks(); } }), OnBoard(p, BoardView.Todo))); p.Tells();
             p.Leave("Disconnect", "Its lists go too.", () => { _board.RemoveTasks(); Secrets.Write("todoist", null); }); return;
         }
         p.Step("Copy your API token", "In Todoist it is under Settings, Integrations, Developer.", p.Web("Open Todoist's settings", "https://app.todoist.com/app/settings/integrations/developer"));
         var token = p.Box("API token", true); p.Step("Paste it here", "The token opens your whole Todoist account. It is kept encrypted on this PC.", p.Field(token, "Connect", "Reading your tasks…", async () =>
         {
             if (string.IsNullOrWhiteSpace(token.Text)) return "Paste the token first."; if (await ReadTasks(token.Text, true) is { } wrong) return wrong;
-            if (Secrets.Read("todoist") != null) { FillSettings(); if (_settings.IsVisible && _board.ShelfOf(BoardView.Todo) != null) { ToggleSettings(); ShowTasks(); } } return null;
+            if (Secrets.Read("todoist") != null) { FillSettings(); if (_settings.Open && _board.ShelfOf(BoardView.Todo) != null) { CloseSettings(); ShowTasks(); } } return null;
         }));
     }
 

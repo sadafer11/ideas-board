@@ -63,7 +63,7 @@ public static class Toast
         if (id == Back)
         {
             uint what = (uint)(l & 0xFFFF);   // 0x405 the message was clicked, 0x202 its icon, 0x404 its time was up
-            if (what is 0x405 or 0x202) { Hotkey.AllowSetForegroundWindow(-1); _clicked?.Invoke(); }
+            if (what is 0x405 or 0x202) { Front.AllowSetForegroundWindow(-1); _clicked?.Invoke(); }
             if (what is 0x405 or 0x202 or 0x404) PostMessageW(window, Close, 0, 0);
             return 0;
         }

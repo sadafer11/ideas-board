@@ -8,7 +8,7 @@ namespace IdeasBoard;
 /// Folders of this PC as albums: every folder in one is an album of its own, read when it is opened.
 public sealed partial class BoardView
 {
-    const double TileWide = 180, TileShape = 0.72;
+    const double TileShape = 0.72;
     /// An album of a folder was opened, so what is in it should be read.
     public event Action<Note>? FolderOpened;
     /// The person wants to see it in the file manager.
@@ -97,7 +97,7 @@ public sealed partial class BoardView
             {
                 if (c.Thing is not { } i || !now.TryGetValue(i.Id, out var info)) continue;
                 if (c.Kind == ElementKind.File && info.Fact == "Folder") { Unfold(c, i.Id); c.Thing = info; Measure(c); continue; }
-                if (c.Kind == ElementKind.File && c.CoverShape != TileShape) { c.W = TileWide; c.CoverShape = TileShape; Forget(c); }
+                if (c.Kind == ElementKind.File && c.CoverShape != TileShape) { c.W = CardWide; c.CoverShape = TileShape; Forget(c); }
                 if (!i.Same(info)) { c.Thing = info; if (c.Kind == ElementKind.File) { c.Body = info.Fact ?? ""; c.Media = null; c.MediaW = c.MediaH = 0; } Forget(c); }
                 Measure(c);
             }
@@ -127,6 +127,17 @@ public sealed partial class BoardView
         bool plain = n.Color == 0 && n.CustomHue == null; g.DrawRectangle(B(Look.Glass ? Palette.Fade(plain ? Palette.Ink : Palette.Led(n), 0.06) : Palette.Mix(Palette.Panel, plain ? Palette.Edge : Palette.Card(n), 0.4)), null, new RoundedRect(box, corner));
         double side = Math.Min(box.Width, box.Height) * (image != null ? 0.58 : 0.4); if (side < 3) return; var at = new Rect(box.Center.X - side / 2, box.Center.Y - side / 2, side, side);
         if (image != null) g.Custom(new PictureOperation(image, at, at, 0, 1, strength)); else DotIcon.Draw(g, sign, at, Palette.Mix(Palette.SoftInk, Palette.Ink, 0.3), Palette.Accent);
+    }
+
+    /// A folder among the files of another one: as large as they are, with its name and how much is in it.
+    void FolderTile(DrawingContext g, Note n, Rect r, double s)
+    {
+        var box = new Rect(r.X + Pad * s, r.Y + Pad * s, r.Width - 2 * Pad * s, (r.Width - 2 * Pad * s) * TileShape); if (n == _hover && _lift == null || Aimed == n) g.DrawRectangle(B(Palette.Fade(Palette.Ink, 0.07)), null, new RoundedRect(r, Rounds.Value(Rounds.Panel) * s));
+        using (g.PushOpacity(Smooth(0, 0.9, n.Appear)))
+        {
+            DrawFolder(g, n, box.Center - new Point(0, 4 * s), s * 0.66, n.Album!.Fan); if (s < 0.28) return;
+            Line(g, Search.TitleOf(n), TitleFace, 16, Palette.Ink, box.X, box.Bottom + 8 * s, s, box.Width / s); Line(g, CountOf(n) is "Folder" ? "Folder" : "Folder  ·  " + CountOf(n), ButtonFace, 12, Palette.SoftInk, box.X, box.Bottom + 31 * s, s, box.Width / s);
+        }
     }
 
     /// A folder with the first things in it looking out.

@@ -47,9 +47,9 @@ public static class Pictures
         return Tints[file] = Color.FromRgb((byte)(r / sum), (byte)(g / sum), (byte)(b / sum));
     }
     /// From that color at the top to nothing at the bottom, quiet enough for words to stand on it.
-    public static IBrush Fading(Color c)
+    public static IBrush Fading(Color c, double strength = 1)
     {
-        c = Palette.Mix(c, Palette.Dark ? Colors.Black : Colors.White, Palette.Dark ? 0.15 : 0.25); double a = Look.Glass ? Palette.Dark ? 0.62 : 0.5 : 0.42;
+        c = Palette.Mix(c, Palette.Dark ? Colors.Black : Colors.White, Palette.Dark ? 0.15 : 0.25); double a = Look.Glass ? Palette.Dark ? 0.62 : 0.5 : 0.42; a *= strength;
         return new Avalonia.Media.Immutable.ImmutableLinearGradientBrush([new(0, Palette.Fade(c, a)), new(0.45, Palette.Fade(c, a * 0.45)), new(1, Palette.Fade(c, 0))], 1, null, null, GradientSpreadMethod.Pad, new RelativePoint(0, 0, RelativeUnit.Relative), new RelativePoint(0, 1, RelativeUnit.Relative));
     }
 

@@ -32,6 +32,8 @@ public sealed class Settings
     public int Corners { get; set; }               // 0 as round as they can be, 1 soft, 2 like the corners of a window, 3 sharp
     public int SeeThrough { get; set; }            // the desktop behind the board while the window is not maximized: 0 no, 1 clear, 2 out of focus
     public double SeeMuch { get; set; } = 0.5;
+    public double Size { get; set; } = 1;            // of the buttons, the panels and the words of the app itself
+    public static readonly double[] Sizes = [0.85, 1, 1.15, 1.3, 1.5];
     public double PlainHue { get; set; } = 210;      // a plain background in a color of one's own
     public double PlainStrength { get; set; } = 0.6;
     public double Bend { get; set; } = 0.45;       // how far the dots move aside: 0 none, 1 completely
@@ -44,10 +46,13 @@ public sealed class Settings
     public bool StartOnMain { get; set; }
     public bool LinkPreviews { get; set; } = true;
     public bool Guides { get; set; } = true;        // notes line up with each other while dragging
+    public Reach CalendarBy { get; set; } = Reach.Week;
+    public int DrawerBy { get; set; }               // 0 by date, 1 by type, 2 by name
     public int Map { get; set; }                    // 0 when useful, 1 always, 2 never
 
     /// The part of Windows that plays videos and music takes seconds to start. It starts a moment after the app, so that nobody waits for it.
     public bool PlayerReady { get; set; } = true;
+    public bool Subtitles { get; set; }            // under videos of YouTube
     public bool PlayInside { get; set; } = true;    // videos and PDFs open in a floating window, music in the panel at the right
     public Dictionary<string, double[]> Floats { get; set; } = [];   // where each kind of floating window was, and how large
     public Dictionary<string, double[]> Stops { get; set; } = [];   // where one stopped watching: the second, and when that was
@@ -57,13 +62,11 @@ public sealed class Settings
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? Volume { get; set; }   // up to version 0.29, when the slider was the loudness itself
     /// What one hears is not even: half of the strength is nearly as loud as all of it. So the slider goes up gently, and its lower part is really quiet.
     public static double Strength(double slider) => Math.Pow(Math.Clamp(slider, 0, 1), 3);
-    public bool FromBrowser { get; set; }           // the button in the browser may send pages here
+    public bool FromBrowser { get; set; }           // up to version 0.31: a button in the browser could send pages here
 
-    public int CaptureKey { get; set; } = 1;        // which key opens quick capture from any app; 0 none
     public List<string> TurnedOff { get; set; } = [];   // apps the person does not want to see
     public string? BackupInto { get; set; }         // the folder a second copy of the backups goes to
-    public string? CaptureInto { get; set; }        // where the last one went: null quick notes, "" the main board, or a project
-    public bool StayAround { get; set; }            // closing the window leaves the app running for quick capture
+    public bool StayAround { get; set; }            // closing the window leaves the app running next to the clock
 
     public bool Reminders { get; set; } = true;     // once a day, what is due
     public int RemindAt { get; set; } = 9;          // from this hour on
@@ -95,13 +98,13 @@ public sealed class Settings
         Accent = Math.Clamp(Accent, 0, Palette.Accents.Length - 1);
         Lettering = Math.Clamp(Lettering, 0, Look.Mixes.Length - 1);
         Bend = In(Bend, 0, 0.9, 0.45); DotGap = In(DotGap, 9, 22, 12.5); React = In(React, 0, 2, 1); ZoomSeconds = In(ZoomSeconds, 0.15, 1.2, 0.52);
-        TurnedOff ??= []; Map = Math.Clamp(Map, 0, 2); if (CaptureKey < 0 || CaptureKey >= Hotkey.Keys.Length) CaptureKey = 1;
+        TurnedOff ??= []; Map = Math.Clamp(Map, 0, 2);
         if (!IdeasBoard.Reminders.Hours.Contains(RemindAt)) RemindAt = 9;
         if (!Enum.IsDefined(Shape)) Shape = Shape.Circle;
         if (!Enum.IsDefined(Mode)) Mode = Mode.Light; if (!Enum.IsDefined(Style)) Style = Skin.Glass;
         if (Volume is { } was) { Loud = Math.Min(0.7, Math.Cbrt(In(was, 0, 1, 1))); Volume = null; } Loud = In(Loud, 0, 1, 0.7);
         Background ??= Wall.FromBefore(Style, (Style switch { Skin.Glass => GlassTheme, Skin.Liquid => LiquidTheme, _ => Theme }) ?? 0); Theme = GlassTheme = LiquidTheme = null; if (!Wall.Exists(Background.Value)) Background = 0;
-        if (Corners < 0 || Corners >= Rounds.Names.Length) Corners = 0; if (SeeThrough is < 0 or > 2) SeeThrough = 0; SeeMuch = In(SeeMuch, 0, 1, 0.5);
+        if (Corners < 0 || Corners >= Rounds.Names.Length) Corners = 0; if (SeeThrough is < 0 or > 2) SeeThrough = 0; SeeMuch = In(SeeMuch, 0, 1, 0.5); Size = In(Size, Sizes[0], Sizes[^1], 1);
         PlainHue = In(PlainHue, 0, 360, 210); PlainStrength = In(PlainStrength, 0, 1, 0.6); GlassAccent = Math.Clamp(GlassAccent, 0, Palette.Accents.Length - 1); GlassLettering = Math.Clamp(GlassLettering, 0, Look.Mixes.Length - 1); GlassClear = In(GlassClear, 0, 1, 0.75);
         LiquidAccent = Math.Clamp(LiquidAccent, 0, Palette.Accents.Length - 1); LiquidLettering = Math.Clamp(LiquidLettering, 0, Look.Mixes.Length - 1); LiquidClear = In(LiquidClear, 0, 1, 0.7);
     }
