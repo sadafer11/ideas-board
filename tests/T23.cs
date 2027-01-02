@@ -8,7 +8,7 @@ static class T23 {
   Ok(wide.Cut==Shape.Circle&&near(wide.W,wide.H)&&deep.Cut==null&&near(deep.H,deep.W*600/900),"pictures start round on the main board and whole in a project");
   var v=new BoardView(new BoardFile{Root=root}); double area=wide.W*wide.H; var mid=wide.Box.Center;
   foreach(var f in Enum.GetValues<Shape>()){ v.SetShape([wide,tall,deep],f); bool fits=new[]{wide,tall,deep}.All(n=>n.Cut==f&&near(n.H,n.W*n.Tall)); Ok(fits&&near(wide.W*wide.H/area,1)&&near(wide.Box.Center.X,mid.X)&&near(wide.Box.Center.Y,mid.Y),"a picture as a "+f); }
-  Ok(tall.Cut==Shape.Hexagon&&tall.Outline==Shape.Hexagon,"the outline follows"); v.SetShape([tall],Shape.Rectangle); Ok(tall.H>tall.W&&tall.Outline==null,"a high picture makes a high rectangle");
+  Ok(tall.Cut==Shape.Pill&&tall.Outline==Shape.Pill,"the outline follows"); v.SetShape([tall],Shape.Rectangle); Ok(tall.H>tall.W&&tall.Outline==null,"a high picture makes a high rectangle");
   v.SetShape([wide,deep],null); Ok(wide.Cut==null&&wide.Whole&&near(wide.H/wide.W,600/900.0)&&deep.Cut==null,"the whole picture again"); v.SetShape([wide],Shape.Circle); Ok(wide.Shape==null&&!wide.Whole&&wide.Cut==Shape.Circle,"the usual shape is not written down");
   v.SetShape([wide],Shape.Pill); v.Undo(); var back=v.Root.Find(wide.Id)!; Ok(back.Cut==Shape.Circle&&v.CanRedo,"undo"); v.Redo(); Ok(v.Root.Find(wide.Id)!.Cut==Shape.Pill,"redo");
   v.SetShape([v.Root.Find(wide.Id)!],null); var said=JsonSerializer.Serialize(v.Root.Find(wide.Id)!); var read=JsonSerializer.Deserialize<Note>(said)!; Ok(read.Whole&&read.Shape==null&&!said.Contains("Cut")&&!said.Contains("Outline"),"it is kept in the file");

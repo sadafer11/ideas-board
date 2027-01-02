@@ -99,9 +99,9 @@ public sealed class Note
     [JsonIgnore] public Shape? Cut => Kind != ElementKind.Image || Parent?.Album != null ? null : Shape ?? (!Whole && OnMain && Settings.Now.RoundPictures ? IdeasBoard.Shape.Circle : null);
     [JsonIgnore] public bool IsRoundPicture => Cut == IdeasBoard.Shape.Circle;
     /// The outline of what is more than a plain box: of projects, and of pictures that are cut to one.
-    [JsonIgnore] public Shape? Outline => IsProject && Album == null ? Form : Cut is IdeasBoard.Shape.Circle or IdeasBoard.Shape.Pill or IdeasBoard.Shape.Hexagon ? Cut : null;
+    [JsonIgnore] public Shape? Outline => IsProject && Album == null ? Form : Cut is IdeasBoard.Shape.Circle or IdeasBoard.Shape.Pill ? Cut : null;
     /// How high a picture is for its width.
-    [JsonIgnore] public double Tall => Cut switch { IdeasBoard.Shape.Circle or IdeasBoard.Shape.Square => 1, IdeasBoard.Shape.Hexagon => 0.87, IdeasBoard.Shape.Pill => 0.5, IdeasBoard.Shape.Rectangle => MediaH > MediaW ? 1.5 : 0.667, _ => MediaW <= 0 ? 1 : MediaH / MediaW };
+    [JsonIgnore] public double Tall => Cut switch { IdeasBoard.Shape.Circle or IdeasBoard.Shape.Square => 1, IdeasBoard.Shape.Pill => 0.5, IdeasBoard.Shape.Rectangle => MediaH > MediaW ? 1.5 : 0.667, _ => MediaW <= 0 ? 1 : MediaH / MediaW };
     [JsonIgnore] public bool HasSteps => Kind is ElementKind.Checklist or ElementKind.Roadmap;
 
     // How much is checked off in here, at any depth. Counted again only after a change.

@@ -6,13 +6,13 @@ using Avalonia.Threading;
 namespace IdeasBoard;
 
 /// What plays a video, of this PC or of YouTube: a low panel just under the picture, with the name, the time and the buttons, and the sound among them.
-/// On the whole screen it is one row, the lowest line of it. A narrow window shows fewer buttons, and the sound then opens in the place of the time.
+/// On the whole screen each button floats in a bubble of its own, and the time in a long one, along the lower edge. A narrow window shows fewer buttons, and the sound then opens in the place of the time.
 public sealed class PlayPanel : Floating
 {
-    public const double Line = 46, Gap = 10, Foot = 8, Tall = 106, Most = 500;
-    /// Full: the film fills the screen. Spare: what the buttons of the window take there, in the same line.
-    public bool Full; public double Spare;
-    readonly Control _name, _play, _time, _loud; readonly DotSlider _volume; readonly (Control Button, int Rank)[] _middle, _rest; readonly Body _body; readonly Bubble _card; readonly DispatcherTimer _shut = new() { Interval = TimeSpan.FromSeconds(3) };
+    public const double Line = 46, Gap = 10, Tall = 106, Most = 500, Below = Line + 2 * Edge;
+    /// Full: the film fills the screen.
+    public bool Full;
+    List<Bubble> _each = []; readonly Control _name, _play, _time, _loud; readonly DotSlider _volume; readonly (Control Button, int Rank)[] _middle, _rest; readonly Body _body; readonly Bubble _card; readonly DispatcherTimer _shut = new() { Interval = TimeSpan.FromSeconds(3) };
     /// Rank: the lowest stays the longest when there is less room. Play is always there.
     public PlayPanel(Control name, Control play, (Control Button, int Rank)[] before, (Control Button, int Rank)[] after, Control time, (Control Button, int Rank)[] rest, DotSlider volume, Control loud)
     {
@@ -22,19 +22,21 @@ public sealed class PlayPanel : Floating
     }
     /// Whether the slider for the sound stands beside its button. If not, the button opens it.
     public bool Beside { get; private set; } public bool Opened { get; private set; }
-    public void Open() { Opened = !Opened; _shut.Stop(); if (Opened) _shut.Start(); _body.InvalidateMeasure(); _body.InvalidateArrange(); }
+    public void Open() { Opened = !Opened; _shut.Stop(); if (Opened) _shut.Start(); _body.InvalidateMeasure(); _body.InvalidateArrange(); InvalidateArrange(); }
+    public override IEnumerable<Bubble> All => Full ? _each : [_card];
 
     double High => Full ? Line : Tall;
-    public override double HighAt(Size window) { if (_card.Flat == Full) { _card.Flat = !Full; _card.InvalidateVisual(); _body.InvalidateArrange(); } return Full ? Line + 2 * Foot : Gap + Tall + 4; }
-    double Wide(double z) => Full ? Math.Max(100, z - 2 * Foot - (Spare > 0 ? Spare + 8 : 0)) : Math.Min(Most, z);
+    public override double HighAt(Size window) { if (_card.Flat == Full) { _card.Flat = !Full; _card.Quiet = Full; if (_play is Bubble p) { p.Quiet = Full; p.InvalidateVisual(); } _card.InvalidateVisual(); _body.InvalidateArrange(); } return Full ? Below : Gap + Tall + 4; }
+    double Wide(double z) => Full ? Math.Max(100, z - 2 * Edge) : Math.Min(Most, z);
     protected override Size MeasureOverride(Size z) { _card.Measure(new Size(Wide(double.IsInfinity(z.Width) ? 640 : z.Width), High)); return new(0, HighAt(z)); }
-    protected override Size ArrangeOverride(Size z) { double w = Wide(z.Width); _card.Arrange(new Rect(Full ? Foot : (z.Width - w) / 2, Full ? Foot : Gap, w, High)); return z; }
+    protected override Size ArrangeOverride(Size z) { double w = Wide(z.Width); _card.Arrange(new Rect(Full ? Edge : (z.Width - w) / 2, Full ? Edge : Gap, w, High)); _each = Behind(Full ? _body.Places.Select(r => r.Translate(new Vector(Edge, Edge))).ToList() : []); return z; }
 
     sealed class Body(PlayPanel of) : Panel
     {
-        const double Side = 5, Sound = 84, Least = 150, Good = 230;
+        const double Sound = 84, Least = 150, Good = 230;
+        public readonly List<Rect> Places = new();
         protected override Size MeasureOverride(Size z) { foreach (var c in Children) c.Measure(z); return z; }
-        protected override Size ArrangeOverride(Size z) { if (of.Full) Row(z); else Two(z); return z; }
+        protected override Size ArrangeOverride(Size z) { Places.Clear(); if (of.Full) Row(z); else Two(z); return z; }
 
         /// The name, the time under it, and then play in the very middle with the rest at both sides.
         void Two(Size z)
@@ -62,13 +64,16 @@ public sealed class PlayPanel : Floating
 
         void Row(Size z)
         {
-            Away(of._name); double mid = z.Height / 2, room = z.Width - 2 * Side - Least - of._loud.DesiredSize.Width; var there = Fit([.. of._middle, .. of._rest], ref room);
+            Away(of._name); double mid = z.Height / 2; static double Wide(Control b) => b.DesiredSize.Width + One - 34; double room = z.Width - Least - 2 * Apart - Wide(of._loud); var there = new HashSet<Control>();
+            foreach (var (b, rank) in of._middle.Concat(of._rest).OrderBy(b => b.Rank)) { double w = Wide(b) + Apart; if (rank >= 0 && w > room) break; there.Add(b); room -= w; }
             // The slider only comes in when all the buttons are there and the time keeps a good length.
             of.Beside = there.Count == of._middle.Length + of._rest.Length && room >= Sound + Good - Least; if (of.Beside) of.Opened = false;
-            double x = Side, end = z.Width - Side; foreach (var (b, _) in of._middle) if (there.Contains(b)) { Put(b, x, mid); x += b.DesiredSize.Width; } else Away(b);
-            if (of.Beside) { end -= Sound; of._volume.Arrange(new Rect(end, mid - 15, Sound, 30)); } end -= of._loud.DesiredSize.Width; Put(of._loud, end, mid);
-            foreach (var (b, _) in of._rest.Reverse()) if (there.Contains(b)) { end -= b.DesiredSize.Width; Put(b, end, mid); } else Away(b);
-            Times(new Rect(x + 2, mid - 15, Math.Max(0, end - x - 6), 30));
+            void One_(Control b, double x, double wide, double high) { Places.Add(new Rect(x, mid - high / 2, wide, high)); Put(b, x + (wide - b.DesiredSize.Width) / 2, mid); }
+            double x = 0, end = z.Width; foreach (var (b, _) in of._middle) if (there.Contains(b)) { double w = b == of._play ? Line : Wide(b); One_(b, x, w, b == of._play ? Line : One); x += w + Apart; } else Away(b);
+            // From the right: the whole screen in the corner, then the sound with its slider, then the rest.
+            void Loud() { double w = Wide(of._loud) + (of.Beside ? Sound : 0); end -= w; Places.Add(new Rect(end, mid - One / 2, w, One)); Put(of._loud, end + (One - 34) / 2, mid); if (of.Beside) of._volume.Arrange(new Rect(end + Wide(of._loud) - 4, mid - 15, Sound, 30)); end -= Apart; }
+            foreach (var (b, _) in of._rest.Reverse()) { if (there.Contains(b)) { end -= Wide(b); One_(b, end, Wide(b), One); end -= Apart; } else Away(b); if (b == of._rest[^1].Button) Loud(); }
+            var time = new Rect(x, mid - One / 2, Math.Max(0, end - x), One); Places.Add(time); Times(new Rect(time.X + 8, mid - 15, Math.Max(0, time.Width - 16), 30));
         }
     }
 }

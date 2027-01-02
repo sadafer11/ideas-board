@@ -213,16 +213,16 @@ public sealed partial class BoardView
 
     void DrawPicture(DrawingContext g, Note n, Rect r, double s)
     {
-        if (n == _lent) return; double small = Math.Min(r.Width, r.Height), corner = n.Cut is Shape.Circle or Shape.Pill ? small / 2 : n.Cut == Shape.Hexagon ? 0 : Math.Min(Rounds.Value(Rounds.Panel) * s, small * 0.3); var full = FullPicture(n, r); var window = r;
+        if (n == _lent) return; double small = Math.Min(r.Width, r.Height), corner = n.Cut is Shape.Circle or Shape.Pill ? small / 2 : Math.Min(Rounds.Value(Rounds.Panel) * s, small * 0.3); var full = FullPicture(n, r); var window = r;
         bool missing = true; var image = n.Media == null ? null : Pictures.Get(n.Media, Math.Max(full.Width, full.Height) * Scaling, out missing);
-        if (n.Cut == Shape.Hexagon) using (Shapes.Clip(g, Shape.Hexagon, r, s)) Draw(); else Draw();
+        Draw();
         void Draw() { if (image != null) g.Custom(new PictureOperation(image, full, window, corner, n.Color01, Smooth(0.5, 1, n.Appear))); else g.DrawRectangle(B(Palette.Mix(Palette.Panel, Palette.Edge, 0.4)), null, new RoundedRect(window, corner)); }
         if (image == null)
         {
             if (missing && s > 0.3) Label(g, "Picture not found", window.Center.X, window.Center.Y, Math.Min(1.4, s), Math.Max(80, r.Width / s - 20), false);
         }
         if (n.Title != "" && s > 0.28)
-            Label(g, n.Title, window.Center.X, window.Bottom - (n.Cut is Shape.Circle or Shape.Hexagon ? 0.12 * r.Height : 24 * Math.Min(1.4, s)), Math.Min(1.4, s), Math.Max(60, window.Width / Math.Min(1.4, s) - 24), true);
+            Label(g, n.Title, window.Center.X, window.Bottom - (n.Cut is Shape.Circle ? 0.12 * r.Height : 24 * Math.Min(1.4, s)), Math.Min(1.4, s), Math.Max(60, window.Width / Math.Min(1.4, s) - 24), true);
     }
     double Scaling => Ui.Sharp(this);
 

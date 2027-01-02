@@ -9,7 +9,7 @@ public static class Front
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(nint window);
 }
 
-/// Up to the version before 0.32 a button in the browser could send pages to the app. What Windows was told about it goes away again.
+/// Up to 0.31 a button in the browser could send pages to the app. What Windows was told about it goes away again.
 public static class BrowserButton
 {
     public static void Remove()

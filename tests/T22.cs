@@ -16,5 +16,5 @@ static class T22 {
   // the queue and the choice of a device, without any player
   var p=new MusicPlayer(); int told=0; p.Changed+=()=>told++; var d=all[0]; Ok(p.Move(d).Result==null&&p.Where==d&&!p.There&&told>0,"a device can be chosen before anything plays"); Ok(p.Move(d).Result==null&&p.Move(null).Result==null&&p.Where==null,"and this PC again");
   bool Has(Type t,string i)=>((System.Collections.IDictionary)t.GetField("All",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static)!.GetValue(null)!).Contains(i); foreach(var i in new[]{"devices","pc","phone","soundbox","tv"}) Ok(Has(typeof(DotIcon).Assembly.GetType("IdeasBoard.LineIcon")!,i)&&Has(typeof(DotIcon),i),"the icon "+i+" in both kinds");
-  Ok(Updates.Shown("0.32.0")=="0.32"&&Updates.Shown("0.32.1")=="0.32.1"&&Updates.Shown("0.32.10")=="0.32.10"&&Updates.Shown("0.30.0")=="0.30","small updates show their last number");
+  Ok(Updates.Shown("0.32.0")=="0.32"&&Updates.Shown("0.32.1")=="0.32.1"&&Updates.Shown("0.32.10")=="0.32.10"&&Updates.Shown("0.30.0")=="0.30"&&Updates.Shown("1.0.0")=="1.0.0"&&Updates.Shown("1.1.0")=="1.1.0"&&Updates.Shown("10.0.0")=="10.0.0","small updates show their last number");
   return bad; } }

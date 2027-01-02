@@ -99,16 +99,10 @@ static class Dots
         var b = box.Inflate(grow); r = Math.Min(r + grow, Math.Min(b.Width, b.Height) / 2);
         var pts = new SKPoint[count];
         double straightX = b.Width - 2 * r, straightY = b.Height - 2 * r, corner = r * Math.PI / 2, total = 2 * (straightX + straightY) + 4 * corner;
-        var six = Shapes.Corners(b); double side = b.Width / 2, slope = Math.Sqrt(b.Width * b.Width / 16 + b.Height * b.Height / 4), around6 = 2 * side + 4 * slope;
         for (int i = 0; i < count; i++)
         {
             double x, y;
-            if (form == Shape.Hexagon)
-            {
-                double d = i * around6 / count; int k = 0; while (d > (k % 3 == 0 ? side : slope)) d -= k++ % 3 == 0 ? side : slope;
-                var at = six[k % 6] + (six[(k + 1) % 6] - six[k % 6]) * (d / (k % 3 == 0 ? side : slope)); (x, y) = (at.X, at.Y);
-            }
-            else if (form == Shape.Circle) { double n = i * 2 * Math.PI / count - Math.PI / 2; x = b.Center.X + Math.Cos(n) * b.Width / 2; y = b.Center.Y + Math.Sin(n) * b.Height / 2; }
+            if (form == Shape.Circle) { double n = i * 2 * Math.PI / count - Math.PI / 2; x = b.Center.X + Math.Cos(n) * b.Width / 2; y = b.Center.Y + Math.Sin(n) * b.Height / 2; }
             else
             {
                 double d = i * total / count;

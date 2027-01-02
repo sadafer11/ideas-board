@@ -458,7 +458,7 @@ public sealed partial class BoardView : Control
         return n.Outline is { } form ? Shapes.Contains(form, r, p) : r.Inflate(5).Contains(p);
     }
 
-    static Point HandleAt(Note n, Rect r) => n.Outline is Shape.Pill or Shape.Hexagon ? Shapes.Edge(n.Outline.Value, r.Inflate(RingRoom), r.BottomRight + new Vector(20, 20)) : n.IsCircle || n.IsRoundPicture
+    static Point HandleAt(Note n, Rect r) => n.Outline is Shape.Pill ? Shapes.Edge(n.Outline.Value, r.Inflate(RingRoom), r.BottomRight + new Vector(20, 20)) : n.IsCircle || n.IsRoundPicture
         ? r.Center + new Vector(1, 1) * (r.Width / 2 + RingRoom) * 0.7071 : r.BottomRight + new Vector(RingRoom, RingRoom);
     const double RingRoom = 7;
 
@@ -575,10 +575,10 @@ public sealed partial class BoardView : Control
                 break;
             case Press.Resize when _resizing is { } z:
                 double rx = (p.X - _pressAt.X) / _cam.S, ry = (p.Y - _pressAt.Y) / _cam.S; var s0 = _resizeStart;
-                if (z.IsProject && z.Album == null && z.Form is Shape.Circle or Shape.Square or Shape.Hexagon)
+                if (z.IsProject && z.Album == null && z.Form is Shape.Circle or Shape.Square)
                 {
                     double size = Math.Max(Note.MinCircle, s0.Width + (rx + ry) * 1.0);
-                    double high = size * (z.Form == Shape.Hexagon ? 0.87 : 1); z.SetBox(new Rect(s0.Center.X - size / 2, s0.Center.Y - high / 2, size, high));
+                    z.SetBox(new Rect(s0.Center.X - size / 2, s0.Center.Y - size / 2, size, size));
                 }
                 else if (z.IsProject) z.SetBox(new Rect(s0.X, s0.Y, Math.Max(z.Form == Shape.Pill ? Math.Max(200, Math.Max(114, s0.Height + ry) * 1.6) : 180, s0.Width + rx), Math.Max(114, s0.Height + ry)));
                 else if (z.Kind == ElementKind.Image)
@@ -869,8 +869,7 @@ public sealed partial class BoardView : Control
     static Thing ThingOf(Note n, Rect r, double s)
     {
         double pad = (n.IsProject ? 3 : n.IsRoundPicture ? 6 : 11) * s;
-        bool hexagon = n.Outline == Shape.Hexagon;
-        return new Thing { X = r.Center.X, Y = r.Center.Y, A = (r.Width / 2 + pad) * (hexagon ? 1.06 : 1), B = (r.Height / 2 + pad) * (hexagon ? 1.12 : 1), Round = n.IsCircle || hexagon || n.IsRoundPicture,
+        return new Thing { X = r.Center.X, Y = r.Center.Y, A = r.Width / 2 + pad, B = r.Height / 2 + pad, Round = n.IsCircle || n.IsRoundPicture,
             Light = n.IsProject || (n.Color == 0 && n.CustomHue == null) ? null : Palette.Led(n) };
     }
 
@@ -882,7 +881,7 @@ public sealed partial class BoardView : Control
         if (Look.Glass)
         {
             bool over = n == _hover && _lift == null, held = Held(n); var tint = Glass.Tint(n, true); double left = 1 - wash; if (left < 0.01) return;
-            if (n.Form == Shape.Hexagon) Shapes.Draw(g, n.Form, B(Palette.Fade(tint, left * (over ? 1.15 : 1))), left > 0.5 ? Glass.Rim() : null, r, c.S); else Glass.Slab(g, r, n.IsCircle ? r.Width / 2 : Shapes.Radius(n.Form, r, c.S), tint, left, held, over, r.Width > 40 && r.Width < VW * 1.3 && _paper == null);
+            Glass.Slab(g, r, n.IsCircle ? r.Width / 2 : Shapes.Radius(n.Form, r, c.S), tint, left, held, over, r.Width > 40 && r.Width < VW * 1.3 && _paper == null);
             return;
         }
         var fill = Palette.Mix(Palette.Disc(n), Palette.Board(n), wash);
@@ -969,7 +968,7 @@ public sealed partial class BoardView : Control
             {
                 double dx = Math.Abs(x - mid.X), dy = Math.Abs(y - mid.Y), d = dx * dx + dy * dy * 1.5;
                 if (d >= near) continue;
-                if (n.Form is Shape.Hexagon or Shape.Pill && !Shapes.Contains(n.Form, new Rect(0, 0, n.W, n.H).Deflate(6), new Point(mid.X + dx + t.Width / 2, mid.Y + dy + t.Height / 2))) continue;
+                if (n.Form is Shape.Pill && !Shapes.Contains(n.Form, new Rect(0, 0, n.W, n.H).Deflate(6), new Point(mid.X + dx + t.Width / 2, mid.Y + dy + t.Height / 2))) continue;
                 if (n.IsCircle) { double ex = dx + t.Width / 2, ey = dy + t.Height / 2; if (ex * ex + ey * ey > n.W * n.W * 0.22) continue; }
                 var box = new Rect(x - t.Width / 2, y - t.Height / 2, t.Width, t.Height); bool free = true;
                 foreach (var k in taken) if (k.Intersects(box)) { free = false; break; }

@@ -1,10 +1,10 @@
-IDEAS BOARD - prototype 0.32
+IDEAS BOARD 1.0.0
 
 INSTALL IT (Windows 11, 64-bit)
 1. Close any older version first.
 2. Double-click IdeasBoard-Setup.exe. It installs for you only, needs no administrator,
    puts Ideas Board in the Start menu and on the desktop, and opens it.
-3. Windows may show "Windows protected your PC", because this prototype has no
+3. Windows may show "Windows protected your PC", because this app has no
    paid signing certificate. Choose More info, then Run anyway.
 Your boards from older versions are there right away; they stay in the same place.
 To remove the app: Windows Settings, Apps, Ideas Board. Your boards are not removed.
@@ -40,8 +40,7 @@ Size: how large the app's own buttons, panels and words are, from 85 to 150 perc
 notes keep their size. In a small window the app grows only as far as there is room.
 
 ADD THINGS
-Double-click empty space     write a note there
-Add button                   text, checklist, roadmap, template, picture, link, file,
+Add button                   note, checklist, roadmap, template, picture, link, file,
                              paste, album, and a button for every app that is on.
                              More apps opens Connections
 Right-click empty space      the same, placed right there
@@ -104,7 +103,7 @@ VIDEOS, PDFS AND PICTURES IN A WINDOW
 Double-click a video or a PDF, or press Play: it opens in a small window you can put
 anywhere, while you go on with the board. Open as many as you like. A picture has the button
 "In a window". At its top right: the pin keeps it above your other apps too, the
-next one opens it in your browser or its own program, then fill the screen, and close.
+next one opens it in your browser or its own program, then the arrows fill the screen, and close.
 It plays YouTube and Vimeo links, and mp4, webm and more from this PC. What it cannot play
 opens in its own program by itself. When a video starts, the music pauses.
 The buttons for a video are in a low panel just under the picture, the same for files of this PC
@@ -114,6 +113,9 @@ for subtitles, and the video before and the next one in a playlist. In a small w
 opens the slider for the sound. Drag the picture or the panel to move the window, and double-click
 the picture to fill the screen. Space plays and pauses, Left and Right move 10 seconds. Vimeo
 keeps its own buttons in the picture.
+On the whole screen every button floats by itself along the lower edge, with the time in the middle.
+The arrows that point in, at the lower right, lead back to the window. Close and the others are at
+the upper right. Nothing may lie on a film of YouTube, so it gets a little smaller while they show.
 To resize any of these windows, pull at a side or a corner. Point at the window and marks
 show where. Films and pictures keep their shape.
 The player gets ready shortly after the app starts, so that videos open at once. To save
@@ -135,6 +137,7 @@ Double-click a pile          open it. Click beside it or press Esc to close it
 Mouse wheel                  scroll through a tall album, or drag the dots at the right edge
 Arrows, or Shift+wheel       slide a row sideways
 Ctrl+wheel                   zoom in an album
+Songs of Spotify             an album with only songs is a list, and opens like any other
 Right-click an album         choose what the rows go by, and more
 Right-click a note           Put in an album. On a project: Turn into an album
 
@@ -151,7 +154,7 @@ and the thing changes. Double-click one to edit the thing. To take something out
 KEEPING IT TIDY
 Send to (Ctrl+M)             send what you selected to another project or board
 Tidy up (Ctrl+L)             put things in order. You can also let projects tidy themselves
-Right-click a project        Search in here; Shape: circle, square, rectangle, pill, hexagon
+Right-click a project        Search in here; Shape: circle, square, rectangle, pill
 Click a picture, Shape       the same shapes for a picture, or the whole of it. What is outside
                              of the shape is only not shown; the picture itself stays as it is
 Settings                     the shape all your projects start with, and separate boards.
@@ -247,7 +250,7 @@ Spotify     Your saved albums, playlists and liked songs. It needs Premium and a
             registration of your own; its page shows the three steps. Open a playlist,
             an album or your liked songs to see all the songs in a list. Click a number
             to play from there, or Play and the mixed order at the top. Find, Sort and
-            ... are there too: ... shows the songs as cards on the board instead.
+            ... are there too: ... shows the songs as cards instead.
             Get songs keeps the songs of a playlist on the board.
             Spotify lends its covers: copies are kept for about a week, and
             Disconnect takes its albums off the board.

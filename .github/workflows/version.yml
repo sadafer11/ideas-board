@@ -41,7 +41,7 @@ jobs:
         run: |
           version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/IdeasBoard.csproj)
           [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::No plain version like 0.31.0 in src/IdeasBoard.csproj"; exit 1; }
-          shown=${version%.0}
+          shown=$version; if [[ $version == 0.* ]]; then shown=${version%.0}; fi
           published=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
           is_new=true; if grep -qxF "v$version" <<< "$published"; then is_new=false; fi
           if $is_new; then

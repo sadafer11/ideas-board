@@ -216,7 +216,17 @@ public sealed partial class BoardView
     // ---------- outlines ----------
 
     /// The usual outline was changed while this board was closed.
-    static void CatchUp(BoardFile file) { if (file.Shape == Settings.Now.Shape) return; file.Shape = Settings.Now.Shape; ReshapeUsual(file.Root); }
+    /// What was a hexagon in an older version is a circle now, as wide as it was high.
+    static void Even(List<Note> all)
+    {
+        foreach (var n in all)
+        {
+            if (Math.Abs(n.W - n.H) > 0.6 && n.Outline is Shape.Circle && (n.IsProject || n.Shape != null))
+                if (n.IsProject) { n.Reshape(); n.VK = n.K; n.VIX = n.IX; n.VIY = n.IY; Forget(n); } else { var c = n.Box.Center; n.W = n.H = Math.Sqrt(n.W * n.H); n.X = c.X - n.W / 2; n.Y = c.Y - n.H / 2; }
+            if (n.Children.Count > 0) Even(n.Children);
+        }
+    }
+    static void CatchUp(BoardFile file) { Even(file.Root.Children); if (file.Shape == Settings.Now.Shape) return; file.Shape = Settings.Now.Shape; ReshapeUsual(file.Root); }
     static void ReshapeUsual(Note root) { foreach (var n in root.Children) if (n.Shape == null && n.IsProject && n.Album == null) { n.Reshape(); n.VK = n.K; n.VIX = n.IX; n.VIY = n.IY; Forget(n); } }
 
     /// Another usual outline for the projects on the main board. Those with one of their own keep it.

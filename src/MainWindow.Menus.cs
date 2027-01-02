@@ -218,7 +218,7 @@ public sealed partial class MainWindow
         }
         if (n.Rule != null) _toolRow.Children.Add(Btn("What it shows", "Choose what this album fills itself with", () => ShowRule(n, null))); else _toolRow.Children.Add(Btn("Tags", "Words that hold things together, wherever they are", () => ShowTags([n])));
         if (_board.Sizable([n])) _toolRow.Children.Add(Btn("Size", "Ready-made sizes, so that things match", () => ShowSizes([n])));
-        if (n.Kind == ElementKind.Image && BoardView.Shaped(n)) _toolRow.Children.Add(Btn("Shape", "A circle, a hexagon, or the whole picture", () => ShowShapes([n])));
+        if (n.Kind == ElementKind.Image && BoardView.Shaped(n)) _toolRow.Children.Add(Btn("Shape", "A circle, a square, a pill, or the whole picture", () => ShowShapes([n])));
         if (_board.Current.Album != null) _toolRow.Children.Add(Btn("Album", "Put it in another album", () => ShowAlbums([n])));
         if (n.Album == null) _toolRow.Children.Add(Btn("Date", "When it is due", () => AskDate([n], null, new Point(_board.PickedRect().Right + 18, _board.PickedRect().Y))));
         if (_board.Current.Album == null) _toolRow.Children.Add(Btn("Arrow", "Draw an arrow from here to another note. You can also drag the red dot on its right", () => _board.BeginArrow(n)));
@@ -270,7 +270,7 @@ public sealed partial class MainWindow
         var list = several.Where(k => _board.Sizable([k])).ToList(); if (list.Count == 0) return; var n = list[0]; int now = BoardView.SizeOf(n); if (list.Any(k => BoardView.SizeOf(k) != now)) now = -1;
         var more = new List<(string, string, Action)>(); if (list.Count > 1) more.Add(("All like the largest", "Makes every one of them as large as the largest", () => _board.SameSize(list)));
         if (list.Any(k => !k.IsProject && k.Least > 0)) more.Add(("Only as tall as the words", "Takes the empty room away", () => _board.FitWords(list)));
-        ShowSizes(now, i => _board.SetSize(list, i), n.IsProject ? n.Form is Shape.Circle or Shape.Square or Shape.Hexagon : n.Kind == ElementKind.Image, n.IsCircle || n.IsRoundPicture, _board.PickedRect(), at, more);
+        ShowSizes(now, i => _board.SetSize(list, i), n.IsProject ? n.Form is Shape.Circle or Shape.Square : n.Kind == ElementKind.Image, n.IsCircle || n.IsRoundPicture, _board.PickedRect(), at, more);
     }
     /// Four sizes, each shown as a small drawing of itself.
     void ShowSizes(int now, Action<int> take, bool even, bool round, Rect r, Point? at = null, List<(string Text, string Tip, Action Act)>? more = null)

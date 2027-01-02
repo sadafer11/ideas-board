@@ -26,7 +26,7 @@ public sealed partial class MainWindow : Window
     readonly TextBox _url = new() { PlaceholderText = "Web address", FontSize = 13 };
     readonly TextBox _body = new() { FontFamily = Look.Text, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 74, MaxHeight = 320, FontSize = 14 };
     readonly Button _new;
-    readonly Icon _maxIcon = new("max", 15, true);
+    Button _maxBtn = null!; readonly Icon _maxIcon = new("full", 15, true);
     readonly TextBlock _level = new() { VerticalAlignment = VerticalAlignment.Center };
     readonly TextBlock _hint = new() { FontSize = 12.5, VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 20, 26), Padding = new Thickness(8, 4), IsHitTestVisible = false };
     readonly TextBlock _name = new() { Text = "Ideas Board", VerticalAlignment = VerticalAlignment.Center };
@@ -68,7 +68,7 @@ public sealed partial class MainWindow : Window
         _find = Panel(find); _find.HorizontalAlignment = HorizontalAlignment.Center; _find.VerticalAlignment = VerticalAlignment.Center;
 
         var min = IconBtn("min", "Minimize", () => WindowState = WindowState.Minimized);
-        var max = IconBtn("max", "Maximize", () => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized); max.Content = _maxIcon;
+        var max = _maxBtn = IconBtn("full", "Fill the screen", () => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized); max.Content = _maxIcon;
         var close = IconBtn("close", "Close", Close);
         ToolTip.SetTip(max, null);   // Windows shows its own window layouts here
         var win = Panel(new StackPanel { Orientation = Orientation.Horizontal, Children = { min, max, close } });
@@ -124,7 +124,7 @@ public sealed partial class MainWindow : Window
         PropertyChanged += (_, e) =>
         {
             if (e.Property == BoundsProperty) FitSize(); if (e.Property == BoundsProperty && _opened) { ClosePop(); FitBars(); if (_musicOpen) SizeMusic(); Dispatcher.UIThread.Post(Places, DispatcherPriority.Loaded); }
-            if (e.Property == WindowStateProperty) { bool big = WindowState == WindowState.Maximized; _maxIcon.Name2 = big ? "restore" : "max"; _maxIcon.InvalidateVisual(); SeeThrough(); }
+            if (e.Property == WindowStateProperty) { bool big = WindowState == WindowState.Maximized; _maxIcon.Name2 = big ? "unfull" : "full"; ToolTip.SetTip(_maxBtn, big ? "Back to a window" : "Fill the screen"); SeeThrough(); }
             else if (e.Property == ActualTransparencyLevelProperty) SeeThrough();
             else if (e.Property == OffScreenMarginProperty) _whole.Margin = OffScreenMargin;
         };

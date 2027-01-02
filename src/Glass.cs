@@ -206,7 +206,6 @@ sealed class EdgeOperation(Rect box, Shape form, double round, Color light, doub
         if (context.TryGetFeature<ISkiaSharpApiLeaseFeature>() is not { } feature) return; using var lease = feature.Lease(); var c = lease.SkCanvas; double o = strength * lease.CurrentOpacity;
         using var path = new SKPath(); var r = new SKRect((float)box.X, (float)box.Y, (float)box.Right, (float)box.Bottom); float x = r.MidX, y = r.Top;
         if (form == Shape.Circle) { path.AddArc(r, -90, 359.9f); }
-        else if (form == Shape.Hexagon) { var p = Shapes.Corners(box); path.MoveTo(x, y); foreach (int i in new[] { 1, 2, 3, 4, 5, 0 }) path.LineTo((float)p[i].X, (float)p[i].Y); path.Close(); }
         else
         {
             float q = (float)Math.Min(round, Math.Min(box.Width, box.Height) / 2); path.MoveTo(x, y);
