@@ -15,7 +15,7 @@ public sealed partial class BoardView
     /// Every checklist in here, at any depth, in the order they are read on the board. A checklist itself is its only one.
     public static List<Note> ListsIn(Note at)
     {
-        var all = new List<Note>(); void Walk(Note n) { if (n.Kind == ElementKind.Checklist) all.Add(n); foreach (var c in n.Own.OrderBy(c => Math.Round(c.Y / 40)).ThenBy(c => c.X)) Walk(c); } Walk(at); return all;
+        var all = new List<Note>(); void Walk(Note n) { if (n.Kind == ElementKind.Checklist && AddIns.Locked(n) == null) all.Add(n); foreach (var c in n.Own.OrderBy(c => Math.Round(c.Y / 40)).ThenBy(c => c.X)) Walk(c); } Walk(at); return all;
     }
 
     /// Moves a step to another stage. A step that repeats comes back to To do with its next day.

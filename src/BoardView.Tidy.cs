@@ -133,7 +133,7 @@ public sealed partial class BoardView
     /// Puts notes into another project or on the main board. The view stays where it is.
     public void SendTo(IReadOnlyList<Note> list, Note target)
     {
-        list = Reals(list); if (Busy || !CanHold(target, list)) return; if (IsFolder(target)) { FilesDropped?.Invoke(list, target); return; }
+        list = Reals(list); if (Busy || !CanHold(target, list)) return; if (IsFolder(target)) { if (!Blocks(target)) FilesDropped?.Invoke(list, target); return; }
         list = list.Where(n => n.Parent != null && n.Parent != target && !Within(target, n)).ToList(); if (list.Count == 0) return;
         Push(Snapshot()); Selected = null;
         list = list.Select(Take).ToList();

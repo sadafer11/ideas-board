@@ -163,7 +163,7 @@ public sealed partial class MainWindow
     }
     async void QueueWhole(Track t, bool next) => Queue(await SongsIn(t), next);
     /// The songs on these notes, and in albums among them.
-    static List<Track> TracksOn(IEnumerable<Note> some) => some.SelectMany(n => n.Album != null ? BoardView.InAlbum(n).Where(c => c.Album == null).Select(Track.Of) : [Track.Of(n)]).OfType<Track>().Where(t => !t.IsWhole && (t.File == null || File.Exists(t.File))).ToList();
+    static List<Track> TracksOn(IEnumerable<Note> some) => some.Where(n => AddIns.Locked(n) == null).SelectMany(n => n.Album != null ? BoardView.InAlbum(n).Where(c => c.Album == null && AddIns.Locked(c) == null).Select(Track.Of) : [Track.Of(n)]).OfType<Track>().Where(t => !t.IsWhole && (t.File == null || File.Exists(t.File))).ToList();
 
     void NotPlayed(string why, Track t)
     {
@@ -193,7 +193,7 @@ public sealed partial class MainWindow
         {
             var next = _music.Queue.Songs.Skip(_music.Queue.At + 1).ToList(); if (_music.Inside is { Later.Count: > 0 } inside) { all.Add(new(now!.Live ? "Next" : "Next from “" + now.Title + "”", Head: true)); all.AddRange(inside.Later.Select(t => new TrackLine(t.Title, t.By))); if (next.Count > 0) all.Add(new("After that", Head: true)); } all.AddRange(next.Select(Line));
             double left = next.Sum(t => t.Length); _mSum.Text = next.Count == 0 ? "Nothing comes next" : "Next: " + next.Count + (next.Count == 1 ? " song" : " songs") + (left >= 60 ? "  ·  " + (left >= 3600 ? (int)left / 3600 + " h " : "") + (int)left % 3600 / 60 + " min" : ""); _mClear.IsVisible = next.Count > 0;
-            if (now == null) { note = "Nothing is playing. Choose something from Spotify or from this PC, or press Play on any song on your board."; _mSum.Text = "Your queue is empty"; } else if (now.Live && next.Count == 0) { _mSum.Text = _music.Inside?.Later.Count > 0 ? "" : "What comes next is up to Spotify"; if (all.Count == 0) note = "This was started in Spotify. Play anything from your library or your board to start a queue of your own."; } else if (all.Count == 0) note = "Put songs in here with the plus beside them, or with “Add to the queue” in their menu.";
+            if (now == null) { note = "Nothing is playing. Choose something from " + (_spotTab ? "Spotify or from " : "") + "this PC, or press Play on any song on your board."; _mSum.Text = "Your queue is empty"; } else if (now.Live && next.Count == 0) { _mSum.Text = _music.Inside?.Later.Count > 0 ? "" : "What comes next is up to Spotify"; if (all.Count == 0) note = "This was started in Spotify. Play anything from your library or your board to start a queue of your own."; } else if (all.Count == 0) note = "Put songs in here with the plus beside them, or with “Add to the queue” in their menu.";
         }
         else if (_tab == 1)
         {

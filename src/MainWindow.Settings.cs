@@ -28,7 +28,7 @@ public sealed partial class MainWindow
     {
         "Style" => "theme skin look design minimal dots crystal glass", "Brightness" => "dark mode light theme night", "Size" => "zoom scale bigger larger smaller text font percent", "Background" => "wallpaper picture waves plain soft color desktop", "See-through" => "transparent transparency frosted clear blur desktop opacity", "Accent color" => "highlight theme colour", "Lettering" => "font typeface letters text", "Corners" => "round sharp radius edges", "Panels" => "glass transparent solid clear opacity", "The app's main look" => "reset default",
         "Shape of projects" => "circle square rectangle pill outline", "Pictures in color" => "grey gray black white images photos", "Round pictures" => "circle crop images photos", "Around things" => "dots bend", "Grid" => "dots density", "Near the pointer" => "dots mouse move lively", "Line up notes" => "snap guides align grid", "Small map" => "minimap overview", "Zooming" => "speed animation wheel",
-        "Daily reminder" => "notification notifications alert hour time due toast", "At the time itself" => "notification notifications alert reminder task toast", "Open in the app" => "play video player music pdf window text markdown word excel powerpoint zip code 3d viewer", "Start videos at once" => "memory fast player ram", "Open where I left off" => "start startup main board", "Start with Windows" => "startup autostart boot login tray", "Keep running when closed" => "tray background quit exit close clock", "Connections" => "apps account sign in api key spotify todoist google calendar", "New versions" => "update updates upgrade install", "Welcome tour" => "help tutorial introduction",
+        "Daily reminder" => "notification notifications alert hour time due toast", "At the time itself" => "notification notifications alert reminder task toast", "Open in the app" => "play video player music pdf window text markdown word excel powerpoint zip code 3d viewer", "Start videos at once" => "memory fast player ram", "Open where I left off" => "start startup main board", "Start with Windows" => "startup autostart boot login tray", "Keep running when closed" => "tray background quit exit close clock", "Add-ins" => "apps account sign in api key spotify todoist google calendar", "New versions" => "update updates upgrade install", "Welcome tour" => "help tutorial introduction",
         "Backups" => "restore copy save export second copy", "Data folder" => "files location storage where", "Trash" => "deleted bin recycle restore", "Names and pictures of links" => "internet web preview privacy", "Problem log" => "error crash bug version", "What it is made with" => "licenses credits open source fonts", "Reset the look" => "default start over", _ => "",
     };
 
@@ -50,7 +50,7 @@ public sealed partial class MainWindow
 
     void FillSettings()
     {
-        if (!_settings.Open) return; _settings.Back!.IsVisible = _connections; _settings.Title.Text = _connections ? _app ?? "Connections" : "Settings"; _setSeek.IsVisible = !_connections; if (_connections) { Seek(false); FillHub(); return; }
+        if (!_settings.Open) return; _settings.Back!.IsVisible = _connections; _settings.Title.Text = _connections ? _app ?? "Add-ins" : "Settings"; _setSeek.IsVisible = !_connections; if (_connections) { Seek(false); FillHub(); return; }
         var s = Settings.Now; var all = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
         // Every setting is noted with its name and where it begins, so that the search can pick it out with all that belongs to it.
         var marks = new List<(int At, string? Name, string Words, int Page)>(); int which = _page; void Mark(string? name, string detail = "") => marks.Add((all.Children.Count, name, name + " " + detail + " " + Also(name ?? ""), which));
@@ -78,11 +78,11 @@ public sealed partial class MainWindow
         // The settings that were searched for, from every page, as they are there.
         void Found()
         {
-            for (int p = 0; p < Pages.Length; p++) { which = p; Mark(null); Page(p); } which = -1; foreach (var a in Apps().SelectMany(g => g.Apps)) Lead("link", a.Name, "Connections", () => { Seek(false); ShowConnections(a.Name); });
+            for (int p = 0; p < Pages.Length; p++) { which = p; Mark(null); Page(p); } which = -1; foreach (var a in Apps().SelectMany(g => g.Apps)) Lead("link", a.Name, "Add-ins", () => { Seek(false); ShowConnections(a.Name); });
             var words = Search.Words(_setFind.Text ?? ""); var children = all.Children.ToList(); all.Children.Clear(); var list = new StackPanel { Margin = new Thickness(0, 0, 0, 12) }; int shown = -2;
             for (int i = 0; i < marks.Count && words.Length > 0; i++)
             {
-                var m = marks[i]; if (m.Name == null || !Search.Has(m.Words, words) || m.Page < 0 && !Search.Has(m.Name, words)) continue; if (shown != m.Page) { shown = m.Page; list.Children.Add(Side.Heading(shown < 0 ? "Connections" : Pages[shown])); }
+                var m = marks[i]; if (m.Name == null || !Search.Has(m.Words, words) || m.Page < 0 && !Search.Has(m.Name, words)) continue; if (shown != m.Page) { shown = m.Page; list.Children.Add(Side.Heading(shown < 0 ? "Add-ins" : Pages[shown])); }
                 int end = i + 1 < marks.Count ? marks[i + 1].At : children.Count; for (int k = m.At; k < end; k++) list.Children.Add(children[k]);
             }
             if (list.Children.Count == 0) { var say = Words(words.Length == 0 ? "Type what you want to change, such as dark, font, reminder or backup." : "No setting with that name. Try another word for it.", 13, "IbSoft"); say.TextWrapping = TextWrapping.Wrap; say.LineHeight = 19; say.Margin = new Thickness(8, 12); list.Children.Add(say); }
@@ -147,7 +147,7 @@ public sealed partial class MainWindow
             Flip("board", "Open where I left off", "Off: always the main board", !s.StartOnMain, on => { s.StartOnMain = !on; SaveSoon(); });
             Flip("days", "Start with Windows", "Waits next to the clock", WithWindows.On, on => { if (!WithWindows.Set(on) && on) Tell("Windows did not allow this."); if (on) { s.StayAround = true; ShowTray(); } SaveSoon(); });
             Flip("float", "Keep running when closed", "Next to the clock, for the reminder", s.StayAround, on => { s.StayAround = on; SaveSoon(); ShowTray(); });
-            Head("More"); Lead("link", "Connections", Apps().Sum(g => g.Apps.Count(a => a.On)) + " apps on", ShowConnections); UpdateSettings(Flip, Fold, Say, Buttons);
+            Head("More"); Lead("link", "Add-ins", Apps().Sum(g => g.Apps.Count(a => a.On)) + " apps on", ShowConnections); UpdateSettings(Flip, Fold, Say, Buttons);
             Lead("smart", "Welcome tour", "The app in six steps", () => { CloseSettings(); StartTour(); });
             break;
         default:

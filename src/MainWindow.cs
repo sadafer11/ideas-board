@@ -99,7 +99,7 @@ public sealed partial class MainWindow : Window
         _board.ViewChanged += Sync; _board.ViewChanged += CheckPhoto; _board.PictureRequested += n => { if (!ShowPhoto(n)) { if (n.Kind == ElementKind.File) TellLost(n); else Tell("This picture is no longer on this PC.", true); } };
         _board.EditRequested += StartEdit; _board.Refused += t => Tell(t, true); _board.TagRequested += SearchTag; _board.RuleRequested += a => ShowRule(a, null);
         _board.MenuRequested += ShowMenu; _board.AddRequested += ShowAdd; _board.FindRequested += SearchIn;
-        _board.OpenRequested += OpenOutside; _board.FolderOpened += n => _ = ReadInto(n, true); _board.FolderRequested += n => { if (Sets.FolderOf(n) is { } f) OpenFolder(f); };
+        _board.LockedUsed += (_, app) => TellOff(app); _board.OpenRequested += OpenOutside; _board.FolderOpened += n => _ = ReadInto(n, true); _board.FolderRequested += n => { if (Sets.FolderOf(n) is { } f) OpenFolder(f); };
         _board.ArrowMenuRequested += ShowArrowMenu; _board.LinksRequested += (n, p) => ShowLinks(n, p);
         _board.ContentChanged += SaveSoon; _board.ContentChanged += DayChanged; _board.ContentChanged += () => { if (WorkOpen) Dispatcher.UIThread.Post(FillWork); }; _board.CameBack += CameBack; _board.Dropped += InAlbumNow; _board.MovedByMap += MovedNow;
         _hush.Tick += (_, _) => { _hush.Stop(); _notice.IsVisible = false; };
@@ -287,7 +287,7 @@ public sealed partial class MainWindow : Window
 
     void StartEdit(Note n, bool isNew)
     {
-        if (n.MirrorOf != null) { _board.Reveal(_board.Real(n)); return; }
+        if (n.MirrorOf != null) { _board.Reveal(_board.Real(n)); return; } if (!isNew && n.Album == null && _board.Blocks(n)) return;
         if (n.Shelf?.Of.StartsWith(BoardView.TodoList, StringComparison.Ordinal) == true) { Tell("These tasks live in Todoist, so change them there. Checking them off works from here.", true, ("Open Todoist", () => Start("https://app.todoist.com"))); return; }
         FinishEdit(true); ClosePop(); if (n.Table != null) { StartTable(n, isNew); return; }
         _editing = n; _editingNew = isNew;

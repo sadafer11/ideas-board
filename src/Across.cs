@@ -33,6 +33,8 @@ public static class Across
         var got = await Task.Run(() => old.Select(b => (b.Id, At: Written(b), File: Store.Read(b))).ToList());
         foreach (var (id, at, file) in got) if (file != null) Known[id] = new(at, file); return got.Any(g => g.File != null);
     }
+    /// What is due was worked out for other add-ins than are on now.
+    public static void Again() => Days.Clear();
     /// Nothing looks at all boards any more.
     public static void Forget() => Known.Clear();
 

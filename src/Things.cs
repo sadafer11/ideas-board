@@ -137,7 +137,7 @@ public static class Sets
         _music = null; return KeepSignIn(got) ? null : "The sign-in could not be stored on this PC, so it only works until you close the app.";
     }
     /// The same sign-in once more, with what the player needs.
-    public static Task<string?> SignInAgain(Action<string> open, CancellationToken stop) => _signIn is { } s ? SignIn(s.ClientId, open, stop) : Task.FromResult<string?>("Connect Spotify first, in Connections.");
+    public static Task<string?> SignInAgain(Action<string> open, CancellationToken stop) => _signIn is { } s ? SignIn(s.ClientId, open, stop) : Task.FromResult<string?>("Connect Spotify first, in Add-ins.");
     /// Whether the sign-in also allows playing. SpotifyFree: Spotify said that this account has no Premium.
     public static bool SpotifyPlays => _signIn?.Plays == true && SpotifyEnds > DateTimeOffset.Now; public static bool SpotifyFree;
     /// What the player shows Spotify to be let in. It is never written down anywhere but in the encrypted sign-in.
@@ -170,7 +170,7 @@ public static class Sets
     /// Saved albums, all playlists, liked songs, or the songs of one playlist by its id.
     public static async Task<(ThingSet? Set, string? Problem)> ReadMusic(string id)
     {
-        if (_signIn == null) return (null, "Connect Spotify first, in Connections."); await OneAsk.WaitAsync();
+        if (_signIn == null) return (null, "Connect Spotify first, in Add-ins."); await OneAsk.WaitAsync();
         try
         {
             _music ??= new Spotify(Films.Http, _signIn, s => KeepSignIn(s)); var music = _music; var set = new ThingSet { Of = Spotify, Id = id, Url = id };
@@ -197,7 +197,7 @@ public static class Sets
     public static async Task<(List<Piece>? Songs, bool Whole, string? Problem)> ReadSongs(string uri, Action<int> told)
     {
         if (_songs.TryGetValue(uri, out var had) && had.At > DateTime.UtcNow.AddMinutes(-10)) return (had.Songs, had.Whole, null);
-        if (_signIn == null) return (null, false, "Connect Spotify first, in Connections."); await OneAsk.WaitAsync();
+        if (_signIn == null) return (null, false, "Connect Spotify first, in Add-ins."); await OneAsk.WaitAsync();
         try
         {
             if (_signIn == null) return (null, false, null); _music ??= new Spotify(Films.Http, _signIn, s => KeepSignIn(s)); var music = _music; var at = uri.Split(':');

@@ -127,7 +127,7 @@ public sealed partial class BoardView
 
     void Toggle(Note n, int i)
     {
-        n = Real(n); if (n.Items == null || i >= n.Items.Count) return;
+        n = Real(n); if (n.Items == null || i >= n.Items.Count || Blocks(n)) return;
         Push(Snapshot());
         var items = n.Items!; bool on = !items[i].Done; var next = Dues.Check(n, items[i], on, Dues.Today); Forget(n);
         if (items[i].Id != null) StepTicked?.Invoke(n, items[i], on);
@@ -151,6 +151,7 @@ public sealed partial class BoardView
 
     public void Open(Note n)
     {
+        if (Blocks(n)) return;
         if (n.MirrorOf != null && n.Kind is ElementKind.Text or ElementKind.Checklist or ElementKind.Roadmap or ElementKind.Table) { Reveal(Real(n)); return; }
         switch (n.Kind)
         {

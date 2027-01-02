@@ -112,7 +112,7 @@ public static class GoodreadsExport
 }
 
 /// Book search and covers from Open Library. No key. Ask one thing at a time: it allows about one request a second.
-/// It asks for a link back, so show "Covers from Open Library" on the Connections page.
+/// It asks for a link back, so show "Covers from Open Library" on the Add-ins page.
 public sealed partial class OpenLibrary(HttpClient http)
 {
     const string Pictures = "https://covers.openlibrary.org/b/";

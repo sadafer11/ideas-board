@@ -101,7 +101,7 @@ public sealed partial class MainWindow
         else if (known.Count == 0) Heading("No film by that name");
     }
 
-    void NeedsKey() { Heading("To search every film, connect TMDB. It is free."); AddRow("settings", Marked("Open Connections", [], 15), null, null, "", () => { CloseSearch(); ShowConnections("TMDB"); }); }
+    void NeedsKey() { Heading("To search every film, connect TMDB. It is free."); AddRow("settings", Marked("Open Add-ins", [], 15), null, null, "", () => { CloseSearch(); ShowConnections("TMDB"); }); }
 
     /// Waits until the typing stops, so that not every letter is a question to TMDB.
     async void LookUp(string query)
@@ -158,7 +158,7 @@ public sealed partial class MainWindow
         if (problem != null) { Tell(problem); RefillConnections(); return false; } AddIns.Turn(AddIns.Letterboxd, true);
         _board.BeforeFill();
         int added = Shelve(true); _board.RefreshFilms(); SaveSoon(); RefillConnections();
-        Tell(added == 0 ? "Your films and your watchlist are up to date." : Count(added, "film") + " added to your Films." + (Films.Tmdb == null ? " Connect TMDB in Settings, Connections to give them their posters." : ""), Films.Tmdb != null);
+        Tell(added == 0 ? "Your films and your watchlist are up to date." : Count(added, "film") + " added to your Films." + (Films.Tmdb == null ? " Connect TMDB in Settings, Add-ins to give them their posters." : ""), Films.Tmdb != null);
         CloseSettings();
         if (_board.ShelfOf(Films.Group) is { } films) { if (!BoardView.Within(_board.Current, films)) _board.FlyTo(films); } else _board.FlyTo(_board.Root);
         return true;
@@ -236,7 +236,7 @@ public sealed partial class MainWindow
         var i = card.Film!; var f = Films.Of(card) ?? new Film { Title = card.Title, Year = i.Year, TmdbId = i.TmdbId, TmdbSeriesId = i.TmdbSeriesId, GeneralRating = i.Rating, LetterboxdUrl = card.Url };
         _board.BeforeFill(); Films.Library.SetWatchlist(f, on); Films.Touch(); if (on) _board.ForgetHad(f);
         Shelve(true); _board.RefreshFilms(); SaveSoon();
-        Tell("“" + f.Title + "” is " + (on ? "on" : "off") + " your watchlist here. " + (f.WatchlistHere == null ? "" : "Letterboxd takes no changes from other apps, so make it there too. The list is under Connections."), true);
+        Tell("“" + f.Title + "” is " + (on ? "on" : "off") + " your watchlist here. " + (f.WatchlistHere == null ? "" : "Letterboxd takes no changes from other apps, so make it there too. The list is under Add-ins."), true);
     }
 
     void ShowSort(Note project, Point p)

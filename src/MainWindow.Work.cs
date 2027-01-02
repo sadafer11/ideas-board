@@ -139,6 +139,6 @@ public sealed partial class MainWindow
     }
 
     /// Whether what is here has checklists, asked again only after a change.
-    bool HasLists(Note n) { if (_listsAt == (n, Note.CountVersion)) return _listsHere; _listsAt = (n, Note.CountVersion); bool Any(Note k) => k.Kind == ElementKind.Checklist || k.Own.Any(Any); return _listsHere = Any(n); }
+    bool HasLists(Note n) { if (_listsAt == (n, Note.CountVersion)) return _listsHere; _listsAt = (n, Note.CountVersion); bool Any(Note k) => k.Kind == ElementKind.Checklist && AddIns.Locked(k) == null || k.Own.Any(Any); return _listsHere = Any(n); }
     (Note, int) _listsAt; bool _listsHere;
 }

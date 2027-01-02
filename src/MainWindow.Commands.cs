@@ -52,7 +52,7 @@ public sealed partial class MainWindow
         Add("kit", "New from a template", "Ctrl+T", () => ShowTemplates(null)); foreach (var t in Templates.Starters.Concat(Templates.Yours)) Add("kit", "New from template: " + t.Name, "", () => _board.AddTemplate(t.Make(), null));
         if (picked is [{ IsProject: true, Shelf: null, Album: null } one]) Add("kit", "Save “" + Search.TitleOf(one) + "” as a template", "", () => KeepTemplate(one)); else if (picked.Count == 0 && here is { Parent: not null, Shelf: null, Album: null }) Add("kit", "Save “" + Search.TitleOf(here) + "” as a template", "", () => KeepTemplate(here));
         Add("image", "Add pictures", "", () => PickFiles(true, null)); Add("out", "Add a link", "", () => _board.Begin(ElementKind.Link)); Add("file", "Add files", "", () => PickFiles(false, null));
-        if (AddIns.On(AddIns.Tmdb) || AddIns.On(AddIns.Letterboxd)) Add("film", "Find a film", "", ShowFilms); if (AddIns.On(AddIns.Books)) Add("book", "Find a book", "", () => ShowBooks(null)); Add("link", "Connections", "", ShowConnections);
+        if (AddIns.On(AddIns.Tmdb) || AddIns.On(AddIns.Letterboxd)) Add("film", "Find a film", "", ShowFilms); if (AddIns.On(AddIns.Books)) Add("book", "Find a book", "", () => ShowBooks(null)); Add("link", "Add-ins", "", ShowConnections);
         Add("music", _musicOpen ? "Put the music away" : "Open the music", "Ctrl+J", ToggleMusic); if (_music.Now != null) { Add(_music.Still ? "play" : "pause", _music.Still ? "Play the music" : "Pause the music", "", MusicFlip); if (_music.CanNext) Add("next", "Next song", "", _music.Next); } if (PlaysOn is { } far) Add("pc", "Play the music from " + far.Name + " on this PC", "", () => _ = PlayHere());
         Add("drawer", _drawerOpen ? "Close the drawer" : "Open the drawer", "Ctrl+Q", ToggleDrawer); Add("today", "Today", "Ctrl+O", ShowDay); if (here.Album == null) Add("columns", "Task board of “" + NameOf(here) + "”", "Ctrl+Shift+T", () => ShowWork(here)); Add("week", "Calendar", "Ctrl+W", ShowWeek); foreach (var by in Enum.GetValues<Reach>()) Add("week", "Calendar: " + by, "", () => { if (_week.Open) SpanBy(by); else { Settings.Now.CalendarBy = by; ShowWeek(); } }); Add("days", "What you did, day by day", "Ctrl+H", ShowLog);
         foreach (var b in Boards.All) if (b != Boards.Open) Add("board", "Open the board “" + b.Name + "”", "", () => OpenBoard(b)); Add("board", "New board", "", NewBoard);
@@ -126,7 +126,7 @@ public sealed partial class MainWindow
         ("Add more than words", "Checklists, pictures, links, films, books, and templates to start from. Dropping and pasting work too.", () => _new),
         ("Keep it in order", "Next to the name of where you are: tidy up, export as a picture or PDF, and more.", () => _hereRow.IsVisible ? _hereRow : _dock),
         ("Find anything", "Search by words or by date. The same box runs anything the app can do: type what you want.", () => _find),
-        ("Everything else", "Calendar and Activity show your days, and Music plays your songs. Menu has connections, the trash and all settings.", () => _more),
+        ("Everything else", "Calendar and Activity show your days, and Music plays your songs. Menu has add-ins, the trash and all settings.", () => _more),
     ];
 
     void BuildTour()

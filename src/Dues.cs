@@ -24,6 +24,7 @@ public static class Dues
         {
             foreach (var c in n.Own)
             {
+                if (AddIns.Locked(c) == AddIns.Todoist) continue;   // its tasks are not known to be right any more
                 if (c.Due is { } d) list.Add(new(c, null, d, IsDone(c), c.DueAt, c.Again));
                 if (c.HasSteps && c.Items != null) foreach (var i in c.Items) if (i.Due is { } e) list.Add(new(c, i, e, i.Done, i.At, i.Again));
                 Walk(c);

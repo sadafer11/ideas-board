@@ -151,6 +151,11 @@ public sealed partial class MainWindow
             Line(); Add("Copy", "Ctrl+C", () => CopyNotes(several)); Add("Duplicate", "Ctrl+D", () => _board.Duplicate(several)); Add("Delete " + several.Count + " notes", "Del", () => Delete(several));
             if (n.Parent?.Parent != null) Rare("Move out", null, () => _board.MoveOut(several)); Show(); return;
         }
+        if (_board.LockedBy(n) is { } off)
+        {   // Only what has nothing to do with the add-in.
+            Icons(Color_([n])); Add("Turn on " + off, null, () => TurnOn(off)); Add("Tags…", null, () => ShowTags([n], p)); Add("Links…", LinkCount(n), () => ShowLinks(n, p));
+            Line(); Add("Send to…", "Ctrl+M", () => ShowSend([n])); Add("Put in the drawer", null, () => PutAside([n])); if (!inAlbum) Add("Arrow to…", null, () => _board.BeginArrow(n)); if (n.Parent?.Parent != null) Add("Move out", null, () => _board.MoveOut([n])); Add("Delete", "Del", () => Delete([n])); Show(); return;
+        }
         if (n.Album != null)
         {
             Icons(Color_([n]), One(n.Children.Count > 1, "tidy", "Rows", () => ShowTidy(n, null, p)), One(n.Children.Count > 1, "search", "Search", () => SearchIn(n)), One(n.Children.Count > 0, "export", "Export", () => ShowExport(n, p)));
@@ -205,6 +210,11 @@ public sealed partial class MainWindow
             if (_board.Current.Album == null) _toolRow.Children.Add(Btn("Tidy up", "Put these in order (Ctrl+L)", () => { var r = _board.PickedRect(); ShowTidy(_board.Current, _board.Picked, new Point(r.Right + 14, r.Y)); }));
             _toolRow.Children.Add(Btn("Delete", "Move them to the trash (Delete)", () => Delete(_board.Picked))); More();
             return;
+        }
+        if (_board.LockedBy(n) is { } off)
+        {
+            _toolRow.Children.Add(Btn("Turn on " + off, "It is turned off, so this cannot be used", () => TurnOn(off))); _toolRow.Children.Add(Btn("Color", "Change the color", () => ShowColors([n]))); _toolRow.Children.Add(Btn("Tags", "Words that hold things together, wherever they are", () => ShowTags([n])));
+            _toolRow.Children.Add(Btn("Links", "Link it to anything else on this board, and see what links to it", () => ShowLinks(n))); _toolRow.Children.Add(Btn("Send to", "Move it to another project (Ctrl+M)", () => ShowSend([n]))); _toolRow.Children.Add(Btn("Delete", "Move it to the trash (Delete)", () => Delete([n]))); More(); return;
         }
         if (HasSongs(n)) _toolRow.Children.Add(Btn("Songs", "A list of its songs (Enter)", () => ShowSongs(n)));
         bool plays = Settings.Now.PlayInside && Floats(n); if (plays) _toolRow.Children.Add(Btn(FloatWord(n), (Playable.From(n)?.Kind == Playable.Music ? "At the right of the board" : "In a window you can move around") + (HasSongs(n) ? "" : " (Enter)"), () => { if (!HasSongs(n)) _board.Open(n); else if (!Float(n)) OpenElsewhere(n); })); if (plays && Track.Of(n) is { } song) _toolRow.Children.Add(Btn("Add to queue", "It plays after what is in the queue", () => QueueWhole(song, false)));

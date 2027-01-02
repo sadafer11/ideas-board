@@ -18,7 +18,7 @@ public sealed partial class MainWindow
     {
         _mOnName.TextTrimming = TextTrimming.CharacterEllipsis; _mOnName.TextWrapping = TextWrapping.NoWrap; _mOnName.MaxWidth = 128; _mOnName.VerticalAlignment = VerticalAlignment.Center;
         _mOn = IconBtn("devices", "", () => From(_mOn, ShowDevices)); _mOn.Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7, HorizontalAlignment = HorizontalAlignment.Center, Children = { _mOnIcon, _mOnName } };
-        _music.Lost = (why, d) => Tell(why switch { "authentication" => "Spotify no longer lets the app use your other devices. Sign in again under Connections.", "account" => "Playing on other devices needs Spotify Premium.", _ => "“" + d.Name + "” no longer answers, so the music is back on this PC." }, false, ("Play it here", _music.Flip)); return _mOn;
+        _music.Lost = (why, d) => Tell(why switch { "authentication" => "Spotify no longer lets the app use your other devices. Sign in again under Add-ins.", "account" => "Playing on other devices needs Spotify Premium.", _ => "“" + d.Name + "” no longer answers, so the music is back on this PC." }, false, ("Play it here", _music.Flip)); return _mOn;
     }
     // ---------- what plays on another device ----------
 
@@ -43,7 +43,7 @@ public sealed partial class MainWindow
     }
     async Task PlayHere()
     {
-        if (!FloatWindow.CanPlay) { Tell(NoPlayer); return; } if (await _music.PlayHere() is { } wrong) Tell(wrong == "authentication" ? "Spotify asks you to sign in again, under Connections." : "The music could not be brought here. Try it once more.");
+        if (!FloatWindow.CanPlay) { Tell(NoPlayer); return; } if (await _music.PlayHere() is { } wrong) Tell(wrong == "authentication" ? "Spotify asks you to sign in again, under Add-ins." : "The music could not be brought here. Try it once more.");
     }
     /// How closely to look: while the panel is open at once, and not at all while nobody can see it.
     void WatchDevices()
@@ -82,7 +82,7 @@ public sealed partial class MainWindow
         async Task Read()
         {
             int ask = ++_asked; note.Text = "Looking for your devices…"; again.IsEnabled = false; var (some, wrong) = await Sets.SpotifyDevices(); if (ask != _asked || _pop.Child != all) return; again.IsEnabled = true; if (some != null) Fill(some);
-            note.Text = wrong switch { null => list.Children.Count > 1 ? "Is one missing? Open Spotify on it, then look again." : "No other device yet. Open Spotify on your phone or speaker, then look again.", "authentication" => "Spotify asks you to sign in again, under Connections.", "busy" => "Spotify is busy. Try again in a moment.", _ => "Spotify could not be reached. Check your internet connection." };
+            note.Text = wrong switch { null => list.Children.Count > 1 ? "Is one missing? Open Spotify on it, then look again." : "No other device yet. Open Spotify on your phone or speaker, then look again.", "authentication" => "Spotify asks you to sign in again, under Add-ins.", "busy" => "Spotify is busy. Try again in a moment.", _ => "Spotify could not be reached. Check your internet connection." };
         }
         Fill([]); note.Text = "Looking for your devices…"; Pop(all, default); _ = Read();
     }
@@ -90,6 +90,6 @@ public sealed partial class MainWindow
     {
         if (_music.Else is { } e) { if (to == null) { await PlayHere(); return; } _music.FollowElse(); if (e.Where.Id == to.Id) return; }
         if (await _music.Move(to) is not { } wrong) return;
-        Tell(wrong switch { "authentication" => "Spotify asks you to sign in again, under Connections.", "account" => "Playing on other devices needs Spotify Premium.", "gone" => "“" + to?.Name + "” does not answer. Open Spotify on it, then choose it again.", _ => "The music could not be moved to “" + to?.Name + "”. Try it once more." });
+        Tell(wrong switch { "authentication" => "Spotify asks you to sign in again, under Add-ins.", "account" => "Playing on other devices needs Spotify Premium.", "gone" => "“" + to?.Name + "” does not answer. Open Spotify on it, then choose it again.", _ => "The music could not be moved to “" + to?.Name + "”. Try it once more." });
     }
 }

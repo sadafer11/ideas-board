@@ -55,7 +55,7 @@ public sealed partial class MainWindow
         var menu = new StackPanel { MinWidth = 230 }; void Add(string text, string? keys, Action act) => menu.Children.Add(Row(text, keys, () => { ClosePop(); act(); }));
         Add("Go to today", "Home", () => ShowSpan(Dues.Today)); Part(menu);
         if (Boards.All.Count > 1) { Add("Only this board", Settings.Now.AllDays ? null : "✓", () => LookAtAll(false)); Add("All your boards", Settings.Now.AllDays ? "✓" : null, () => LookAtAll(true)); Part(menu); }
-        if (AddIns.On(AddIns.Calendar) && Calendars.Count > 0) Add("Read the calendar again", null, async () => await UpdateCalendars(true)); Add(Calendars.Count > 0 ? "Your calendars" : "Connect a calendar", null, () => ShowConnections(AddIns.Calendar)); Add("Daily reminder", null, () => ShowSettings(InApp, "remind"));
+        if (AddIns.On(AddIns.Calendar) && Calendars.Count > 0) Add("Read the calendar again", null, async () => await UpdateCalendars(true)); if (AddIns.On(AddIns.Calendar)) Add("Your calendars", null, () => ShowConnections(AddIns.Calendar)); Add("Daily reminder", null, () => ShowSettings(InApp, "remind"));
         Pop(menu, default);
     }
 

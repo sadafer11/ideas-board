@@ -199,7 +199,7 @@ public sealed partial class BoardView : Control
 
     public void FlyTo(Note n)
     {
-        if (_lift != null) return; Passed(n);
+        if (_lift != null) return; if (ShutOn(n) is { } shut) { Blocks(shut); if (shut.Parent is { } around) Reveal(shut); return; } Passed(n);
         if (n.Parent != null && Known(n.Id) == n) { if (n.Album is { Open: false }) _openedAt = Now; OpenPath(n); }
         Fly(FitCamera(n), null);
     }
@@ -207,7 +207,7 @@ public sealed partial class BoardView : Control
     /// Goes to a note wherever it is, and selects it.
     public void Reveal(Note n)
     {
-        if (n.Parent is not { } board) { FlyTo(n); return; }
+        if (n.Parent is not { } board) { FlyTo(n); return; } if (ShutOn(board) is { } shut) { Blocks(shut); n = shut; if (n.Parent is not { } around) return; board = around; }
         OpenPath(board); if (board.Album != null) { Fly(ViewOf(n), n); return; }
         var cam = FitCamera(board);
         if (cam.Board != board) cam = cam.RelativeTo(board);
@@ -668,7 +668,7 @@ public sealed partial class BoardView : Control
     {
         if (_lift!.Drawer) { DropInDrawer(); return; }
         if (_lift!.Map is { } spot) { DropOnMap(spot); return; }
-        if (_lift is { Into: true, Over: { } real } && IsFolder(real)) { var list = Carried; CancelLift(); PickAll(list); if (real != list[0].Parent) FilesDropped?.Invoke(list, real); return; }
+        if (_lift is { Into: true, Over: { } real } && IsFolder(real)) { var list = Carried; CancelLift(); PickAll(list); if (real != list[0].Parent && !Blocks(real)) FilesDropped?.Invoke(list, real); return; }
         var l = _lift!; _lift = null; _tray.Clear(); var home = l.From;
         if (home.Album != null && !l.New && !l.Out && !(l.Into && l.Over != null) && Current == home)
         {   // Within its album: only one without rows can be put in another order.
@@ -865,7 +865,7 @@ public sealed partial class BoardView : Control
     {
         double pad = (n.IsProject ? 3 : n.IsRoundPicture ? 6 : 11) * s;
         return new Thing { X = r.Center.X, Y = r.Center.Y, A = r.Width / 2 + pad, B = r.Height / 2 + pad, Round = n.IsCircle || n.IsRoundPicture,
-            Light = n.IsProject || (n.Color == 0 && n.CustomHue == null) ? null : Palette.Led(n) };
+            Light = n.IsProject || Settings.Now.TurnedOff.Count > 0 && AddIns.Locked(n) != null || (n.Color == 0 && n.CustomHue == null) ? null : Palette.Led(n) };
     }
 
 
@@ -893,6 +893,7 @@ public sealed partial class BoardView : Control
         if (r.Width < 2 || (wash == 0 && !r.Inflate(12 * s + 12).Intersects(view))) return;
         bool held = Held(n), sel = IsPicked(n) && !held && n.Parent == Current, target = _lift is { Into: true } l && l.Over == n || Aimed == n;
 
+        var faded = Fade(g, n);
         if (n.Album != null) DrawPile(g, n, r, s);
         else if (n.IsProject || wash > 0)
         {
@@ -931,6 +932,7 @@ public sealed partial class BoardView : Control
         bool bare = n.Parent?.Album != null && IsCover(n); if (bare && n == _hover && _lift == null && !held) g.DrawRectangle(B(Palette.Fade(Palette.Ink, 0.07)), null, new RoundedRect(r, Rounds.Value(Rounds.Panel) * s));
         if (Look.Glass && !bare && !n.IsProject && n.Album == null && n.Kind != ElementKind.Image && wash < 0.99) Glass.Slab(g, r.Inflate(3 * s), Rounds.Value(Rounds.Panel) * s, Glass.Tint(n, false), (1 - wash) * Smooth(0.5, 0.9, n.Appear), held, n == _hover && _lift == null, _paper == null && r.Width > 40 && r.Width < VW);
         if (n.Album != null) { } else if (n.Kind == ElementKind.Image) DrawPicture(g, n, r, s); else DrawWords(g, n, r, s, n.Appear, n.IsProject ? Named(wash) : 1);
+        faded.Dispose();
         if (wash < 0.5) DrawLinkMark(g, n, r, s);
 
         if (sel || target)

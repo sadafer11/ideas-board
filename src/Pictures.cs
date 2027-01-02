@@ -205,6 +205,8 @@ public static class Pictures
 /// One picture: "full" is where the whole of it goes, "window" the part that shows, with rounded corners.
 sealed class PictureOperation(SKImage image, Rect full, Rect window, double corner, double color, double opacity) : ICustomDrawOperation
 {
+    // Read when it is made: drawing happens later, on another thread.
+    readonly double color = Palette.Dull ? 0 : color;
     public Rect Bounds => window.Inflate(1);
     public bool HitTest(Point p) => false;
     public bool Equals(ICustomDrawOperation? other) => false;

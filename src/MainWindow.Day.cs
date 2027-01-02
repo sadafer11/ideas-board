@@ -58,7 +58,7 @@ public sealed partial class MainWindow
     {
         var menu = new StackPanel { MinWidth = 230 }; void Add(string text, string? keys, Action act) => menu.Children.Add(Row(text, keys, () => { ClosePop(); act(); }));
         if (Boards.All.Count > 1) { Add("Only this board", Settings.Now.AllDays ? null : "✓", () => LookAtAll(false)); Add("All your boards", Settings.Now.AllDays ? "✓" : null, () => LookAtAll(true)); Part(menu); }
-        Add("Calendar", "Ctrl+W", ShowWeek); Add("Reminders", null, () => ShowSettings(InApp, "remind")); Add(Calendars.Count > 0 ? "Your calendars" : "Connect a calendar", null, () => ShowConnections(AddIns.Calendar)); Pop(menu, default);
+        Add("Calendar", "Ctrl+W", ShowWeek); Add("Reminders", null, () => ShowSettings(InApp, "remind")); if (AddIns.On(AddIns.Calendar)) Add("Your calendars", null, () => ShowConnections(AddIns.Calendar)); Pop(menu, default);
     }
 
     /// A square in the color of a project.
