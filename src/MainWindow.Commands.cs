@@ -17,7 +17,7 @@ public sealed partial class MainWindow
 
     void Ask(string title, string ask, Action<string>? list)
     {
-        _search.Title.Text = title; _whenBtn.IsVisible = list == null; _query.PlaceholderText = ask; _list = list; _foot.Children.Clear(); _where.IsVisible = false;
+        _search.Title.Text = title; _whenBtn.IsVisible = list == null; _query.PlaceholderText = ask; _list = list; _foot.Children.Clear(); _where.IsVisible = false; _reach.IsVisible = false;
         if (list != null) _chips.IsVisible = false; if (list != null) _tagRow.IsVisible = false; if (list != null) _calendar.IsVisible = false;
     }
 
@@ -39,7 +39,7 @@ public sealed partial class MainWindow
         if (picked.Count > 0)
         {
             string what = picked.Count == 1 ? "“" + Search.TitleOf(picked[0]) + "”" : picked.Count + " notes";
-            if (picked.Count == 1) { Add("run", "Open " + what, "Enter", () => _board.Open(picked[0])); Add("text", "Edit " + what, "F2", () => StartEdit(picked[0], false)); }
+            if (picked.Count == 1) { Add("run", "Open " + what, "Enter", () => _board.Open(picked[0])); Add("text", "Edit " + what, "F2", () => StartEdit(picked[0], false)); Add("link", "Link " + what + " to something", "", () => ShowLinks(picked[0])); }
             Add("tag", "Tag " + what, "", () => ShowTags(picked)); if (_board.Sizable(picked)) Add("box", "Change the size of " + what, "", () => ShowSizes(picked)); Add("week", "Set a due date for " + what, "", () => AskDate(picked, null, _board.PickedRect().TopRight + new Vector(18, 0))); if (picked.Count == 1) Add("run", "Draw an arrow from " + what, "", () => _board.BeginArrow(picked[0]));
             Add("out", "Send " + what + " to another project", "Ctrl+M", () => ShowSend(picked)); if (picked.Count > 1) Add("tidy", "Tidy up " + what, "Ctrl+L", () => ShowTidy(here, picked));
             Add("run", "Change the color of " + what, "", () => ShowColors(picked)); if (picked.Any(BoardView.Shaped)) Add("board", "Change the shape of " + what, "", () => ShowShapes(picked)); Add("run", "Duplicate " + what, "Ctrl+D", () => _board.Duplicate(picked));

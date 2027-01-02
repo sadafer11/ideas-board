@@ -509,6 +509,7 @@ public sealed partial class BoardView : Control
             _resizeStart = Selected!.Box;
             return;
         }
+        if (LinkMarkAt(p) is { } linked) { _press = Press.None; e.Pointer.Capture(null); Select(linked); LinksRequested?.Invoke(linked, p + new Vector(8, 14)); return; }
         if (PressMark(p, e)) return;
         var hit = ChildAt(p);
         if (hit != null && ItemAt(hit, p) is { } item)
@@ -891,8 +892,11 @@ public sealed partial class BoardView : Control
         Shapes.Draw(g, n.Form, B(fill), null, r, c.S);
     }
 
+    /// A table that is being written in its own box, which stands in its place.
+    public Note? Edited { get => _edited; set { _edited = value; InvalidateVisual(); } } Note? _edited;
     void DrawNote(DrawingContext g, Note n, in Camera parent, Rect view, double strength, double wash = 0, double mouse = 0)
     {
+        if (n == Edited) return;
         var r = CardRect(n, parent); double s = parent.S;
         if (r.Width < 2 || (wash == 0 && !r.Inflate(12 * s + 12).Intersects(view))) return;
         bool held = Held(n), sel = IsPicked(n) && !held && n.Parent == Current, target = _lift is { Into: true } l && l.Over == n || Aimed == n;
@@ -935,6 +939,7 @@ public sealed partial class BoardView : Control
         bool bare = n.Parent?.Album != null && IsCover(n); if (bare && n == _hover && _lift == null && !held) g.DrawRectangle(B(Palette.Fade(Palette.Ink, 0.07)), null, new RoundedRect(r, Rounds.Value(Rounds.Panel) * s));
         if (Look.Glass && !bare && !n.IsProject && n.Album == null && n.Kind != ElementKind.Image && wash < 0.99) Glass.Slab(g, r.Inflate(3 * s), Rounds.Value(Rounds.Panel) * s, Glass.Tint(n, false), (1 - wash) * Smooth(0.5, 0.9, n.Appear), held, n == _hover && _lift == null, _paper == null && r.Width > 40 && r.Width < VW);
         if (n.Album != null) { } else if (n.Kind == ElementKind.Image) DrawPicture(g, n, r, s); else DrawWords(g, n, r, s, n.Appear);
+        if (wash < 0.5) DrawLinkMark(g, n, r, s);
 
         if (sel || target)
         {

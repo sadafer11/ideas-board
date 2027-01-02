@@ -144,7 +144,7 @@ public sealed partial class BoardView
         var ids = new Dictionary<string, string>();
         void Fresh(Note k) { var was = k.Id; k.Id = Guid.NewGuid().ToString("N"); k.MirrorOf = null; k.Created = k.Modified = DateTimeOffset.Now; ids[was] = k.Id; if (Sets.FolderOf(k) == null) k.Shelf = null; k.Items?.ForEach(i => i.Id = null); foreach (var x in k.Children) Fresh(x); }
         // Arrows inside the copy go between the copies.
-        void Lead(Note k) { k.Arrows?.RemoveAll(a => !ids.ContainsKey(a.To)); k.Arrows?.ForEach(a => a.To = ids[a.To]); if (k.Arrows?.Count == 0) k.Arrows = null; foreach (var x in k.Children) Lead(x); }
+        void Lead(Note k) { k.Arrows?.RemoveAll(a => !ids.ContainsKey(a.To)); k.Arrows?.ForEach(a => a.To = ids[a.To]); if (k.Arrows?.Count == 0) k.Arrows = null; if (k.Links != null) k.Links = k.Links.Select(l => ids.GetValueOrDefault(l, l)).ToList(); foreach (var x in k.Children) Lead(x); }
         Fresh(c); Lead(c); c.Link(); MeasureAll(c);
         return c;
     }

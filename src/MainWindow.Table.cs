@@ -30,7 +30,7 @@ public sealed partial class MainWindow
 
     void StartTable(Note n, bool isNew)
     {
-        _tabling = n; _tablingNew = isNew; _cellAt = (0, 0); _tableName.FontFamily = Look.Title; _tableName.Text = n.Title; _sums = n.Table!.Sum; PutCells(n.Table.Rows); PutSum(); _tableBox.IsVisible = true; _tableScroll.Offset = default; Sync(); if (isNew) Cell(0, 0); else Dispatcher.UIThread.Post(() => Cell(0, 0), DispatcherPriority.Input);
+        _tabling = n; _board.Edited = n; _tablingNew = isNew; _cellAt = (0, 0); _tableName.FontFamily = Look.Title; _tableName.Text = n.Title; _sums = n.Table!.Sum; PutCells(n.Table.Rows); PutSum(); _tableBox.IsVisible = true; _tableScroll.Offset = default; Sync(); if (isNew) Cell(0, 0); else Dispatcher.UIThread.Post(() => Cell(0, 0), DispatcherPriority.Input);
     }
     /// What is written right now, without the empty rows and columns at the end.
     (string Title, TableInfo Table) TableNow()
@@ -40,7 +40,7 @@ public sealed partial class MainWindow
     }
     void FinishTable(bool keep)
     {
-        if (_tabling is not { } n) return; var (title, table) = TableNow(); _tabling = null; _tableBox.IsVisible = false; _cells = []; _tableGrid.Children.Clear();
+        if (_tabling is not { } n) return; var (title, table) = TableNow(); _tabling = null; _board.Edited = null; _tableBox.IsVisible = false; _cells = []; _tableGrid.Children.Clear();
         if (_tablingNew && title == "" && Tables.IsBlank(table)) _board.Discard(n); else if (keep) _board.SetTable(n, title, table, _tablingNew); SaveSoon(); _board.Focus(); Sync();
     }
     void PlaceTable()

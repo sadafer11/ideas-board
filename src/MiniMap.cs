@@ -16,6 +16,8 @@ public sealed class MiniMap : Control
     (Point P, Note? To, bool Fits)? _held;
     public MiniMap(BoardView board) { _board = board; Width = SmallW; Height = SmallH; Cursor = new Cursor(StandardCursorType.Hand); board.Map = Carried; }
 
+    /// Something larger covers the board, so there is nothing to find on it.
+    public bool Away;
     public void Refresh()
     {
         var root = _board.Root; bool show = false; int want = Settings.Now.Map; if (!_board.Carrying) _held = null;
@@ -28,7 +30,7 @@ public sealed class MiniMap : Control
             show = want == 1 || (_board.Current == root ? root.Children.Count > 3 && !_board.Looking && !_board.ViewOnMain.Inflate(4).Contains(all)
                 : root.Children.Count > 1 && !_board.Looking && (_board.Current.Album == null || _board.Carrying));
         }
-        if (IsVisible && !show) { _grown = 0; _mouse = null; _press = false; Fix(); }
+        show &= !Away; if (IsVisible && !show) { _grown = 0; _mouse = null; _press = false; Fix(); }
         IsVisible = show; if (show) InvalidateVisual();
     }
 

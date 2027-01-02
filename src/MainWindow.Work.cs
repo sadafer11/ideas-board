@@ -53,9 +53,9 @@ public sealed partial class MainWindow
     void ShowWork(Note at)
     {
         FinishEdit(true); ClosePop(); CloseWork(); if (at.Album != null) return; if (at.HasSteps) { _workOnly = null; } else if (at != _board.Current) _board.FlyTo(at); _workOnly = null;
-        _workOf = at.Id; _board.Select(null); _workVeil.Opacity = Math.Max(0.55, Glass.Veil); _work.IsVisible = true; PlaceWork(); FillWork(); _work.Opacity = 0; _work.Transitions = [new Avalonia.Animation.DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(160) }]; Dispatcher.UIThread.Post(() => _work.Opacity = 1, DispatcherPriority.Background); _work.Focus(); Sync();
+        _workOf = at.Id; _board.Select(null); _workVeil.Opacity = Math.Max(0.55, Glass.Veil); _work.IsVisible = true; _map.Away = true; _map.Refresh(); PlaceWork(); FillWork(); _work.Opacity = 0; _work.Transitions = [new Avalonia.Animation.DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(160) }]; Dispatcher.UIThread.Post(() => _work.Opacity = 1, DispatcherPriority.Background); _work.Focus(); Sync();
     }
-    void CloseWork() { if (!WorkOpen) return; _workOf = null; _work.IsVisible = false; DropCard(); foreach (var c in _columns) c.Cards.Children.Clear(); _board.Focus(); Sync(); }
+    void CloseWork() { if (!WorkOpen) return; _workOf = null; _work.IsVisible = false; _map.Away = false; _map.Refresh(); DropCard(); foreach (var c in _columns) c.Cards.Children.Clear(); _board.Focus(); Sync(); }
     void PlaceWork()
     {
         if (!WorkOpen) return; if (WorkAt == null) { CloseWork(); return; }

@@ -98,7 +98,7 @@ public sealed partial class MainWindow : Window
         _board.EditRequested += StartEdit; _board.Refused += t => Tell(t, true); _board.TagRequested += SearchTag; _board.RuleRequested += a => ShowRule(a, null);
         _board.MenuRequested += ShowMenu; _board.AddRequested += ShowAdd; _board.FindRequested += SearchIn;
         _board.OpenRequested += OpenOutside; _board.FolderOpened += n => _ = ReadInto(n, true); _board.FolderRequested += n => { if (Sets.FolderOf(n) is { } f) OpenFolder(f); };
-        _board.ArrowMenuRequested += ShowArrowMenu;
+        _board.ArrowMenuRequested += ShowArrowMenu; _board.LinksRequested += (n, p) => ShowLinks(n, p);
         _board.ContentChanged += SaveSoon; _board.ContentChanged += DayChanged; _board.ContentChanged += () => { if (WorkOpen) Dispatcher.UIThread.Post(FillWork); }; _board.CameBack += CameBack; _board.Dropped += InAlbumNow; _board.MovedByMap += MovedNow;
         _hush.Tick += (_, _) => { _hush.Stop(); _notice.IsVisible = false; };
         _save.Tick += (_, _) => { if (!_board.Busy) { _save.Stop(); SaveNow(); } };
@@ -352,6 +352,7 @@ public sealed partial class MainWindow : Window
         e.Handled = true;
         if (e.Key == Key.Escape && _side != null && _side != _musicSide) { PutAway(); return; }
         if (WorkOpen && e.Key == Key.Escape) { CloseWork(); return; } if (WorkOpen && !ctrl && e.Key != Key.F1) { e.Handled = false; return; }
+        if (_settings.Box.IsKeyboardFocusWithin && ctrl && e.Key == Key.F && !_connections) { Seek(!_seeking); FillSettings(); return; }
         // Inside the settings, plain keys belong to the control in use.
         if (_musicBox.IsKeyboardFocusWithin && !ctrl && e.Key is not (Key.F1 or Key.F2)) { if (e.Key == Key.Escape) { if (_mFind.IsFocused && !string.IsNullOrEmpty(_mFind.Text)) _mFind.Text = ""; else _board.Focus(); return; } if (e.Key == Key.Space && !_mFind.IsFocused) { MusicFlip(); return; } e.Handled = false; return; }
         if (!ctrl && (InSide(_log) || InSide(_week) || InSide(_day)) && e.Key is not (Key.F1 or Key.Home)) { e.Handled = false; return; }

@@ -110,10 +110,10 @@ public sealed class Search
     readonly record struct Entry(Note N, string Title, string Rest);
     readonly List<Entry> _all = new();
 
-    public Search(Note root)
+    public Search(params IEnumerable<Note> roots)
     {
         void Walk(Note n) { foreach (var c in n.Own) { _all.Add(new(c, Fold(TitleOf(c)), Fold(RestOf(c)))); Walk(c); } }
-        Walk(root);
+        foreach (var root in roots) Walk(root);
     }
 
     public static string TitleOf(Note n) => n.Title.Length > 0 ? n.Title : n.Kind switch
@@ -171,11 +171,11 @@ public sealed class Search
     }
 
     /// The line a word was found in, shortened around the word.
-    static string Around(string text, string folded, string word)
+    static string Around(string text, string folded, string word) => Around(text, folded.IndexOf(word, StringComparison.Ordinal), word.Length);
+    internal static string Around(string text, int at, int length)
     {
-        int at = folded.IndexOf(word, StringComparison.Ordinal);
         int a = text.LastIndexOf('\n', at) + 1, b = text.IndexOf('\n', at); if (b < 0) b = text.Length;
-        int from = Math.Max(a, at - 34), to = Math.Min(b, at + word.Length + 60);
+        int from = Math.Max(a, at - 34), to = Math.Min(b, at + length + 60);
         return (from > a ? "…" : "") + text[from..to].Trim() + (to < b ? "…" : "");
     }
 

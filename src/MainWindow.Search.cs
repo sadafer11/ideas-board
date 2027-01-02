@@ -29,8 +29,8 @@ public sealed partial class MainWindow
         _resultScroll = Side.List(_results); _found.Margin = new Thickness(0, 6, 0, 0); _query[!TextBox.CornerRadiusProperty] = Rounds.Of(Rounds.Field);
         _whenBtn = IconBtn("week", "Only what you did on some days", () => From(_whenBtn, ShowTimes)); _whenBtn.Width = 34; _whenBtn.Height = 30;
         var box = new Border { MinHeight = 40, Margin = new Thickness(0, 4, 0, 0), [!Border.CornerRadiusProperty] = Rounds.Of(Rounds.Field), Child = new DockPanel { Margin = new Thickness(13, 0, 4, 0), Children = { Docked(new Icon("search", 15, true), Dock.Left), Docked(_whenBtn, Dock.Right), _query } } }.Use(Border.BackgroundProperty, "IbGround");
-        foreach (var c in new Control[] { box, _where, _chips, _tagRow, _calendar }) DockPanel.SetDock(c, Dock.Top); foreach (var c in new Control[] { _foot, _found }) DockPanel.SetDock(c, Dock.Bottom);
-        _search = new("Search", "Put the search away (Esc)", new DockPanel { Children = { box, _where, _chips, _tagRow, _calendar, _foot, _found, _resultScroll } }, CloseSearch) { Closed = () => { _list = null; _inside = null; _foot.Children.Clear(); _index = null; _deeds = null; _commands = []; _results.Children.Clear(); _rows.Clear(); } };
+        foreach (var c in new Control[] { box, _where, _reach, _chips, _tagRow, _calendar }) DockPanel.SetDock(c, Dock.Top); foreach (var c in new Control[] { _foot, _found }) DockPanel.SetDock(c, Dock.Bottom);
+        _search = new("Search", "Put the search away (Esc)", new DockPanel { Children = { box, _where, _reach, _chips, _tagRow, _calendar, _foot, _found, _resultScroll } }, CloseSearch) { Closed = () => { _list = null; _inside = null; _foot.Children.Clear(); _index = null; _deep?.Stop(); _deep = null; _deeds = null; _commands = []; _results.Children.Clear(); _rows.Clear(); } };
         _query.TextChanged += (_, _) => { if (_search.Open) Refresh(); };
     }
 
@@ -60,12 +60,37 @@ public sealed partial class MainWindow
     void SearchIn(Note? inside, bool actions)
     {
         if (inside?.Rule != null) inside = null; OpenSide(_search, false); _commands = Commands(); _actionsFirst = actions; _inside = inside; Ask("Search", inside == null ? "Search, or type what to do" : "Search in here, or type what to do", null); Where(0);
-        _index = new Search(inside ?? _board.Root); FillTagRow(); _deeds = null; _query.Text = ""; Pick(0);
+        _index = new Search(SearchRoots); Reach_(); FillTagRow(); _deeds = null; _query.Text = ""; Pick(0);
         Refresh(); _search.Tint(inside == null ? WallTint : Palette.Led(TopOf(inside)));
         Dispatcher.UIThread.Post(() => _query.Focus(), DispatcherPriority.Input);
     }
 
     void CloseSearch() => CloseSide(_search);
+
+    // ---------- how far it looks ----------
+
+    readonly WrapPanel _reach = new() { Margin = new Thickness(0, 8, 0, 0) }; DeepSearch? _deep;
+    /// What is searched: one project, this board, or all of them.
+    List<Note> SearchRoots => _inside != null ? [_inside] : Settings.Now.SearchAll ? [_board.Root, .. Across.Roots()] : [_board.Root];
+    /// Two choices under the search: every board, and the words inside documents.
+    void Reach_()
+    {
+        var s = Settings.Now; _reach.Children.Clear(); _reach.IsVisible = true; void Chip(string icon, string text, string tip, bool on, Action act)
+        {
+            var b = Btn(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7, Children = { new Icon(on ? "tick" : icon, 12, true), new TextBlock { Text = text, FontSize = 12.5 } } }, tip, () => { act(); SaveSoon(); Reach_(); Refresh(); _query.Focus(); }); if (on) Strong(b); else b.Use(Button.BackgroundProperty, "IbGround"); b.Padding = new Thickness(11, 6); b.Margin = new Thickness(0, 2, 7, 2); Avalonia.Automation.AutomationProperties.SetName(b, text + (on ? ", on" : ", off")); _reach.Children.Add(b);
+        }
+        if (_inside == null && Boards.All.Count > 1) Chip("board", "All boards", "Also search the boards that are not open", s.SearchAll, () => s.SearchAll = !s.SearchAll);
+        Chip("file", "Inside files", "Deep search: also the words in PDFs, Word, Excel, PowerPoint and text files on the board, and in its folders", s.SearchDeep, () => s.SearchDeep = !s.SearchDeep);
+        _index = new Search(SearchRoots); Dig(); if (_inside == null && s.SearchAll) LookAcross(() => { if (!_search.Open || _list != null) return; _index = new Search(SearchRoots); Dig(); Refresh(); });
+    }
+    /// Starts reading the documents, when that is wanted.
+    void Dig()
+    {
+        _deep?.Stop(); _deep = null; if (!Settings.Now.SearchDeep) return; var deep = _deep = new DeepSearch(); _ = deep.Read(SearchRoots, () => { if (_deep == deep && _search.Open && _list == null && (_query.Text ?? "").Trim() != "") Again(); });
+        void Again() { var at = _resultScroll.Offset; int row = _row; Refresh(); _resultScroll.Offset = at; if (row > 0 && row < _rows.Count) Choose(row); }
+    }
+    /// Where a note lies, with the name of its board when that is another one.
+    static string Where_(Note n) { var path = Search.PathOf(n.Parent); return Across.BoardOf(n) is { } far ? far.Name + (path.IndexOf(" › ", StringComparison.Ordinal) is > 0 and var i ? path[i..] : "") : path; }
 
     static readonly string[] Times = ["Any time", "Today", "Yesterday", "The last 7 days", "The last 30 days"];
     void ShowTimes()
@@ -135,13 +160,13 @@ public sealed partial class MainWindow
             var hits = _index.Find(query); all = hits.Count;
             // Projects by that name first, then the notes. What the app can do stands between the best ones and the rest.
             if (words.Length > 0) hits = hits.OrderByDescending(h => h.Note.IsProject && Search.Has(h.Title, words)).ToList(); int first = words.Length == 0 ? 6 : 8;
-            void Notes(int from, int most, string name) { if (hits.Count <= from) return; Heading(name); foreach (var h in hits.Skip(from).Take(most)) AddRow(h.Note, Marked(h.Title, words, 15), h.Snippet == null ? null : Marked(h.Snippet, words, 13), Search.PathOf(h.Note.Parent), h.Note is { IsProject: true, Progress: { All: > 0 } p } ? p.Done + "/" + p.All : Day(h.Note.Modified.LocalDateTime)); }
+            void Notes(int from, int most, string name) { if (hits.Count <= from) return; Heading(name); foreach (var h in hits.Skip(from).Take(most)) AddRow(h.Note, Marked(h.Title, words, 15), h.Snippet == null ? null : Marked(h.Snippet, words, 13), Where_(h.Note), h.Note is { IsProject: true, Progress: { All: > 0 } p } ? p.Done + "/" + p.All : Day(h.Note.Modified.LocalDateTime)); }
             var acts = _commands.Where(a => Search.Has(a.Name, words)).ToList(); void Actions() { if (acts.Count == 0) return; Heading("Actions"); foreach (var a in acts) AddRow(a.Icon, Marked(a.Name, words, 15), null, null, a.Keys, () => { CloseSearch(); a.Act(); }); }
-            if (_actionsFirst) Actions(); Notes(0, first, words.Length == 0 ? "Last changed" : "On the board"); if (!_actionsFirst) Actions(); if (words.Length > 0) Notes(first, MostRows - first, "More on the board");
-            _found.Text = words.Length == 0 || all == 0 ? "" : Count(all, "note");
+            if (_actionsFirst) Actions(); Notes(0, first, words.Length == 0 ? "Last changed" : "On the board"); if (!_actionsFirst) Actions(); if (words.Length > 0) Notes(first, MostRows - first, "More on the board"); if (words.Length > 0 && _deep is { } deep) all += Inside_(deep, words, hits);
+            _found.Text = words.Length == 0 || all == 0 ? "" : Count(hits.Count, "note") + (all > hits.Count ? ", " + Count(all - hits.Count, "file") + " by what is inside" : "");
             if (_inside != null && words.Length > 0)
             {   // What is elsewhere is one step away.
-                int more = new Search(_board.Root).Find(query).Count - all;
+                int more = new Search(_board.Root).Find(query).Count - hits.Count;
                 if (more > 0) { if (all == 0) Heading("Nothing in here"); all = Math.Max(1, all); AddRow("search", Marked(Count(more, "more note") + " outside", [], 14), null, null, "", () => { var typed = _query.Text; SearchIn(null); _query.Text = typed; _query.CaretIndex = typed?.Length ?? 0; }); }
             }
         }
@@ -167,6 +192,13 @@ public sealed partial class MainWindow
         if (all == 0 && (_from != null || _rows.Count == 0)) Heading(_from == null && words.Length == 0 ? "The board is still empty" : words.Length == 0 ? "Nothing was done then" : "Nothing found");
         else if (all > MostRows) _found.Text += $", the first {MostRows} shown"; _found.IsVisible = _found.Text != "";
         _resultScroll.Offset = default; Choose(_rows.FindIndex(r => r.Act != null));
+    }
+    /// What was found inside documents, each with the words around it.
+    int Inside_(DeepSearch deep, string[] words, List<Hit> hits)
+    {
+        var found = deep.Find(words, 30); bool still = !deep.Ready; if (found.Count > 0 || still || deep.Online > 0) Heading(still ? "Inside files  ·  read " + deep.Done + " of " + deep.All : "Inside files");
+        foreach (var h in found) AddRow("file", Marked(System.IO.Path.GetFileName(h.File), words, 15), Marked(h.Snippet.Replace('\n', ' '), words, 13), Where_(h.Note) + (h.Note.FilePath != h.File ? " › " + Search.TitleOf(h.Note) : ""), h.Page > 0 ? "page " + h.Page : "", () => Go(h.Note));
+        if (found.Count == 0 && !still && deep.Online > 0) Heading(Count(deep.Online, "file") + " only online, so not read"); return found.Count;
     }
     static string Count(int n, string what) => n + " " + what + (n == 1 ? "" : "s");
 
@@ -216,7 +248,7 @@ public sealed partial class MainWindow
         _rows[i].Row.Use(Button.BackgroundProperty, "IbChosen"); if (i > 0) _rows[i].Row.BringIntoView();
     }
 
-    void Go(Note? n) { if (n == null) return; CloseSearch(); if (n is { IsProject: true, Album: null } && n.Children.Count > 0) _board.FlyTo(n); else _board.Reveal(n); }
+    void Go(Note? n) { if (n == null) return; if (Across.BoardOf(n) != null) { GoTo(n); return; } CloseSearch(); if (n is { IsProject: true, Album: null } && n.Children.Count > 0) _board.FlyTo(n); else _board.Reveal(n); }
 
     void SearchKey(KeyEventArgs e, bool ctrl)
     {

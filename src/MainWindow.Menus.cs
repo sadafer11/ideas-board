@@ -155,7 +155,7 @@ public sealed partial class MainWindow
         {
             Icons(Color_([n]), One(n.Children.Count > 1, "tidy", "Rows", () => ShowTidy(n, null, p)), One(n.Children.Count > 1, "search", "Search", () => SearchIn(n)), One(n.Children.Count > 0, "export", "Export", () => ShowExport(n, p)));
             Add(n.Album.Open ? "Close" : "Open", "Enter", () => _board.ToggleAlbum(n)); if (Sets.FolderOf(n) != null && IsLost(n)) Add("Find it…", null, () => FindIt(n)); else if (Sets.FolderOf(n) is { } folder) { Add("Open in Windows", null, () => OpenFolder(folder)); Add("Add files…", null, () => _ = ChooseFilesFor(n)); if (_board.HiddenIn(n) is > 0 and var away) Rare("Show " + away + " hidden", null, () => _board.ShowHidden(n)); }
-            if (n.Rule != null) Add("What it shows…", null, () => ShowRule(n, p)); Add("Rename", "F2", () => StartEdit(n, false));
+            Add("Links…", LinkCount(n), () => ShowLinks(n, p)); if (n.Rule != null) Add("What it shows…", null, () => ShowRule(n, p)); Add("Rename", "F2", () => StartEdit(n, false));
             if (TracksOn([n]) is { Count: > 0 }) { Line(); Add("Play its songs", null, () => Play(TracksOn([n]), 0)); Add("Play them mixed", null, () => { var all = TracksOn([n]); Play(all, Random.Shared.Next(all.Count), true); }); Add("Add them to the queue", null, () => Queue(TracksOn([n]), false)); }
             Line(); Add("Send to…", "Ctrl+M", () => ShowSend([n])); Add("Put in the drawer", null, () => PutAside([n])); if (!n.IsAuto) Add("Duplicate", "Ctrl+D", () => _board.Duplicate([n])); Add("Delete", "Del", () => Delete([n]));
             if (n.Rule != null) Rare("Keep as it is now", null, () => { _toolsFor = null; _board.KeepAsIs(n); }); if (!n.IsAuto) Rare("Turn into a project", null, () => { _toolsFor = null; _board.AsBoard(n); }); Show(); return;
@@ -168,7 +168,7 @@ public sealed partial class MainWindow
         if (n.Kind == ElementKind.Link && n.Url != null && YouTube.Knows(n.Url) && AddIns.On(AddIns.YouTube)) Add("Get its videos", null, () => BringVideos(n.Url));
         if (AddIns.On(AddIns.Spotify) && n.Url != null && Spotify.PlaylistFrom(n.Url) is { } songs) Add("Get its songs", null, () => BringSongs(songs));
         if (n.Kind == ElementKind.File && IsLost(n)) Add("Find it…", null, () => FindIt(n)); if (n.Kind == ElementKind.File && System.IO.File.Exists(n.FilePath)) Add("Show in folder", null, () => ShowInFolder(n.FilePath!));
-        if (!n.HasSteps && n.Table == null) Add(n.Kind == ElementKind.Image ? "Caption" : "Edit", "F2", () => StartEdit(n, false)); Add("Tags…", null, () => ShowTags([n], p)); FilmActions(n, p, Add);
+        if (!n.HasSteps && n.Table == null) Add(n.Kind == ElementKind.Image ? "Caption" : "Edit", "F2", () => StartEdit(n, false)); Add("Tags…", null, () => ShowTags([n], p)); Add("Links…", LinkCount(n), () => ShowLinks(n, p)); FilmActions(n, p, Add);
         if (_board.StepAt(n, p) is { } step && n.Items![step] is var it) Add("Date for “" + (it.Text.Length > 24 ? it.Text[..22].TrimEnd() + "…" : it.Text) + "”", it.Due is { } sd ? Dues.Short(sd) : null, () => AskDate([n], step, p));
         if (n.Kind == ElementKind.Checklist && n.MirrorOf == null) Add("As a task board", null, () => ShowWork(n));
         if (n.Due != null && !(n.Progress.All > 0)) Add(n.DueDone ? "Not done yet" : "Done", null, () => _board.SetDone(new Due(n, null, n.Due.Value, n.DueDone), !n.DueDone));
@@ -184,6 +184,8 @@ public sealed partial class MainWindow
         }
         Show();
     }
+
+    string? LinkCount(Note n) { var (to, from) = _board.LinksOf(n); return to.Count + from.Count == 0 ? null : (to.Count + from.Count).ToString(); }
 
     void BuildTools(List<Note> several)
     {
@@ -219,6 +221,7 @@ public sealed partial class MainWindow
             _toolRow.Children.Add(color);
         }
         if (n.Rule != null) _toolRow.Children.Add(Btn("What it shows", "Choose what this album fills itself with", () => ShowRule(n, null))); else _toolRow.Children.Add(Btn("Tags", "Words that hold things together, wherever they are", () => ShowTags([n])));
+        if (n.Rule == null) _toolRow.Children.Add(Btn("Links", "Link it to anything else on this board, and see what links to it", () => ShowLinks(n)));
         if (_board.Sizable([n])) _toolRow.Children.Add(Btn("Size", "Ready-made sizes, so that things match", () => ShowSizes([n])));
         if (n.Kind == ElementKind.Image && BoardView.Shaped(n)) _toolRow.Children.Add(Btn("Shape", "A circle, a square, a pill, or the whole picture", () => ShowShapes([n])));
         if (_board.Current.Album != null) _toolRow.Children.Add(Btn("Album", "Put it in another album", () => ShowAlbums([n])));
