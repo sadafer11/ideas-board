@@ -67,6 +67,14 @@ large. Select several to give them all the same size, or press All like the larg
 Only as tall as the words takes the empty room in a note away again.
 Color has Back to grey, and so has your own background color in Settings.
 
+THE DRAWER
+The button in the middle of the left edge opens the drawer: a place for things that get
+their real place later. Drag something from the board to the left edge, and the drawer
+opens for it. Files, pictures and links from other apps can be dropped in it too. Drag a
+thing out to put it on the board, or double-click it. Right-click for more.
+All your boards share one drawer, so things can go in on one board and come out on another.
+Date, Type and Name change the order. What was in "Quick notes" is in the drawer now.
+
 QUICK CAPTURE
 Ctrl+Shift+Space in any app opens a small window: write, press Enter, and it is on your
 board, in "Quick notes" or in a project you pick. It takes dropped files and what you
@@ -192,7 +200,7 @@ F1  all keys                           Ctrl+K  run any action, from the same sea
 Ctrl+F  search by words or by date     Ctrl+,  settings
 Ctrl+N  new note     F2  edit          Delete  delete
 Ctrl+T  new from a template            Ctrl+H  what you did, day by day
-Ctrl+E  export        Ctrl+Q  quick capture
+Ctrl+E  export        Ctrl+Q  the drawer
 Ctrl+W  this week     Ctrl+M  send to     Ctrl+L  tidy up
 Ctrl+J  music         Ctrl+C, X, V, D  copy, cut, paste, duplicate
 Alt+Left, Right  back, forward         Ctrl+B, I  bold, slanted

@@ -22,10 +22,10 @@ public sealed partial class BoardView
     // ---------- making and changing ----------
 
     /// Where the mouse is, or the middle when it is not over the board.
-    public Point DropPoint => _pointerHere ? _mouse : new Point(FW / 2, VH / 2);
+    public Point DropPoint => _pointerHere ? _mouse : new Point(CX, VH / 2);
 
     /// Puts new elements on the board, the first one with its middle at p. inside: into the project that is there, if any. One step to undo.
-    public void AddElements(IReadOnlyList<Note> list, Point p, bool record = true, bool middle = true, bool inside = true)
+    public void AddElements(IReadOnlyList<Note> list, Point p, bool record = true, bool middle = true, bool inside = true, string did = "created")
     {
         if (Busy || list.Count == 0) return;
         StepTo(p); OutOfAuto(); Push(Snapshot());
@@ -41,7 +41,7 @@ public sealed partial class BoardView
             n.VK = n.K; n.Appear = 0.6;
             x += n.W + 30; high = Math.Max(high, n.H); i++;
             AddTo(board, n);
-            if (record) Activity.Add("created", n);
+            if (record) Activity.Add(did, n);
         }
         Selected = board == Current ? list[^1] : board;
         Changed(list[^1]);
@@ -77,7 +77,7 @@ public sealed partial class BoardView
     /// Nothing of the current board is in this part of the window.
     public bool IsFree(Rect r) { foreach (var n in Current.Children) if (CardRect(n, _cam).Intersects(r)) return false; return true; }
 
-    public Point FreeSpot() => new(FW / 2, VH / 2 - 40);
+    public Point FreeSpot() => new(CX, VH / 2 - 40);
 
     /// Takes back a new note that was left empty.
     public void Discard(Note n)
@@ -106,11 +106,12 @@ public sealed partial class BoardView
     /// The name and picture of a page arrive a little later than the link. This is not a step to undo.
     public void SetPreview(string id, string url, Web.Page page)
     {
-        if (Root.Find(id) is not { } n || n.Url != url) return;
+        bool put = Root.Find(id) == null; if ((Root.Find(id) ?? Drawer.Find(id)?.Note) is not { } n || n.Url != url) return;
         if (page.By != null) n.Body = page.By;
         n.CoverShape = page.Shape;
         if (n.Title == "" && page.Title != null) n.Title = page.Title;
         if (page.File != null) { Pictures.Again(page.File); n.Media = page.File; n.MediaW = page.W; n.MediaH = page.H; }
+        if (put) { Forget(n); Measure(n); Drawer.Renewed(); return; }
         Forget(n); Measure(n); n.MakeRoom(); LayOpen();
         ContentChanged?.Invoke(); Wake(); ViewChanged?.Invoke();
     }
@@ -118,8 +119,8 @@ public sealed partial class BoardView
     /// The preview of a file, once Windows has made it.
     public void SetPreview(string id, (string File, double W, double H) p)
     {
-        if (Root.Find(id) is not { } n) return;
-        n.Media = p.File; n.MediaW = p.W; n.MediaH = p.H;
+        bool put = Root.Find(id) == null; if ((Root.Find(id) ?? Drawer.Find(id)?.Note) is not { } n) return;
+        n.Media = p.File; n.MediaW = p.W; n.MediaH = p.H; if (put) { Forget(n); Measure(n); Drawer.Renewed(); return; }
         Forget(n); Measure(n); n.MakeRoom(); LayOpen();
         ContentChanged?.Invoke(); Wake(); ViewChanged?.Invoke();
     }
@@ -187,7 +188,7 @@ public sealed partial class BoardView
     // ---------- pictures ----------
 
     /// The whole picture, in the size in which it fills this note's box.
-    static Rect FullPicture(Note n, Rect box)
+    internal static Rect FullPicture(Note n, Rect box)
     {
         if (n.MediaW <= 0 || n.MediaH <= 0) return box;
         double f = Math.Max(box.Width / n.MediaW, box.Height / n.MediaH), w = n.MediaW * f, h = n.MediaH * f;

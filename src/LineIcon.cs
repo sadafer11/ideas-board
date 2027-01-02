@@ -92,8 +92,11 @@ static class LineIcon
         ["soundbox"] = "M4 5a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3zm3-2a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h6a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm3 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4m-3 2a3 3 0 1 1 6 0 3 3 0 0 1-6 0m3-5a1 1 0 1 0 0-2 1 1 0 0 0 0 2",
     };
 
+    static readonly Geometry Tray = Geometry.Parse("M2.6 11.2 5 4.6Q5.3 3.8 6.2 3.8H13.8Q14.7 3.8 15 4.6L17.4 11.2V14.6Q17.4 16.4 15.6 16.4H4.4Q2.6 16.4 2.6 14.6ZM2.6 11.2H6.9Q7.4 13.3 10 13.3T13.1 11.2H17.4");
+
     public static void Draw(DrawingContext g, string name, Rect box, Color ink)
     {
+        if (name == "drawer") { double z = box.Width * 1.24, m = z / 20; using (g.PushTransform(new Matrix(m, 0, 0, m, box.Center.X - z / 2, box.Center.Y - z / 2))) g.DrawGeometry(null, new ImmutablePen(new ImmutableSolidColorBrush(ink), 1.25, null, PenLineCap.Round, PenLineJoin.Round), Tray); return; }
         if (!Drawn.TryGetValue(name, out var shape)) Drawn[name] = shape = Geometry.Parse(All[name]);
         // A little larger than the dotted ones: their lines leave more room around them.
         double size = box.Width * 1.24, k = size / 20;

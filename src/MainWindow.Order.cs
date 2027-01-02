@@ -101,7 +101,7 @@ public sealed partial class MainWindow
         FinishEdit(true); ClosePop(); CloseSearch(); CloseLog(); CloseWeek();
         _board.CancelLift(); _save.Stop(); if (!SaveNow()) return;   // never leave a board that is not saved
         Boards.Choose(b); var file = Store.Load(out var problem); Activity.Load(); Trash.Load();
-        _toolsFor = null; _crumbFor = null; NameBoard(); _board.Show(file); if (problem != null) Tell(problem);
+        int quick = problem == null ? Drawer.TakeInbox(file) : 0; _toolsFor = null; _crumbFor = null; NameBoard(); _board.Show(file); if (quick > 0) { SaveSoon(); Tell(QuickWords, true); } if (problem != null) Tell(problem);
         if (Films.Library.Films.Count > 0) Shelve(false); _board.RefreshFilms(); _board.RefreshUpcoming(); Sync(); _board.Focus();
     }
 

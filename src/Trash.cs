@@ -34,12 +34,12 @@ public static class Trash
         }
     }
 
-    public static void Add(Note n)
+    public static void Add(Note n, string? where = null)
     {
         // A copy, because undo and later changes must not reach what is in the trash.
         var copy = JsonSerializer.Deserialize(JsonSerializer.Serialize(n, BoardJson.Default.Note), BoardJson.Default.Note)!;
         _file.Items.RemoveAll(i => i.Note.Id == n.Id);
-        _file.Items.Add(new TrashItem { At = DateTimeOffset.Now, Where = Search.PathOf(n.Parent), BoardId = n.Parent?.Id ?? "", Note = copy }); _changed = true;
+        _file.Items.Add(new TrashItem { At = DateTimeOffset.Now, Where = where ?? Search.PathOf(n.Parent), BoardId = n.Parent?.Id ?? "", Note = copy }); _changed = true;
     }
 
     /// Newest first. A note that undo brought back is not in the trash.
@@ -50,6 +50,7 @@ public static class Trash
     }
 
     public static void Remove(TrashItem i) { _file.Items.Remove(i); _changed = true; }
+    public static void Forget(string id) { if (_file.Items.RemoveAll(i => i.Note.Id == id) > 0) _changed = true; }
     public static void Empty() { _file.Items.Clear(); _changed = true; }
 
     public static void Save()

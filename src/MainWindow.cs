@@ -41,7 +41,7 @@ public sealed partial class MainWindow : Window
         ExtendClientAreaToDecorationsHint = true; ExtendClientAreaTitleBarHeightHint = BarHeight; WindowDecorationsTheme = NoFrame.Theme();
         using (var icon = AssetLoader.Open(new Uri("avares://IdeasBoard/Fonts/icon.ico"))) Icon = new WindowIcon(icon);
         Boards.Load(); var file = Store.Load(out var problem);
-        Settings.Load(file.Dark); Activity.Load(); Trash.Load(); Films.Load(); Books.Load(); Calendars.Load(); Repos.Load(); Sets.Load(); Templates.Load();
+        Settings.Load(file.Dark); Activity.Load(); Trash.Load(); Drawer.Load(); int quick = problem == null ? Drawer.TakeInbox(file) : 0; Films.Load(); Books.Load(); Calendars.Load(); Repos.Load(); Sets.Load(); Templates.Load();
         Palette.Apply(WantsDark()); Ui.Apply();
         _board = new BoardView(file);
 
@@ -87,9 +87,9 @@ public sealed partial class MainWindow : Window
 
         _hint.Use(TextBlock.ForegroundProperty, "IbSoft"); _level.Use(TextBlock.ForegroundProperty, "IbInk"); _name.Use(TextBlock.ForegroundProperty, "IbInk"); _noticeText.Use(TextBlock.ForegroundProperty, "IbInk");
         _overlay.Children.Add(_tools); _overlay.Children.Add(_editor); BuildDraw();
-        BuildSearch(); BuildLog(); BuildWeek(); BuildSettings(); BuildSongs(); BuildMusic(); BuildPop(); BuildTour(); BuildPhoto(); _roller = new AlbumBar(_board) { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, IsVisible = false }; _map = new MiniMap(_board) { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 16, 18), IsVisible = false };
-        Content = new Grid { Children = { _board, _music, _roller, _corner, _hint, _map, _overlay, _dock, _pens, _photo, _bar, _ringLayer, _handle, _songs, _tour, _notice, _shade, _popLayer } }; foreach (var s in Sides) ((Grid)Content).Children.Insert(((Grid)Content).Children.IndexOf(_tour), s.Box);
-        KeepBars();
+        BuildSearch(); BuildLog(); BuildWeek(); BuildSettings(); BuildDrawer(); BuildSongs(); BuildMusic(); BuildPop(); BuildTour(); BuildPhoto(); _roller = new AlbumBar(_board) { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, IsVisible = false }; _map = new MiniMap(_board) { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 16, 18), IsVisible = false };
+        Content = new Grid { Children = { _board, _music, _roller, _corner, _hint, _map, _drawerPill, _drawer, _overlay, _dock, _pens, _photo, _bar, _ringLayer, _handle, _songs, _tour, _notice, _ghosts, _shade, _popLayer } }; foreach (var s in Sides) ((Grid)Content).Children.Insert(((Grid)Content).Children.IndexOf(_tour), s.Box);
+        KeepBars(); if (quick > 0) { SaveSoon(); Tell(QuickWords, true); }
 
         _board.Writing = () => _editing != null || _popLayer.IsVisible;
         _board.ViewChanged += Sync; _board.ViewChanged += CheckPhoto; _board.PictureRequested += n => { if (!ShowPhoto(n)) { if (n.Kind == ElementKind.File) TellLost(n); else Tell("This picture is no longer on this PC.", true); } };
@@ -146,7 +146,7 @@ public sealed partial class MainWindow : Window
     void SaveSoon() { _save.Stop(); _save.Start(); }
     bool SaveNow()
     {
-        try { _board.RememberView(); _board.File.Dark = Palette.Dark; Action save = () => Store.Save(_board.File); if (_editing is { } n) save = () => Typing.With(n, Typing.Of(n, _title.Text, _body.Text, _url.Text), () => Store.Save(_board.File)); else if (_marking is { } m) save = () => Typing.With(m, _markBox.Text, () => Store.Save(_board.File)); save(); Activity.Save(); Trash.Save(); Films.Save(); Books.Save(); Sets.Save(); Templates.Save(); Settings.Now.Save(); return true; }
+        try { _board.RememberView(); _board.File.Dark = Palette.Dark; Drawer.Save(); Action save = () => Store.Save(_board.File); if (_editing is { } n) save = () => Typing.With(n, Typing.Of(n, _title.Text, _body.Text, _url.Text), () => Store.Save(_board.File)); else if (_marking is { } m) save = () => Typing.With(m, _markBox.Text, () => Store.Save(_board.File)); save(); Drawer.Saved(); Activity.Save(); Trash.Save(); Films.Save(); Books.Save(); Sets.Save(); Templates.Save(); Settings.Now.Save(); return true; }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         { Tell("Your last change could not be saved: " + e.Message); return false; }
     }
@@ -162,7 +162,7 @@ public sealed partial class MainWindow : Window
         _level.FontFamily = _name.FontFamily = Look.Project; _level.FontSize = Look.ProjectSize(19); _name.FontSize = Look.ProjectSize(20);
         _toolsFor = null; _toolsMark = null; _crumbFor = null; if (Drawing) MarkPens();
         _board.Restyle(); PaintFrame();
-        foreach (var i in new Visual[] { _bar, _photo, _dock, _pens, _corner, _overlay, _songs, _handle }.Concat(Sides.Select(s => s.Box)).SelectMany(v => v.GetSelfAndVisualDescendants2())) i.InvalidateVisual();
+        foreach (var i in new Visual[] { _bar, _photo, _dock, _pens, _corner, _overlay, _songs, _handle, _drawer, _drawerPill }.Concat(Sides.Select(s => s.Box)).SelectMany(v => v.GetSelfAndVisualDescendants2())) i.InvalidateVisual();
         foreach (var f in _floats) f.Restyle(); MusicLook(); Sync();
     }
 
@@ -359,7 +359,7 @@ public sealed partial class MainWindow : Window
             case Key.W when ctrl: ShowWeek(); break;
             case Key.M when ctrl && _board.Selected != null: ShowSend(_board.Picked); break;
             case Key.L when ctrl: ShowTidy(_board.Current, _board.Picked is { Count: > 1 } some ? some : null); break;
-            case Key.J when ctrl: ToggleMusic(); break; case Key.MediaPlayPause: MusicFlip(); break; case Key.MediaNextTrack: _music.Next(); break; case Key.MediaPreviousTrack: _music.Back(); break;
+            case Key.J when ctrl: ToggleMusic(); break; case Key.Q when ctrl: ToggleDrawer(); break; case Key.MediaPlayPause: MusicFlip(); break; case Key.MediaNextTrack: _music.Next(); break; case Key.MediaPreviousTrack: _music.Back(); break;
             case Key.E when ctrl: ShowExport(_board.Selected is { IsProject: true } sel ? sel : _board.Current); break;
             case Key.T when ctrl: ShowTemplates(null); break;
             case Key.H when ctrl: ShowLog(); break;

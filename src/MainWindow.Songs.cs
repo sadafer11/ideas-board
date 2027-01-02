@@ -93,7 +93,7 @@ public sealed partial class MainWindow
         _songList = l; _songOrder = ""; _songFind.Text = ""; _songScroll.Offset = default; SizeSongs();
         _songTitle.FontFamily = _songSmall.FontFamily = Look.Project; _songTitle.FontSize = Look.ProjectSize(38); _songSmall.FontSize = Look.ProjectSize(17); _songVeil.Opacity = Glass.Veil; _songRows.OneAlbum = l.Word == "Album"; bool fresh = !SongsOpen; _songsGo = false; _songs.IsVisible = _songs.IsHitTestVisible = true; if (fresh) { _songsAt = Environment.TickCount64; RiseSongs(false, false); RequestAnimationFrame(_ => RequestAnimationFrame(_ => { if (!_songsGo) RiseSongs(true, true); })); } FillSongs(); NowPlaying(); _songRows.Focus(); ReadSongs(l, ++_songAsk);
     }
-    void SizeSongs() { double side = MusicRoom, w = Math.Min(1040, Bounds.Width - side - 28); _songsBox.Width = w; var m = new Thickness(14, BarHeight, 14 + side, Foot); if (_songsBox.Margin != m) { _songsBox.Margin = m; _songsBack.Margin = new Thickness(0, BarHeight, 0, Foot < 20 ? 0 : Foot); } _cover.Width = _cover.Height = Bounds.Height < 640 || w < 640 ? 120 : 176; _songSearch.Width = w < 640 ? 150 : 210; }
+    void SizeSongs() { double side = MusicRoom, left = DrawerRoom, w = Math.Min(1040, Bounds.Width - side - left - 28); _songsBox.Width = w; var m = new Thickness(14 + left, BarHeight, 14 + side, Foot); if (_songsBox.Margin != m) { _songsBox.Margin = m; _songsBack.Margin = new Thickness(0, BarHeight, 0, Foot < 20 ? 0 : Foot); } _cover.Width = _cover.Height = Bounds.Height < 640 || w < 640 ? 120 : 176; _songSearch.Width = w < 640 ? 150 : 210; }
     /// It rises into its place from a little below and a little smaller, and goes back the same way.
     void RiseSongs(bool up, bool smooth)
     {

@@ -193,7 +193,7 @@ public sealed partial class BoardView
     {
         if (_lift != null) return;
         double s = Current == Root ? _cam.S : Math.Max(FitCamera(Root).S, 0.5);
-        var to = new Camera(Root, s, FW / 2 - x * s, VH / 2 - y * s);
+        var to = new Camera(Root, s, CX - x * s, VH / 2 - y * s);
         if (smooth) Fly(to, null); else { _fly = null; SetCam(to); }
     }
 }

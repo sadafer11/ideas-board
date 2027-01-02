@@ -54,7 +54,7 @@ public sealed partial class MainWindow
         Add("image", "Add pictures", "", () => PickFiles(true, null)); Add("out", "Add a link", "", () => _board.Begin(ElementKind.Link)); Add("file", "Add files", "", () => PickFiles(false, null));
         if (AddIns.On(AddIns.Tmdb) || AddIns.On(AddIns.Letterboxd)) Add("film", "Find a film", "", ShowFilms); if (AddIns.On(AddIns.Books)) Add("book", "Find a book", "", () => ShowBooks(null)); Add("link", "Connections", "", ShowConnections);
         Add("music", _musicOpen ? "Put the music away" : "Open the music", "Ctrl+J", ToggleMusic); if (_music.Now != null) { Add(_music.Still ? "play" : "pause", _music.Still ? "Play the music" : "Pause the music", "", MusicFlip); if (_music.CanNext) Add("next", "Next song", "", _music.Next); }
-        Add("week", "This week", "Ctrl+W", ShowWeek); Add("days", "What you did, day by day", "Ctrl+H", ShowLog);
+        Add("drawer", _drawerOpen ? "Close the drawer" : "Open the drawer", "Ctrl+Q", ToggleDrawer); Add("week", "This week", "Ctrl+W", ShowWeek); Add("days", "What you did, day by day", "Ctrl+H", ShowLog);
         foreach (var b in Boards.All) if (b != Boards.Open) Add("board", "Open the board “" + b.Name + "”", "", () => OpenBoard(b)); Add("board", "New board", "", NewBoard);
         Add("album", "New album", "", () => _board.NewAlbum(null, [])); Add("smart", "New smart album", "", () => ShowRule(null, null)); Add("tag", "All tags", "", ShowAllTags); if (picked.Count > 0) Add("album", "Put " + (picked.Count == 1 ? "“" + Search.TitleOf(picked[0]) + "”" : picked.Count + " things") + " in an album", "", () => ShowAlbums(picked));
         if (here.Children.Count > 1 && here.Album == null) { Add("tidy", "Tidy up “" + Search.TitleOf(here) + "”", "Ctrl+L", () => ShowTidy(here, null)); Add("tidy", here.Tidy ? "Stop keeping it tidy" : "Keep “" + Search.TitleOf(here) + "” tidy", "", () => _board.KeepTidy(here, !here.Tidy)); }
@@ -102,7 +102,7 @@ public sealed partial class MainWindow
             ("Moving around", [("Go inside, open", "Double-click"), ("Go out", "Esc"), ("Zoom", "Mouse wheel"), ("Zoom in an album", "Ctrl+wheel"), ("Move the view", "Drag empty space"), ("Slide an album's row", "Shift+wheel"), ("Up and down an album", "Mouse wheel"), ("Whole main board", "Home")]),
             ("Notes", [("New note", "Double-click, Ctrl+N"), ("New from a template", "Ctrl+T"), ("Everything you can add", "Right-click"), ("Edit", "F2"), ("Arrow", "Drag the red dot"), ("Undo, redo", "Ctrl+Z, Ctrl+Y"), ("Delete", "Del")]),
             ("Several notes", [("Add to the selection", "Shift+click"), ("Frame around notes", "Shift+drag"), ("Select all", "Ctrl+A"), ("Put in a project", "Ctrl+G"), ("Send to another project", "Ctrl+M"), ("Tidy up", "Ctrl+L"), ("Duplicate", "Ctrl+D"), ("Copy, cut, paste", "Ctrl+C, X, V")]),
-            ("Finding", [("Search", "Ctrl+F"), ("Search with actions first", "Ctrl+K"), ("Export as picture or PDF", "Ctrl+E"), ("This week", "Ctrl+W"), ("What you did", "Ctrl+H"), ("Music", "Ctrl+J"), ("Settings", "Ctrl+,"), ("This list", "F1")]),
+            ("Finding", [("Search", "Ctrl+F"), ("Search with actions first", "Ctrl+K"), ("Export as picture or PDF", "Ctrl+E"), ("This week", "Ctrl+W"), ("Drawer", "Ctrl+Q"), ("What you did", "Ctrl+H"), ("Music", "Ctrl+J"), ("Settings", "Ctrl+,"), ("This list", "F1")]),
         ];
         var grid = new UniformGrid { Columns = 2 };
         foreach (var (name, keys) in groups)

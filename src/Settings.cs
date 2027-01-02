@@ -44,6 +44,7 @@ public sealed class Settings
     public bool StartOnMain { get; set; }
     public bool LinkPreviews { get; set; } = true;
     public bool Guides { get; set; } = true;        // notes line up with each other while dragging
+    public int DrawerBy { get; set; }               // 0 by date, 1 by type, 2 by name
     public int Map { get; set; }                    // 0 when useful, 1 always, 2 never
 
     /// The part of Windows that plays videos and music takes seconds to start. It starts a moment after the app, so that nobody waits for it.

@@ -224,6 +224,8 @@ public sealed partial class BoardView
     /// What the page of an open album is high, in the units of its inside: as much as there is between the bars of the window.
     public static double Tallest = 667; static double RowsFrom(Note a) => Math.Max(SmallHead, HeadOf(a) - 14 - a.Album!.Roll);
     /// Where pages lie: from the bar at the top to just above the one at the bottom.
+    /// Where the page that is open begins, from the left.
+    public double PageAt => _opens.Count > 0 ? CX - PageWide / 2 : double.MaxValue;
     const double PageTop = MainWindow.BarHeight; double PageHigh => Math.Max(200, VH - PageTop - 75); double PageWide => Math.Min(AlbumWide, FW - 28);
     void SizeAlbums()
     {
@@ -329,7 +331,7 @@ public sealed partial class BoardView
         var a = new Note { Title = name, Appear = 0.6 }; MakeAlbum(a, ""); a.Parent = here; double x = 0, y = 0;
         if (at is { } p) (x, y) = (p.X, p.Y);
         else if (here.Children.Where(c => c.Album != null).ToList() is { Count: > 0 } row) { x = row.Max(c => c.X + c.W) + 40; y = row.MaxBy(c => c.X)!.Y; if (row.Count % 4 == 0) { x = row.Min(c => c.X); y = row.Max(c => c.Y + c.H) + 40; } }
-        else { x = (FW / 2 - _cam.TX) / _cam.S - a.W / 2; y = (VH / 2 - _cam.TY) / _cam.S - a.H / 2; }
+        else { x = (CX - _cam.TX) / _cam.S - a.W / 2; y = (VH / 2 - _cam.TY) / _cam.S - a.H / 2; }
         (a.X, a.Y) = Beside(here, a, x, y); AddTo(here, a); Activity.Add("created", a); LayOpen(); return a;
     }
 
@@ -629,7 +631,7 @@ public sealed partial class BoardView
     {
         _tray.Clear(); if (_lift is not { } l || Current.Album == null || l.All.Any(k => HasAlbum(k.N))) return;
         var all = Under(Current).Children.Where(c => c.Album != null && c != Current && (!c.IsAuto || IsFolder(c) && CanHold(c, l.All.Select(k => k.N)))).Take(6).Cast<Note?>().Append(null).ToList();
-        const double w = 128, h = 92, gap = 10; double x = FW / 2 - (all.Count * (w + gap) - gap) / 2, y = VH - BottomRoom - h - 10;
+        const double w = 128, h = 92, gap = 10; double x = CX - (all.Count * (w + gap) - gap) / 2, y = VH - BottomRoom - h - 10;
         foreach (var a in all) { _tray.Add((new Rect(x, y, w, h), a)); x += w + gap; }
     }
     void DrawTray(DrawingContext g)

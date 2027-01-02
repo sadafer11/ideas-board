@@ -54,7 +54,7 @@ public sealed partial class BoardView : Control
     // mouse state
     enum Press { None, Pan, Note, Resize, Frame, Arrow, Shelf, Draw, Mark }
     Press _press; Point _pressAt, _mouse; Note? _pressNote, _hover, _resizing;
-    sealed class Lift { public required Note N; public required Note From; public double GX, GY, Scale, SX, SY; public required List<(Note N, int Index, double X, double Y)> All; public Note? Over; public double OverSince; public bool Into, Out, New; public MapSpot? Map; public required string Before; }
+    sealed class Lift { public required Note N; public required Note From; public double GX, GY, Scale, SX, SY; public required List<(Note N, int Index, double X, double Y)> All; public Note? Over; public double OverSince; public bool Into, Out, New, Drawer; public MapSpot? Map; public required string Before; }
     Lift? _lift;
     string? _resizeBefore; Rect _resizeStart;
 
@@ -71,20 +71,21 @@ public sealed partial class BoardView : Control
     }
 
     double VW => Math.Max(1, Bounds.Width);
-    /// The width that is free: a panel at the right side may lie over the rest.
-    public double Free => FW; double FW => VW - _side > 420 ? VW - _side : VW;
-    double _side;
-    /// A panel opens or closes at the right side. What was seen as a whole is seen as a whole again; else the view moves along.
-    public double Side
+    /// Where the free part ends: a panel at the right side may lie over the rest. CX is the middle of what is free.
+    public double Free => VW - _side > 420 ? VW - _side : VW;
+    double FW => Free - Lead; double Lead => Free - _left > 420 ? _left : 0; double CX => Lead + FW / 2;
+    double _side, _left;
+    /// A panel opens or closes at the right side.
+    public double Side { get => _side; set => MakeRoom(_left, value); }
+    /// The drawer, at the left side.
+    public double Left { get => _left; set => MakeRoom(value, _side); }
+    /// What was seen as a whole is seen as a whole again; else the view moves along.
+    void MakeRoom(double left, double side)
     {
-        get => _side;
-        set
-        {
-            if (_side == value) return; if (!_placed || VW < 11) { _side = value; SizeAlbums(); return; }
-            EndSlide(); var c = _fly?.to ?? _cam; var fit = FitCamera(c.Board).RelativeTo(c.Board); double was = FW, mid = (was / 2 - c.TX) / c.S, mid2 = (was / 2 - fit.TX) / fit.S;
-            bool whole = Math.Abs(c.S / fit.S - 1) < 0.03 && Math.Abs(mid - mid2) * c.S < 24; _side = value; if (FW == was) return; SizeAlbums();
-            var keep = Selected; Fly(whole ? FitCamera(c.Board) : c with { TX = c.TX + (FW - was) / 2 }, keep); Selected = keep;
-        }
+        if (_side == side && _left == left) return; if (!_placed || VW < 11) { (_left, _side) = (left, side); SizeAlbums(); return; }
+        EndSlide(); var c = _fly?.to ?? _cam; var fit = FitCamera(c.Board).RelativeTo(c.Board); double was = FW, at = CX, mid = (at - c.TX) / c.S, mid2 = (at - fit.TX) / fit.S;
+        bool whole = Math.Abs(c.S / fit.S - 1) < 0.03 && Math.Abs(mid - mid2) * c.S < 24; (_left, _side) = (left, side); if (FW == was && CX == at) return; SizeAlbums();
+        var keep = Selected; Fly(whole ? FitCamera(c.Board) : c with { TX = c.TX + CX - at }, keep); Selected = keep;
     }
     double VH => Math.Max(1, Bounds.Height);
 
@@ -97,7 +98,7 @@ public sealed partial class BoardView : Control
             if (File.View is { } v && Root.Find(v.BoardId) is { } b && double.IsFinite(v.Scale) && v.Scale > 0)
             {
                 OpenPath(b); foreach (var a in _opens) a.Album!.Shown = 1;
-                SetCam(new Camera(b, v.Scale, FW / 2 - v.CenterX * v.Scale, VH / 2 - v.CenterY * v.Scale));
+                SetCam(new Camera(b, v.Scale, CX - v.CenterX * v.Scale, VH / 2 - v.CenterY * v.Scale));
             }
             else SetCam(FitCamera(Root));
         }
@@ -114,7 +115,7 @@ public sealed partial class BoardView : Control
         EndSlide();
         // If the app closes mid-flight, remember where the flight was going.
         var c = _fly?.to ?? _cam;
-        File.View = new SavedView { BoardId = c.Board.Id, Scale = c.S, CenterX = (FW / 2 - c.TX) / c.S, CenterY = (VH / 2 - c.TY) / c.S };
+        File.View = new SavedView { BoardId = c.Board.Id, Scale = c.S, CenterX = (CX - c.TX) / c.S, CenterY = (VH / 2 - c.TY) / c.S };
     }
 
     // ---------- geometry ----------
@@ -130,7 +131,7 @@ public sealed partial class BoardView : Control
     /// 1 when a note is as large as it gets on going inside it.
     const double TopRoom = 70, BottomRoom = 82;
     double Coverage(Rect r) => Math.Max(r.Width / Math.Max(1, FW - 56), r.Height / Math.Max(1, VH - TopRoom - BottomRoom));
-    bool Fills(Rect r, double at) => Coverage(r) >= at && r.Contains(new Point(FW / 2, VH / 2));
+    bool Fills(Rect r, double at) => Coverage(r) >= at && r.Contains(new Point(CX, VH / 2));
 
     /// Decides which board you are "in": the deepest note that fills most of the window.
     void SetCam(Camera c)
@@ -139,7 +140,7 @@ public sealed partial class BoardView : Control
         {
             var up = c.ToParent();
             // An open album stays the board one is in for as long as it can be seen well.
-            if (c.Board.Album != null ? _opens.Contains(c.Board) && Coverage(AreaRect(c.Board, up)) > 0.3 && AreaRect(c.Board, up).Intersects(new Rect(40, TopRoom, FW - 80, VH - TopRoom - BottomRoom)) : Fills(Room(c.Board, up), LeaveAt)) break;
+            if (c.Board.Album != null ? _opens.Contains(c.Board) && Coverage(AreaRect(c.Board, up)) > 0.3 && AreaRect(c.Board, up).Intersects(new Rect(Lead + 40, TopRoom, FW - 80, VH - TopRoom - BottomRoom)) : Fills(Room(c.Board, up), LeaveAt)) break;
             c = up;
         }
         for (bool again = true; again;)
@@ -164,25 +165,25 @@ public sealed partial class BoardView : Control
         double w = FW - side * 2, h = VH - top - bottom;
         if (n.Parent == null)
         {
-            if ((n.ContentBounds() ?? MarkBounds(n)) is not { } b) return new Camera(n, 1, FW / 2, VH / 2);
+            if ((n.ContentBounds() ?? MarkBounds(n)) is not { } b) return new Camera(n, 1, CX, VH / 2);
             double s = Math.Min(1.25, Math.Min(w / (b.x1 - b.x0 + 60), h / (b.y1 - b.y0 + 60)));
-            return new Camera(n, s, FW / 2 - s * (b.x0 + b.x1) / 2, top + h / 2 - s * (b.y0 + b.y1) / 2);
+            return new Camera(n, s, CX - s * (b.x0 + b.x1) / 2, top + h / 2 - s * (b.y0 + b.y1) / 2);
         }
         if (n.Album is { } album)
         {
             // A page lies between the bars of the window, as wide as the page of a playlist.
-            if (album.Open) { var page = n.Area; double wide = PageWide / page.Width; return new Camera(n.Parent, wide, FW / 2 - wide * page.Center.X, PageTop - wide * page.Y).ToChild(n); }
+            if (album.Open) { var page = n.Area; double wide = PageWide / page.Width; return new Camera(n.Parent, wide, CX - wide * page.Center.X, PageTop - wide * page.Y).ToChild(n); }
             var o = n.Box; double f = Math.Min(1.25, h / o.Height), high = o.Height * f;
-            return new Camera(n.Parent, f, FW / 2 - f * o.Center.X, top + Math.Max(0, h - high) / 2 - f * o.Y);
+            return new Camera(n.Parent, f, CX - f * o.Center.X, top + Math.Max(0, h - high) / 2 - f * o.Y);
         }
         if (!n.Holds)
         {   // Pictures fill the window; other elements come close enough to read.
             var p = n.Kind == ElementKind.Image ? FullPicture(n, n.Box) : n.Box; double k = Math.Min(w / p.Width, h / p.Height);
             if (n.Kind != ElementKind.Image) k = Math.Min(k, 1.6);
-            return new Camera(n.Parent, k, FW / 2 - k * p.Center.X, top + h / 2 - k * p.Center.Y);
+            return new Camera(n.Parent, k, CX - k * p.Center.X, top + h / 2 - k * p.Center.Y);
         }
         var a = n.Area; double z = Math.Min(w / a.Width, h / a.Height);
-        return new Camera(n.Parent, z, FW / 2 - z * a.Center.X, top + h / 2 - z * a.Center.Y).ToChild(n);
+        return new Camera(n.Parent, z, CX - z * a.Center.X, top + h / 2 - z * a.Center.Y).ToChild(n);
     }
 
     public void FlyTo(Note n)
@@ -201,7 +202,7 @@ public sealed partial class BoardView : Control
         if (cam.Board != board) cam = cam.RelativeTo(board);
         // On a very large board, come closer than the whole board, until the note can be read.
         double want = n.IsProject ? 0.6 : 0.8;
-        if (cam.S < want) { var c = n.Box.Center; cam = new Camera(board, want, FW / 2 - want * c.X, VH / 2 - want * c.Y); }
+        if (cam.S < want) { var c = n.Box.Center; cam = new Camera(board, want, CX - want * c.X, VH / 2 - want * c.Y); }
         Fly(cam, n);
     }
 
@@ -354,7 +355,7 @@ public sealed partial class BoardView : Control
     public void ZoomStep(double amount, Point? at = null)
     {
         _fly = null;
-        _zoomAt = at ?? new Point(FW / 2, VH / 2);
+        _zoomAt = at ?? new Point(CX, VH / 2);
         _zoomLeft = Math.Clamp(_zoomLeft + amount, -2.5, 2.5);
         Wake();
     }
@@ -376,10 +377,10 @@ public sealed partial class BoardView : Control
     void Step(List<string> from, List<string> to)
     {
         if (from.Count == 0 || _slide != null || _lift != null || _resizing != null) return;
-        to.Add(Snapshot());
+        to.Add(Snapshot()); Drawn? moved = _drawn.TryGetValue(from[^1], out var with) ? with : null; if (moved != null) _drawn.Add(to[^1], new(moved.Out, moved.In));
         var root = JsonSerializer.Deserialize(from[^1], BoardJson.Default.Note)!;
         from.RemoveAt(from.Count - 1);
-        root.Link();
+        root.Link(); if (moved != null) PutBack(moved, Root);
         // The usual outline may have been changed in between.
         foreach (var n in root.Children) if (n.Shape == null && n.IsProject && n.Album == null) { var z = Shapes.Fit(n.Form, n.W, n.H, true); if (Math.Abs(z.Width - n.W) + Math.Abs(z.Height - n.H) > 1) n.Reshape(); else n.Refit(); n.VK = n.K; n.VIX = n.IX; n.VIY = n.IY; }
         Note.CountVersion++; _hover = null; _after = null; _from = null; _arrow = null; _mark = null; _draft = null;
@@ -418,7 +419,7 @@ public sealed partial class BoardView : Control
     public void CreateInMiddle()
     {
         // Step aside until the new note does not sit exactly on another one.
-        var p = new Point(FW / 2, VH / 2 - 40);
+        var p = new Point(CX, VH / 2 - 40);
         for (int i = 0; i < 12 && ChildAt(p) != null; i++) p += new Vector(36, 36);
         CreateAt(p);
     }
@@ -600,7 +601,7 @@ public sealed partial class BoardView : Control
 
     void UpdateLiftTarget(double now)
     {
-        var l = _lift!; if (OverMap(l)) return;
+        var l = _lift!; if (OverDrawer(l) || OverMap(l)) return;
         bool chip = false; l.New = false; if (_zoomLeft != 0) _tray.Clear();
         foreach (var (r, a) in _tray) if (r.Contains(_mouse)) { chip = true; l.New = a == null; l.Over = a; l.Into = a != null; }
         l.Out = !chip && _opens.Count > 0 && Current == _opens[^1] && PanelAt(_mouse) != Current; if (chip) return;
@@ -658,6 +659,7 @@ public sealed partial class BoardView : Control
 
     void Drop()
     {
+        if (_lift!.Drawer) { DropInDrawer(); return; }
         if (_lift!.Map is { } spot) { DropOnMap(spot); return; }
         if (_lift is { Into: true, Over: { } real } && IsFolder(real)) { var list = Carried; CancelLift(); PickAll(list); if (real != list[0].Parent) FilesDropped?.Invoke(list, real); return; }
         var l = _lift!; _lift = null; _tray.Clear(); var home = l.From;
@@ -696,7 +698,7 @@ public sealed partial class BoardView : Control
     public bool CancelLift()
     {
         if (_lift is not { } l) return false;
-        _lift = null; _press = Press.None; _tray.Clear();
+        _lift = null; _press = Press.None; _tray.Clear(); OverLeft?.Invoke(null);
         l.From.Emptying = false;
         foreach (var k in l.All) { k.N.X = k.X; k.N.Y = k.Y; l.From.Children.Insert(Math.Min(k.Index, l.From.Children.Count), k.N); }
         if (l.From.Album is { Open: true }) Lay(l.From);
@@ -802,7 +804,7 @@ public sealed partial class BoardView : Control
         if (_lift is { } l)
         {
             var held = Held(l);
-            using (g.PushOpacity(0.94)) foreach (var k in l.All) { DrawNote(g, k.N, held, view, 1); DrawPins(g, k.N, held, view, 1); }
+            if (!l.Drawer) using (g.PushOpacity(0.94)) foreach (var k in l.All) { DrawNote(g, k.N, held, view, 1); DrawPins(g, k.N, held, view, 1); }
             DrawGuides(g); DrawTray(g);
         }
         DrawNewArrow(g); DrawDraft(g);
@@ -816,7 +818,7 @@ public sealed partial class BoardView : Control
     double Wash(Rect area)
     {
         if (_paper != null) return 0;
-        double x = Math.Min(FW / 2 - area.X, area.Right - FW / 2), y = Math.Min(VH / 2 - area.Y, area.Bottom - VH / 2);
+        double x = Math.Min(CX - area.X, area.Right - CX), y = Math.Min(VH / 2 - area.Y, area.Bottom - VH / 2);
         return Smooth(0.5, 0.8, Coverage(area)) * Smooth(0, 0.2, Math.Min(x / area.Width, y / area.Height));
     }
 

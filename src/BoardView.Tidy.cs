@@ -245,10 +245,10 @@ public sealed partial class BoardView
     public void Show(BoardFile file)
     {
         CancelLift(); CancelArrow(); EndSlide(); _fly = null; _zoomLeft = 0; _hover = null; _after = null; _arrow = null; _press = Press.None; _undo.Clear(); _redo.Clear(); _untidy.Clear();
-        _opens.Clear(); _shown.Clear(); File = file; Selected = null; Note.CountVersion++; MeasureAll(file.Root); CatchUp(file); file.Version = 3; _smartAt = -1; FillSmart(); _cam = new Camera(file.Root, 1, FW / 2, VH / 2);
-        if (file.View is { } v && file.Root.Find(v.BoardId) is { } b && double.IsFinite(v.Scale) && v.Scale > 0) { OpenPath(b); foreach (var a in _opens) a.Album!.Shown = 1; SetCam(new Camera(b, v.Scale, FW / 2 - v.CenterX * v.Scale, VH / 2 - v.CenterY * v.Scale)); }
+        _opens.Clear(); _shown.Clear(); File = file; Selected = null; Note.CountVersion++; MeasureAll(file.Root); CatchUp(file); file.Version = 3; _smartAt = -1; FillSmart(); _cam = new Camera(file.Root, 1, CX, VH / 2);
+        if (file.View is { } v && file.Root.Find(v.BoardId) is { } b && double.IsFinite(v.Scale) && v.Scale > 0) { OpenPath(b); foreach (var a in _opens) a.Album!.Shown = 1; SetCam(new Camera(b, v.Scale, CX - v.CenterX * v.Scale, VH / 2 - v.CenterY * v.Scale)); }
         else SetCam(FitCamera(file.Root));
         // It comes a little closer, so that one sees the board change.
-        var to = _cam; _cam = _cam.ZoomAt(FW / 2, VH / 2, 0.86); Fly(to, null); Wake();
+        var to = _cam; _cam = _cam.ZoomAt(CX, VH / 2, 0.86); Fly(to, null); Wake();
     }
 }

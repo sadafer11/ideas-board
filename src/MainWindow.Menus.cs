@@ -139,7 +139,7 @@ public sealed partial class MainWindow
         {
             Icons(Color_(several), One(!inAlbum && _board.Sizable(several), "fit", "Size", () => ShowSizes(several, p)), One(several.Any(k => k.IsProject && k.Album == null), "round", "Shape", () => ShowShapes(several, p)), One(true, "week", "Date", () => AskDate(several, null, p)));
             Add("Tags…", null, () => ShowTags(several, p)); if (!inAlbum) Add("Tidy up…", "Ctrl+L", () => ShowTidy(_board.Current, several, p));
-            Line(); if (!inAlbum) Add("Put in a new project", "Ctrl+G", () => _board.PutTogether(several)); Add("Put in an album…", null, () => ShowAlbums(several)); Add("Send to…", "Ctrl+M", () => ShowSend(several));
+            Line(); if (!inAlbum) Add("Put in a new project", "Ctrl+G", () => _board.PutTogether(several)); Add("Put in an album…", null, () => ShowAlbums(several)); Add("Send to…", "Ctrl+M", () => ShowSend(several)); Add("Put in the drawer", null, () => PutAside(several));
             if (TracksOn(several) is { Count: > 0 }) { Line(); Add("Play these", null, () => Play(TracksOn(several), 0)); Add("Add them to the queue", null, () => Queue(TracksOn(several), false)); }
             Line(); Add("Copy", "Ctrl+C", () => CopyNotes(several)); Add("Duplicate", "Ctrl+D", () => _board.Duplicate(several)); Add("Delete " + several.Count + " notes", "Del", () => Delete(several));
             if (n.Parent?.Parent != null) Rare("Move out", null, () => _board.MoveOut(several)); Show(); return;
@@ -150,7 +150,7 @@ public sealed partial class MainWindow
             Add(n.Album.Open ? "Close" : "Open", "Enter", () => _board.ToggleAlbum(n)); if (Sets.FolderOf(n) != null && IsLost(n)) Add("Find it…", null, () => FindIt(n)); else if (Sets.FolderOf(n) is { } folder) { Add("Open in Windows", null, () => OpenFolder(folder)); Add("Add files…", null, () => _ = ChooseFilesFor(n)); if (_board.HiddenIn(n) is > 0 and var away) Rare("Show " + away + " hidden", null, () => _board.ShowHidden(n)); }
             if (n.Rule != null) Add("What it shows…", null, () => ShowRule(n, p)); Add("Rename", "F2", () => StartEdit(n, false));
             if (TracksOn([n]) is { Count: > 0 }) { Line(); Add("Play its songs", null, () => Play(TracksOn([n]), 0)); Add("Play them mixed", null, () => { var all = TracksOn([n]); Play(all, Random.Shared.Next(all.Count), true); }); Add("Add them to the queue", null, () => Queue(TracksOn([n]), false)); }
-            Line(); Add("Send to…", "Ctrl+M", () => ShowSend([n])); if (!n.IsAuto) Add("Duplicate", "Ctrl+D", () => _board.Duplicate([n])); Add("Delete", "Del", () => Delete([n]));
+            Line(); Add("Send to…", "Ctrl+M", () => ShowSend([n])); Add("Put in the drawer", null, () => PutAside([n])); if (!n.IsAuto) Add("Duplicate", "Ctrl+D", () => _board.Duplicate([n])); Add("Delete", "Del", () => Delete([n]));
             if (n.Rule != null) Rare("Keep as it is now", null, () => { _toolsFor = null; _board.KeepAsIs(n); }); if (!n.IsAuto) Rare("Turn into a project", null, () => { _toolsFor = null; _board.AsBoard(n); }); Show(); return;
         }
         Icons(n.Kind != ElementKind.Image ? Color_([n]) : null, One(!inAlbum && _board.Sizable([n]), "fit", "Size", () => ShowSizes([n], p)), One(n.IsProject, "round", "Shape", () => ShowShapes([n], p)), One(true, "week", n.Due is { } nd ? Dues.Short(nd) : "Date", () => AskDate([n], null, p)));
@@ -164,7 +164,7 @@ public sealed partial class MainWindow
         if (!n.HasSteps) Add(n.Kind == ElementKind.Image ? "Caption" : "Edit", "F2", () => StartEdit(n, false)); Add("Tags…", null, () => ShowTags([n], p)); FilmActions(n, p, Add);
         if (_board.StepAt(n, p) is { } step && n.Items![step] is var it) Add("Date for “" + (it.Text.Length > 24 ? it.Text[..22].TrimEnd() + "…" : it.Text) + "”", it.Due is { } sd ? Dues.Short(sd) : null, () => AskDate([n], step, p));
         if (n.Due != null && !(n.Progress.All > 0)) Add(n.DueDone ? "Not done yet" : "Done", null, () => _board.SetDone(new Due(n, null, n.Due.Value, n.DueDone), !n.DueDone));
-        Line(); Add("Send to…", "Ctrl+M", () => ShowSend([n])); Add("Copy", "Ctrl+C", () => CopyNotes([n])); if (!_board.Current.IsAuto) Add("Duplicate", "Ctrl+D", () => _board.Duplicate([n])); Add("Delete", "Del", () => Delete([n]));
+        Line(); Add("Send to…", "Ctrl+M", () => ShowSend([n])); Add("Put in the drawer", null, () => PutAside([n])); Add("Copy", "Ctrl+C", () => CopyNotes([n])); if (!_board.Current.IsAuto) Add("Duplicate", "Ctrl+D", () => _board.Duplicate([n])); Add("Delete", "Del", () => Delete([n]));
 
         if (n.Url != null && OtherApps.InSteam(n) != null && OtherApps.Has("steam")) Rare("Open in browser", null, () => Start(n.Url));
         if (n.Kind == ElementKind.Link && !n.IsCard && n.Thing == null && n.Url != null) Rare(n.Repo != null ? "Read it again" : "Get the picture again", null, () => { FetchPreview(n); });
@@ -436,6 +436,7 @@ public sealed partial class MainWindow
         DragDrop.AddDragLeaveHandler(_board, (_, _) => _board.Aim(null));
         DragDrop.AddDragOverHandler(_board, (_, e) =>
         {
+            NearDrawer(e.GetPosition(_board), true);
             _board.Aim(e.DataTransfer.Contains(DataFormat.File) ? _board.FolderAt(e.GetPosition(_board)) : null);
             e.DragEffects = e.DataTransfer.Contains(DataFormat.File) || e.DataTransfer.Contains(DataFormat.Text) ? DragDropEffects.Copy : DragDropEffects.None;
         });

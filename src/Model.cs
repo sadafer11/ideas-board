@@ -289,6 +289,8 @@ public sealed class BoardFile
     /// The usual outline of projects when it was saved. Another board may have changed that since.
     public Shape Shape { get; set; }
     public SavedView? View { get; set; }
+    /// The project with the quick notes of earlier versions. What was in it goes to the drawer.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Inbox { get; set; }
     public Note Root { get; set; } = new();
 }
 
