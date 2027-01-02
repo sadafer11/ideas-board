@@ -27,6 +27,11 @@ public enum SpotifyKind { Song, Album, Episode }
 /// Id stays the same for ever, except for a file of the person's own, which has none. Pictures are best first and square.
 public sealed record SpotifyItem(string? Id, SpotifyKind Kind, string Title, string By, string? Album, DateTimeOffset? Added, TimeSpan? Length, string? Url, List<string> Pictures);
 
+/// Somewhere Spotify can play: a phone, a loudspeaker, another PC. Locked: it takes no orders from other apps.
+public sealed record SpotifyDevice(string Id, string Name, string Type, bool Locked, bool HasVolume, int Volume);
+/// Odd: it mixes or repeats by itself.
+public sealed record SpotifyPlaying(SpotifyDevice Where, bool On, double At, double Long, SpotifyPlayer.Song? Song, bool Odd);
+
 /// Mine is false for a playlist made by someone else. Spotify may keep the songs of such a one to itself.
 public sealed record SpotifyPlaylist(string Id, string Title, string? By, int Count, bool Mine, string Url, List<string> Pictures);
 
@@ -215,6 +220,52 @@ public sealed partial class Spotify(HttpClient http, SpotifySignIn signIn, Actio
     public static async Task Plain(HttpClient http, string access, string device)
     {
         foreach (var what in new[] { "shuffle?state=false", "repeat?state=off" }) await Send(http, () => { var m = new HttpRequestMessage(HttpMethod.Put, Api + "me/player/" + what + "&device_id=" + Uri.EscapeDataString(device)); m.Headers.Authorization = new AuthenticationHeaderValue("Bearer", access); return m; }, default);
+    }
+
+    /// Tells Spotify what its players should do. Null when it went well, otherwise a word for what went wrong.
+    public static async Task<string?> Tell(HttpClient http, string access, HttpMethod how, string path, string? body, CancellationToken stop = default)
+    {
+        for (int attempt = 0; ; attempt++)
+        {
+            var (code, text, wait) = await Send(http, () => { var m = new HttpRequestMessage(how, Api + "me/player" + path) { Content = new StringContent(body ?? "", Encoding.UTF8, "application/json") }; m.Headers.Authorization = new AuthenticationHeaderValue("Bearer", access); return m; }, stop);
+            if ((int)code is >= 200 and < 300) return null; if (code == HttpStatusCode.TooManyRequests && attempt < 2 && wait <= TimeSpan.FromSeconds(5)) { await Task.Delay(wait, stop); continue; } return Wrong(code, text);
+        }
+    }
+    /// Reads what its players do. Text is empty when nothing plays anywhere.
+    public static async Task<(string? Text, string? Wrong)> Look(HttpClient http, string access, string path, CancellationToken stop = default)
+    {
+        var (code, text, _) = await Send(http, () => { var m = new HttpRequestMessage(HttpMethod.Get, Api + "me/player" + path); m.Headers.Authorization = new AuthenticationHeaderValue("Bearer", access); return m; }, stop);
+        return code == HttpStatusCode.NoContent ? ("", null) : code == HttpStatusCode.OK ? (text, null) : (null, code == HttpStatusCode.TooManyRequests ? "busy" : Wrong(code, text));
+    }
+    static string Wrong(HttpStatusCode code, string text) => code switch { HttpStatusCode.Unauthorized => "authentication", HttpStatusCode.Forbidden when text.Contains("PREMIUM", StringComparison.OrdinalIgnoreCase) => "account", HttpStatusCode.Forbidden when text.Contains("scope", StringComparison.OrdinalIgnoreCase) => "authentication", HttpStatusCode.NotFound => "gone", _ => "playback" };
+
+    /// What Spotify says about the person's devices. One without an id cannot be used from here.
+    public static List<SpotifyDevice> Devices(string text)
+    {
+        try { using var d = JsonDocument.Parse(text); return d.RootElement.TryGetProperty("devices", out var all) && all.ValueKind == JsonValueKind.Array ? all.EnumerateArray().Select(Device).OfType<SpotifyDevice>().ToList() : []; } catch (Exception e) when (e is JsonException or InvalidOperationException) { return []; }
+    }
+    static SpotifyDevice? Device(JsonElement e)
+    {
+        bool Is(string n) => e.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.True; if (Words(e, "id") is not { } id || !IdOk().IsMatch(id)) return null; var name = Words(e, "name") ?? "A device"; if (name.Length > 80) name = name[..80];
+        return new(id, name, (Words(e, "type") ?? "").ToLowerInvariant(), Is("is_restricted"), !(e.TryGetProperty("supports_volume", out var s) && s.ValueKind == JsonValueKind.False) && e.TryGetProperty("volume_percent", out var v) && v.ValueKind == JsonValueKind.Number, (int)Math.Clamp(Whole(e, "volume_percent"), 0, 100));
+    }
+    [GeneratedRegex("^[A-Za-z0-9_-]{8,120}$")] private static partial Regex IdOk();
+    /// What plays and where. Null when nothing does.
+    public static SpotifyPlaying? Playing(string text)
+    {
+        if (text.Length == 0) return null;
+        try
+        {
+            using var d = JsonDocument.Parse(text); var r = d.RootElement; if (Part(r, "device") is not { } where || Device(where) is not { } device) return null; SpotifyPlayer.Song? song = null; double length = 0;
+            if (Part(r, "item") is { } i)
+            {
+                length = Whole(i, "duration_ms") / 1000.0; var by = i.TryGetProperty("artists", out var a) && a.ValueKind == JsonValueKind.Array ? string.Join(", ", a.EnumerateArray().Select(x => Words(x, "name")).OfType<string>()) : Words(Part(i, "show"), "name") ?? "";
+                var art = (Shots(Part(i, "album")) is { Count: > 0 } s ? s : Shots(i)).FirstOrDefault() ?? ""; bool on = !(Part(r, "actions") is { } f && Part(f, "disallows") is { } no && no.TryGetProperty("skipping_next", out var skip) && skip.ValueKind == JsonValueKind.True);
+                if (Words(i, "uri") is { } uri && Regex.IsMatch(uri, "^spotify:(track|episode):[A-Za-z0-9]{22}$")) song = new(Words(i, "name") ?? "", by, Films.IsSpotify(art) ? art : "", on, uri, []);
+            }
+            return new(device, r.TryGetProperty("is_playing", out var p) && p.ValueKind == JsonValueKind.True, Whole(r, "progress_ms") / 1000.0, length, song, r.TryGetProperty("shuffle_state", out var mix) && mix.ValueKind == JsonValueKind.True || Words(r, "repeat_state") is not (null or "off"));
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException) { return null; }
     }
 
     async Task Renew(CancellationToken stop)

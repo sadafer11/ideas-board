@@ -49,7 +49,7 @@ public sealed partial class MainWindow
         _mNote.TextWrapping = TextWrapping.Wrap; _mNote.Margin = new Thickness(4, 14, 4, 12); _mNote.LineHeight = 19; _mAll = Btn("", "", () => _mAct?.Invoke()); _mLink = Btn("", "", () => _mAct2?.Invoke()); foreach (var b in new[] { _mAll, _mLink }) { b.Padding = new Thickness(14, 8); b.HorizontalAlignment = HorizontalAlignment.Left; b.Use(Button.BackgroundProperty, "IbGround"); }
         var empty = new StackPanel { Spacing = 8, VerticalAlignment = VerticalAlignment.Top, Children = { _mNote, _mAll, _mLink } }; _mEmpty = empty; _mRows.VerticalAlignment = VerticalAlignment.Top; _mScroll.Content = _mRows; _mScroll.Margin = new Thickness(-8, 0, -12, 0); _mScroll.Padding = new Thickness(0, 0, 4, 0);
         var body = new DockPanel { Children = { Docked(_face, Dock.Top), Docked(_mTabs, Dock.Top), Docked(line, Dock.Top), new Panel { Children = { _mScroll, empty } } } }; _mTabs.Margin = new Thickness(0, 10, 0, 0);
-        _musicSide = new("Music", "Put the music away. It plays on (Ctrl+J)", body, () => OpenMusic(false)); _musicSide.Tools.Children.Insert(0, _mMore); _musicSide.Closed = () => _musicLeft = _music.Now != null;
+        _musicSide = new("Music", "Put the music away. It plays on (Ctrl+J)", body, () => OpenMusic(false)); _musicSide.Tools.Children.Insert(0, _mMore); _musicSide.Tools.Children.Insert(0, DeviceButton()); _musicSide.Closed = () => _musicLeft = _music.Now != null;
 
         // While the panel is away, a small handle at the edge has the two buttons one needs most.
         var show = Big(_mSmall, "Open the music", 44, () => OpenMusic(true)); show.Width = show.Height = 44; var flip = Big(_mPlay2, "Play or pause", 36, MusicFlip); _mNext2 = Big(new Icon("next", 14, true), "The next song", 36, _music.Next);
@@ -106,11 +106,11 @@ public sealed partial class MainWindow
     // ---------- what plays ----------
 
     void MusicFlip() { if (_music.Now != null) _music.Flip(); }
-    void MusicLoud(double v) { _mVolume.Value = v; Settings.Now.Loud = v; _mLoud.Name2 = v > 0 ? "speaker" : "mute"; _mLoud.InvalidateVisual(); _music.Sound(v); SaveSoon(); }
+    void MusicLoud(double v) { _mVolume.Value = v; _mLoud.Name2 = v > 0 ? "speaker" : "mute"; _mLoud.InvalidateVisual(); if (_music.There) { _music.SoundThere(v); return; } Settings.Now.Loud = v; _music.Sound(v); SaveSoon(); }
     void MusicChanged()
     {
         var now = _music.Now; var q = _music.Queue; var inside = _music.Inside; _mTitle.Text = inside?.Title ?? now?.Title ?? ""; _mBy.Text = _music.Waiting && now?.IsWhole == true && inside == null ? "Starting…" : inside?.By ?? (now == null ? "" : now.By.Length > 0 ? now.By : now.Album); ToolTip.SetTip(_mTitle, _mTitle.Text == "" ? null : _mTitle.Text);
-        foreach (var i in new[] { _mPlay, _mPlay2 }) { i.Name2 = _music.Still ? "play" : "pause"; i.InvalidateVisual(); } _mLoud.Name2 = _mVolume.Value > 0 ? "speaker" : "mute";
+        foreach (var i in new[] { _mPlay, _mPlay2 }) { i.Name2 = _music.Still ? "play" : "pause"; i.InvalidateVisual(); } DeviceChanged(); _mLoud.Name2 = _mVolume.Value > 0 ? "speaker" : "mute";
         void Mark(Button b, bool on, string tip) { if (on) { b.Use(Button.ForegroundProperty, "IbAccent"); b.Use(Button.BackgroundProperty, "IbChosen"); } else { b.Use(Button.ForegroundProperty, "IbInk"); b.Background = Brushes.Transparent; } ToolTip.SetTip(b, tip); }
         Mark(_mMix, q.Mixed, q.Mixed ? "Back to the usual order" : "Mix the songs"); _mAgain.Name2 = q.Again == MusicQueue.Repeat.One ? "repeat1" : "repeat"; Mark(_mRepeat, q.Again != MusicQueue.Repeat.Off, q.Again switch { MusicQueue.Repeat.Off => "Repeat all of them", MusicQueue.Repeat.All => "Repeat this song", _ => "Stop repeating" });
         foreach (var b in new[] { _mNext, _mNext2 }) { b.IsHitTestVisible = _music.CanNext; b.Opacity = _music.CanNext ? 1 : 0.35; }

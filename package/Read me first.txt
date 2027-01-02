@@ -1,4 +1,4 @@
-IDEAS BOARD - prototype 0.31
+IDEAS BOARD - prototype 0.32
 
 INSTALL IT (Windows 11, 64-bit)
 1. Close any older version first.
@@ -94,6 +94,11 @@ Songs of Spotify and of this PC can be in one queue. On the board, a click on a 
 or playlist shows Play and Add to queue; Play next is in its ... menu.
 The arrow at the top closes the panel. The music goes on, and a small handle at the right edge
 shows what plays, with pause and next. Click its cover to open the panel again.
+The button with a phone and a screen, at the top of the panel, lists your Spotify devices:
+phones, speakers, other PCs. Choose one and the music goes on there; the buttons, the time and
+the sound of the panel then belong to that device. Choose This PC to bring it back. Is one
+missing? Open Spotify on it and press Look again. Files of this PC always play here: in a mixed
+queue the device waits meanwhile. It needs Premium. When you close the app, the device plays on.
 Spotify plays whole songs with Premium. Without it you hear 30 seconds of each song.
 SoundCloud links play in the panel too, with SoundCloud's own buttons.
 The sound files are only read, never changed. Files that are only online are not downloaded.

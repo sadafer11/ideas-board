@@ -151,6 +151,18 @@ public static class Sets
         if (await SpotifyPass() is not { } pass) return "authentication"; var (wrong, problem) = await Connection.Try(async () => await IdeasBoard.Spotify.Begin(Films.Http, pass, device, order) ?? "");
         if (wrong == "authentication" && await SpotifyPass(true) is { } newer) (wrong, problem) = await Connection.Try(async () => await IdeasBoard.Spotify.Begin(Films.Http, newer, device, order) ?? ""); return problem != null ? "load" : wrong == "" ? null : wrong;
     }
+    /// Runs something with the pass, and once more with a new one when the old one was no longer good.
+    static async Task<(T? Value, string? Wrong)> WithPass<T>(Func<string, Task<(T?, string?)>> ask)
+    {
+        for (bool anew = false; ; anew = true)
+        {
+            if (await SpotifyPass(anew) is not { } pass) return (default, "authentication"); var (got, problem) = await Connection.Try(async () => new Said<T>(await ask(pass))); if (problem != null || got == null) return (default, "load"); if (got.What.Item2 == "authentication" && !anew) continue; return got.What;
+        }
+    }
+    sealed record Said<T>((T?, string?) What);
+    public static async Task<string?> SpotifyTell(HttpMethod how, string path, string? body = null) => (await WithPass<string>(async pass => (null, await IdeasBoard.Spotify.Tell(Films.Http, pass, how, path, body)))).Wrong;
+    public static async Task<(List<SpotifyDevice>? All, string? Wrong)> SpotifyDevices() { var (text, wrong) = await WithPass(pass => IdeasBoard.Spotify.Look(Films.Http, pass, "/devices")); return (wrong == null ? IdeasBoard.Spotify.Devices(text ?? "") : null, wrong); }
+    public static async Task<(SpotifyPlaying? Now, string? Wrong)> SpotifyNow() { var (text, wrong) = await WithPass(pass => IdeasBoard.Spotify.Look(Films.Http, pass, "?additional_types=track,episode")); return (wrong == null ? IdeasBoard.Spotify.Playing(text ?? "") : null, wrong); }
     public static async Task SpotifyPlain(string device) { if (await SpotifyPass() is { } pass) await Connection.Try(async () => { await IdeasBoard.Spotify.Plain(Films.Http, pass, device); return ""; }); }
     public static void SignOut() { SpotifyFree = false; _songs.Clear(); _signIn = null; _music = null; Secrets.Write("spotify", null); Forget(Spotify); Films.DropSpotifyCovers(-1); }
 
