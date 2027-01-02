@@ -88,7 +88,7 @@ public sealed partial class MainWindow
     void PlaceDrawer()
     {
         double high = Bounds.Height, foot = DrawerFoot; var m = new Thickness(12, BarHeight, 0, foot); if (_drawer.Margin != m) _drawer.Margin = _drawerPill.Margin = m;
-        _drawerPill.IsVisible = !_drawerOpen && !Drawing && high > 300 && _board.PageAt >= 62 && !(SongsOpen && Bounds.Width - MusicRoom < 1040 + 124); _board.Left = _drawerOpen && !_drawerPassing ? DrawerWide + 12 : 0;
+        _drawerPill.IsVisible = !_drawerOpen && !Drawing && high > 300 && _board.PageAt >= 62; _board.Left = _drawerOpen && !_drawerPassing ? DrawerWide + 12 : 0;
     }
     /// What the open drawer takes from the left side, where a page beside it still has room.
     double DrawerRoom => _drawerOpen && !_drawerPassing && Bounds.Width - MusicRoom - DrawerWide - 12 > 420 ? DrawerWide + 12 : 0;

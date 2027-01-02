@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Avalonia;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Avalonia.Media.TextFormatting;
@@ -12,6 +13,10 @@ public sealed class AlbumInfo
     public const double PileW = 230, PileH = 282, Scale = 0.89;
     /// year, rating, decade or kind; empty for one grid without rows.
     public string By { get; set; } = "";
+    /// An album of songs shows them as cards, like other albums, and not as a list.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Cards { get; set; }
+    /// Its page is a list of songs, which the window lays over it. The page itself opens, moves and closes like any other.
+    [JsonIgnore] public bool Listed;
     [JsonIgnore] public bool Open, Read;          // Read: what is in its folder is known
     [JsonIgnore] public Rect Panel;               // where it lies while open, in the units of the board around it
     /// Tall: how high everything in it is. Roll: how far its rows are moved up under its head, and RollWant where they are going. Whole: shown at full height, for paper. Hidden: files of its folder that were put out of sight here.
@@ -89,7 +94,7 @@ public sealed partial class BoardView
     /// Gives everything in an open album its place, and the panel its size.
     public static void Lay(Note a)
     {
-        var i = a.Album!; bool within = a.Parent!.Album != null; a.K = a.VK = within ? 1 : AlbumInfo.Scale; a.IX = a.IY = a.VIX = a.VIY = 0; i.Rows.Clear(); double y = HeadOf(a);
+        var i = a.Album!; i.Listed = a.Guest || !i.Cards && AddIns.On(AddIns.Spotify) && IsSongs(a); bool within = a.Parent!.Album != null; a.K = a.VK = within ? 1 : AlbumInfo.Scale; a.IX = a.IY = a.VIX = a.VIY = 0; i.Rows.Clear(); double y = HeadOf(a);
         foreach (var c in a.Children)
         {
             // Nothing is higher than a film card, so that the rows stay rows.
@@ -123,14 +128,14 @@ public sealed partial class BoardView
             i.Rows.Add(row); y += 14;
         }
         // The page is as high as the window has room for, however little is in it.
-        i.Tall = y + 14; double tall = i.Whole ? i.Tall : Tallest; if (IsFolder(a)) { var here = a.Children.Where(c => c.Thing != null).Select(c => c.Thing!.Id).ToHashSet(); i.Hidden = a.Shelf!.Had.Count(k => !here.Contains(k)); }
+        i.Tall = i.Listed && !i.Whole ? 0 : y + 14; double tall = i.Whole ? i.Tall : Tallest; if (IsFolder(a)) { var here = a.Children.Where(c => c.Thing != null).Select(c => c.Thing!.Id).ToHashSet(); i.Hidden = a.Shelf!.Had.Count(k => !here.Contains(k)); }
         // An album inside an open one takes its place.
         if (within) i.Panel = new Rect(0, 0, AlbumWide, Math.Max(tall, a.Parent.Album!.Panel.Height / (a.Parent.Parent?.Album != null ? 1 : a.Parent.K)));
         else Under_();
         double roll = Math.Min(i.Roll, MostRoll(a)); i.RollWant = Math.Clamp(i.RollWant, 0, MostRoll(a)); i.Roll = 0; PutRoll(a, roll);
         void Under_() {
         // Under the piles it lies next to, or under its own.
-        var piles = a.Parent!.Children.Where(c => c.Album != null).ToList(); if (piles.Count == 0) piles.Add(a);
+        var piles = a.Guest ? [] : a.Parent!.Children.Where(c => c.Album != null).ToList(); if (piles.Count == 0) piles.Add(a);
         var near = piles.Where(c => Math.Abs(c.Y - a.Y) < AlbumInfo.PileH).ToList();
         i.Panel = new Rect(near.Min(c => c.X), near.Max(c => c.Y + c.H) + 34, AlbumWide * a.K, tall * a.K);
         }
@@ -154,11 +159,39 @@ public sealed partial class BoardView
 
     // ---------- opening and closing ----------
 
-    public void ToggleAlbum(Note a) { if (a.Album!.Open) CloseAlbum(a, true); else if (!IsSongs(a) || SongsRequested?.Invoke(a) != true) FlyTo(a); }
-    /// An album with nothing but songs from Spotify opens as a list of them.
+    public void ToggleAlbum(Note a) { if (a.Album!.Open) CloseAlbum(a, true); else FlyTo(a); }
+    /// An album with nothing but songs from Spotify is a list of them.
     public static bool IsSongs(Note a) => a.Album != null && a.Rule == null && a.Children.Count > 0 && a.Children.All(IsSong);
     static bool IsSong(Note n) => n.Kind == ElementKind.Link && SpotifyPlayer.Uri_(n.Url) is { } u && (u.StartsWith("spotify:track:", StringComparison.Ordinal) || u.StartsWith("spotify:episode:", StringComparison.Ordinal));
-    public Func<Note, bool>? SongsRequested;
+
+    readonly List<Note> _guests = new();
+    /// A note that is there, or a page that is no longer on a board but that one can still go back to.
+    Note? Known(string id) => Root.Find(id) ?? _guests.Find(g => g.Id == id && g.Parent is { } p && Root.Find(p.Id) == p);
+    /// A page of songs for something that is no album on a board. It grows out of the card it belongs to, or out of the middle of the window.
+    public Note Visit(string title, Note? card)
+    {
+        var home = card?.Parent; if (home == null || Root.Find(home.Id) != home) { home = Current; while (home.Parent != null && (home.Guest || home.Album is { Listed: true })) home = home.Parent; card = null; }
+        var a = new Note { Title = title, Guest = true, Parent = home, Album = new AlbumInfo { Listed = true } };
+        if (card != null) (a.X, a.Y, a.W, a.H) = (card.X, card.Y, card.W, card.H);
+        else { var c = _cam.RelativeTo(home); double w = 200 / c.S, h = 130 / c.S; (a.X, a.Y, a.W, a.H) = ((CX - c.TX) / c.S - w / 2, (VH / 2 - c.TY) / c.S - h / 2, w, h); }
+        _guests.Add(a); if (_guests.Count > 20) _guests.RemoveAt(0); FlyTo(a); return a;
+    }
+    /// The list of songs that is open, or on its way in or out: where its page is, what can be seen of it, and how much it is there.
+    public (Note Of, Rect Page, Rect Seen, double Shown)? SongPage
+    {
+        get
+        {
+            if ((_shown.FindLast(o => o.Album is { Listed: true, Open: true }) ?? _shown.FindLast(o => o.Album is { Listed: true })) is not { Parent: { } up } a) return null;
+            var c = _cam.RelativeTo(up); var full = AreaRect2(a, c); var pile = CardRect(a, c); double e = a.Album!.Shown; double Between(double x, double y) => x + (y - x) * e;
+            return (a, full, new Rect(Between(pile.X, full.X), Between(pile.Y, full.Y), Between(pile.Width, full.Width), Between(pile.Height, full.Height)), e);
+        }
+    }
+    /// How wide that page is when it is not zoomed, and how round.
+    public double PageWidth => PageWide; public static double PageRound(double zoom) => Math.Min(Rounds.Value(Rounds.Big) * zoom, Rounds.Value(Rounds.Big));
+    /// Shows the songs of an open album as a list, or as cards like those of other albums.
+    public void SetCards(Note a, bool cards) { if (a.Album is not { } i || a.Guest || i.Cards == cards) return; i.Cards = cards; Selected = null; if (i.Open) Lay(a); Changed(a); }
+    /// What the page of songs leaves to the board: presses beside its songs and buttons, and zooming.
+    public void Take(PointerPressedEventArgs e) => OnPointerPressed(e); public void Take(PointerWheelEventArgs e) => OnPointerWheelChanged(e);
 
     /// Opens an album, and any it lies in. The view does not move yet.
     void OpenPath(Note n)
@@ -439,9 +472,9 @@ public sealed partial class BoardView
             using (g.PushClip(shape))
             {
                 // The color of the album, or of what is in it, from the top of the page down. It goes up with the rows.
-                double down = r.Y - i.Roll * s; if (_paper == null && PageColor(a) is { } tint && down + 400 * s > r.Y) g.DrawRectangle(Pictures.Fading(tint, clear ? 0.45 : 1), null, new Rect(r.X, down, r.Width, 400 * s));
+                double down = r.Y - i.Roll * s; if (_paper == null && !i.Listed && PageColor(a) is { } tint && down + 400 * s > r.Y) g.DrawRectangle(Pictures.Fading(tint, clear ? 0.45 : 1), null, new Rect(r.X, down, r.Width, 400 * s));
                 if (!Look.Glass) g.Custom(Dots.Build(part, c.TX, c.TY, s, [], 0.5, _glow, mouse));
-                if (under < 1) { Glass.Deep++; using (g.PushOpacity(Smooth(0.25, 1, e) * (1 - under))) DrawRows(g, a, c, full, part, pile, e); Glass.Deep--; }
+                if (under < 1 && (!i.Listed || _paper != null)) { Glass.Deep++; using (g.PushOpacity(Smooth(0.25, 1, e) * (1 - under))) DrawRows(g, a, c, full, part, pile, e); Glass.Deep--; }
             }
             foreach (var o in _shown) if (o.Parent == a) DrawPanel(g, o, c, view, mouse);
         }
@@ -501,7 +534,7 @@ public sealed partial class BoardView
                 if (IsFolder(a)) { Put("plus", "Add files. They are copied into the real folder", () => FilesRequested?.Invoke(a)); Put("out", "Open in Windows", () => FolderRequested?.Invoke(a)); if (i.Hidden > 0) Put("undo", "Show " + i.Hidden + " hidden", () => ShowHidden(a)); }
                 else if (a.Rule != null) Put("settings", "Choose what it shows", () => RuleRequested?.Invoke(a));
                 else if (a.Shelf?.Of == Films.Watchlist && AddIns.On(AddIns.Letterboxd)) Put("reset", "Update from Letterboxd", () => RenewRequested?.Invoke());
-                else if (AddIns.On(AddIns.Spotify) && IsSongs(a)) Put("music", "As a list of songs", () => { CloseAlbum(a, true); SongsRequested?.Invoke(a); });
+                else if (AddIns.On(AddIns.Spotify) && IsSongs(a)) Put("music", "As a list of songs", () => SetCards(a, false));
                 else if (!a.IsAuto) Put("plus", "Add something to this album", () => AddRequested?.Invoke());
                 double m = x; Put("more", "More", () => { Selected = null; MenuRequested?.Invoke(a, new Point(X(m), Y(mid + 26))); });
 

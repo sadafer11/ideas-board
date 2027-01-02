@@ -84,7 +84,7 @@ public sealed partial class MainWindow
     }
     void SideChanged()
     {
-        if (SongsOpen) SizeSongs(); ShowHandle(); PlacePage(); Sync();
+        ShowHandle(); PlacePage(); Sync();
         foreach (var (b, s) in new[] { (_weekBtn, _week), (_logBtn, _log), (_musicBtn, _musicSide), (_menuBtn, _settings) }) if (s.Open) b.Use(Button.BackgroundProperty, "IbChosen"); else b.Background = Brushes.Transparent;
     }
     /// The color of what lies behind the board, for a panel that has none of its own.

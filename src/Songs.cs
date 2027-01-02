@@ -147,6 +147,11 @@ public sealed class SongRows : Decorator
         int i = At(p); if (i < 0) return; _chosen = i; InvalidateVisual();
         if (k.IsRightButtonPressed || Dots(p)) More?.Invoke(i, p); else if (Number(p) ? e.ClickCount == 1 : e.ClickCount == 2) Plays?.Invoke(i);
     }
+    /// Marks the first song like this, and gives its place.
+    public Rect? Choose(Func<Piece, bool> which)
+    {
+        for (int i = 0; i < _all.Count; i++) if (which(_all[i])) { _chosen = i; InvalidateVisual(); return new Rect(0, Head + 4 + i * Row, Bounds.Width, Row); } return null;
+    }
     /// Arrow keys choose a song and Enter plays it. Gives the place that has to be seen.
     public Rect? Key(Key key)
     {

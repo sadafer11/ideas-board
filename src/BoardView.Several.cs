@@ -25,7 +25,7 @@ public sealed partial class BoardView
         Selected = all.Count > 0 ? all[0] : null; _others.AddRange(all.Skip(1));
         Wake(); ViewChanged?.Invoke();
     }
-    public void SelectEverything() => PickAll(Current.Children.ToList());
+    public void SelectEverything() { if (Current.Album is not { Listed: true }) PickAll(Current.Children.ToList()); }
 
     /// The part of the window that everything selected takes up.
     public Rect PickedRect() { Rect? all = null; foreach (var n in Picked) { var r = ScreenRect(n); all = all?.Union(r) ?? r; } return all ?? default; }

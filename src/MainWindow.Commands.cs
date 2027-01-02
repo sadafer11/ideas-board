@@ -100,7 +100,7 @@ public sealed partial class MainWindow
         (string, (string, string)[])[] groups =
         [
             ("Moving around", [("Go inside, open", "Double-click"), ("Go out", "Esc"), ("Zoom", "Mouse wheel"), ("Zoom in an album", "Ctrl+wheel"), ("Move the view", "Drag empty space"), ("Slide an album's row", "Shift+wheel"), ("Up and down an album", "Mouse wheel"), ("Whole main board", "Home")]),
-            ("Notes", [("New note", "Double-click, Ctrl+N"), ("New from a template", "Ctrl+T"), ("Everything you can add", "Right-click"), ("Edit", "F2"), ("Arrow", "Drag the red dot"), ("Undo, redo", "Ctrl+Z, Ctrl+Y"), ("Delete", "Del")]),
+            ("Notes", [("New note", "Add, Ctrl+N"), ("New from a template", "Ctrl+T"), ("Everything you can add", "Right-click"), ("Edit", "F2"), ("Arrow", "Drag the red dot"), ("Undo, redo", "Ctrl+Z, Ctrl+Y"), ("Delete", "Del")]),
             ("Several notes", [("Add to the selection", "Shift+click"), ("Frame around notes", "Shift+drag"), ("Select all", "Ctrl+A"), ("Put in a project", "Ctrl+G"), ("Send to another project", "Ctrl+M"), ("Tidy up", "Ctrl+L"), ("Duplicate", "Ctrl+D"), ("Copy, cut, paste", "Ctrl+C, X, V")]),
             ("Finding", [("Search", "Ctrl+F"), ("Search with actions first", "Ctrl+K"), ("Export as picture or PDF", "Ctrl+E"), ("This week", "Ctrl+W"), ("Drawer", "Ctrl+Q"), ("What you did", "Ctrl+H"), ("Music", "Ctrl+J"), ("Settings", "Ctrl+,"), ("This list", "F1")]),
         ];
@@ -121,7 +121,7 @@ public sealed partial class MainWindow
     readonly Canvas _ringLayer = new() { IsHitTestVisible = false };
     int _step;
     (string Title, string Text, Func<Control?> At)[] Steps => [
-        ("Write anywhere", "Double-click an empty spot and start typing. Drag a note to move it.", () => null),
+        ("Write anywhere", "Press Add at the bottom, or right-click an empty spot and choose Note. Drag a note to move it.", () => null),
         ("Every note is a board", "Double-click a note to go inside. Put notes in it and it becomes a project. Esc brings you back out.", () => null),
         ("Add more than words", "Checklists, pictures, links, films, books, and templates to start from. Dropping and pasting work too.", () => _new),
         ("Keep it in order", "Next to the name of where you are: tidy up, export as a picture or PDF, and more.", () => _hereRow.IsVisible ? _hereRow : _dock),

@@ -82,10 +82,12 @@ public sealed class Note
     [JsonIgnore] public IEnumerable<Note> Own => Rule != null ? [] : Children;
 
     /// Fills itself: every film you have watched, or everything on your watchlist.
-    [JsonIgnore] public bool IsAuto => Rule != null || Shelf?.Of is Films.Watched or Films.Watchlist or Books.Read or Books.Now or Books.Want or Books.Own || Album != null && Shelf?.Of.StartsWith(Sets.Mark, StringComparison.Ordinal) == true;
+    [JsonIgnore] public bool IsAuto => Guest || Rule != null || Shelf?.Of is Films.Watched or Films.Watchlist or Books.Read or Books.Now or Books.Want or Books.Own || Album != null && Shelf?.Of.StartsWith(Sets.Mark, StringComparison.Ordinal) == true;
     /// A film or a book: a cover with a few facts under it.
     [JsonIgnore] public bool IsCard => Film != null || Book != null;
     [JsonIgnore] public Note? Parent;
+    /// A page that is open but lies on no board: the songs of a playlist that is only a card, or only in the library.
+    [JsonIgnore] public bool Guest;
     [JsonIgnore] public TextCache? Text;
     // What is on screen right now; eases towards K/IX/IY when a board grows.
     [JsonIgnore] public double VK, VIX, VIY;
@@ -378,7 +380,7 @@ public static class Store
         }
         // A project gets its place after its first note has turned it into one.
         void At(Note n, double x, double y, double w, double h) { n.SetBox(new Rect(x, y, w, h)); n.IX = n.IY = 0; n.Refit(); }
-        N(root, "Start here", "Double-click empty space to add a note.\nRight-click for pictures, links, checklists and more.\nDouble-click a note to go inside it, Esc to come back out.\nPress Ctrl+F to search everything.", 1, -470, -190, 330);
+        N(root, "Start here", "Press Add at the bottom for a note, a picture, a link, a checklist and more, or right-click where it should go.\nDouble-click a note to go inside it, Esc to come back out.\nPress Ctrl+F to search everything.", 1, -470, -190, 330);
         var video = N(root, "Garden video", "", 5, -90, -210);
         N(video, "Hook", "This whole salad grew on one windowsill.", 0, 40, 60);
         At(video, -90, -210, 400, 400);

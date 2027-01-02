@@ -50,9 +50,9 @@ public sealed partial class MainWindow
     {
         _out = IconBtn("back", "Go out one level (Esc)", () => { FinishEdit(true); _board.ZoomOut(); });
         _hereRow.Children.Add(new Border { Width = 1, Height = 18, Margin = new Thickness(5, 0) }.Use(Border.BackgroundProperty, "IbEdge"));
-        _hereRow.Children.Add(_tidyBtn = Named("tidy", "Tidy up", "Put what is here in order (Ctrl+L)", () => From(_tidyBtn, () => ShowTidy(_board.Current, null)), _hereNamed));
+        _hereRow.Children.Add(_tidyBtn = Named("tidy", "Tidy up", "Put what is here in order (Ctrl+L)", () => From(_tidyBtn, () => { if (SongsOpen) ShowSongOrders(); else ShowTidy(_board.Current, null); }), _hereNamed));
         _hereRow.Children.Add(_drawBtn = Named("draw", "Draw", "Arrows, shapes, sticky notes and a pen", () => StartDrawing(Tool.Sticky), _hereNamed));
-        _hereRow.Children.Add(_exportBtn = Named("export", "Export", "Save what is here as a picture or PDF (Ctrl+E)", () => From(_exportBtn, () => ShowExport(_board.Current)), _hereNamed));
+        _hereRow.Children.Add(_exportBtn = Named("export", "Export", "Save what is here as a picture or PDF (Ctrl+E)", () => From(_exportBtn, () => ShowExport(Here_)), _hereNamed));
         _hereRow.Children.Add(_hereBtn = IconBtn("more", "More for what is here", () => From(_hereBtn, ShowHere)));
     }
 
@@ -102,10 +102,12 @@ public sealed partial class MainWindow
         From(_menuBtn, () => Pop(menu, default));
     }
 
+    /// The board or album that is open. A page of songs that is not on a board counts as what is around it.
+    Note Here_ { get { var n = _board.Current; while (n.Guest) n = n.Parent!; return n; } }
     /// What can be done with the board you are in, besides the two buttons next to it.
     void ShowHere()
     {
-        FinishEdit(true); var here = _board.Current; var menu = new StackPanel { MinWidth = 240 }; var button = _hereBtn;
+        FinishEdit(true); if (SongsOpen && _board.Current.Guest) { ShowListMenu(new Point()); return; } var here = _board.Current; var menu = new StackPanel { MinWidth = 240 }; var button = _hereBtn;
         void Add(string text, string? keys, Action act) => menu.Children.Add(Row(text, keys, () => { ClosePop(); act(); }));
         Add("Select all", "Ctrl+A", _board.SelectEverything); Add("Search in here", "Ctrl+F", ShowSearch);
         if (here.Parent != null)

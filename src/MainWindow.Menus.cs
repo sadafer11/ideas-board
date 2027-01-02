@@ -109,6 +109,7 @@ public sealed partial class MainWindow
     void ShowMenu(Note? n, Point p)
     {
         FinishEdit(true);
+        if (n == null && SongsOpen) { ShowListMenu(p); return; }
         if (n == null)
         {
             var all = new StackPanel { Children = { AddMenu(p) } };

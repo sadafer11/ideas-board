@@ -123,7 +123,7 @@ public sealed partial class BoardView : Control
         if (!_placed) return;
         EndSlide();
         // If the app closes mid-flight, remember where the flight was going.
-        var c = _fly?.to ?? _cam;
+        var c = _fly?.to ?? _cam; while (c.Board.Guest) c = c.ToParent();
         File.View = new SavedView { BoardId = c.Board.Id, Scale = c.S * Unit, CenterX = (CX - c.TX) / c.S, CenterY = (VH / 2 - c.TY) / c.S };
     }
 
@@ -198,7 +198,7 @@ public sealed partial class BoardView : Control
     public void FlyTo(Note n)
     {
         if (_lift != null) return; Passed(n);
-        if (n.Parent != null && Root.Find(n.Id) == n) { if (n.Album is { Open: false }) _openedAt = Now; OpenPath(n); }
+        if (n.Parent != null && Known(n.Id) == n) { if (n.Album is { Open: false }) _openedAt = Now; OpenPath(n); }
         Fly(FitCamera(n), null);
     }
 
@@ -248,7 +248,7 @@ public sealed partial class BoardView : Control
 
     public string ZoomPercent => Math.Round(_cam.S * Unit * 100) + "%";
 
-    public void ZoomOut() { if (_fly != null && _goal is { Parent: { } from } g && g != Current && Within(g, Current) && Root.Find(g.Id) == g) FlyTo(from); else if (Current.Album != null && _opens.Contains(Current)) CloseAlbum(Current, true); else if (Current.Parent != null) FlyTo(Current.Parent); else FlyTo(Root); }
+    public void ZoomOut() { if (_fly != null && _goal is { Parent: { } from } g && g != Current && Within(g, Current) && Known(g.Id) == g) FlyTo(from); else if (Current.Album != null && _opens.Contains(Current)) CloseAlbum(Current, true); else if (Current.Parent != null) FlyTo(Current.Parent); else FlyTo(Root); }
 
     // ---------- animation ----------
 
@@ -301,10 +301,13 @@ public sealed partial class BoardView : Control
         if (Math.Abs(_mouse.X - _glow.X) + Math.Abs(_mouse.Y - _glow.Y) > 0.3 || Math.Abs(power - _glowPower) > 0.01) more = true;
         else { _glow = _mouse; _glowPower = power; }
         more |= Ease(Root, 1 - Math.Exp(-dt * 16));
-        Redraw();
+        Redraw(); Stepped?.Invoke();
         if (more) TopLevel.GetTopLevel(this)?.RequestAnimationFrame(Tick);
         else { _ticking = false; Been(); ViewChanged?.Invoke(); }
     }
+
+    /// The board has moved a little, or something on it has.
+    public event Action? Stepped;
 
     static bool EaseIn(Note n, double a) { if (n.Appear >= 1) return false; n.Appear += (1 - n.Appear) * a; if (n.Appear > 0.995) n.Appear = 1; return true; }
     bool Ease(Note n, double a)
@@ -524,7 +527,6 @@ public sealed partial class BoardView : Control
             _press = Press.None; e.Pointer.Capture(null);
             if (hit != null) Open(hit);
             else if (OnCurrentTitle(p)) EditRequested?.Invoke(Current, false);
-            else if (Current.Album == null || !Current.IsAuto) CreateAt(p);
             return;
         }
         bool several = e.KeyModifiers.HasFlag(KeyModifiers.Shift) || e.KeyModifiers.HasFlag(KeyModifiers.Control);

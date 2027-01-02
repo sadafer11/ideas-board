@@ -83,7 +83,7 @@ public sealed partial class MainWindow
     /// The map and the bar at the bottom make room for the panel where there is some.
     void PlaceMusic()
     {
-        PlaceDrawer(); double side = MusicRoom, wide = Bounds.Width; _board.Side = side; bool low = Foot < 20; var fit = new Thickness(0, BarHeight, 12, Foot); if (_musicBox.Margin != fit) { foreach (var s in Sides) s.Box.Margin = fit; SizeMusic(); } if (SongsOpen) SizeSongs();
+        PlaceDrawer(); double side = MusicRoom, wide = Bounds.Width; _board.Side = side; bool low = Foot < 20; var fit = new Thickness(0, BarHeight, 12, Foot); if (_musicBox.Margin != fit) { foreach (var s in Sides) s.Box.Margin = fit; SizeMusic(); }
         // Where the map does not fit beside the bar, it goes over it.
         bool beside = side == 0 || wide - side - (wide / 2 + _dock.Bounds.Width / 2) > MiniMap.SmallW + 30, room = beside || !low && _board.Free < wide; var k = new Thickness(0, 0, 16 + side, beside ? 18 : Foot); if (_map.Margin != k) _map.Margin = k; if (!room) _map.IsVisible = false; PlaceBars();
     }
@@ -224,8 +224,8 @@ public sealed partial class MainWindow
     {
         switch (_mRows.All[i].Of)
         {
-            case ThingSet s: ShowList(new() { Word = "Your library", Title = "Liked songs", Songs = s.Things, Whole = s.Whole, Uri = s.Whole ? null : Sets.AllLiked }); break;
-            case Piece p: bool album = p.Url.Contains("/album/"); var card = Sets.Card(p); ShowList(new() { Word = album ? "Album" : "Playlist", Title = p.Title, By = p.Info.By, Card = card, Uri = SpotifyPlayer.Uri_(p.Url), Cover = p.Pictures.FirstOrDefault(), Reading = true }); break; default: RowPlays(i); break;
+            case ThingSet s: Visit(new() { Word = "Your library", Title = "Liked songs", Songs = s.Things, Whole = s.Whole, Uri = s.Whole ? null : Sets.AllLiked }, null); break;
+            case Piece p: bool album = p.Url.Contains("/album/"); var card = Sets.Card(p); Visit(new() { Word = album ? "Album" : "Playlist", Title = p.Title, By = p.Info.By, Card = card, Uri = SpotifyPlayer.Uri_(p.Url), Cover = p.Pictures.FirstOrDefault(), Reading = true }, null); break; default: RowPlays(i); break;
         }
     }
     void RowExtra(int i) { switch (_mRows.All[i].Of) { case Track t when _tab == 0: _music.Remove(_music.Queue.Songs.IndexOf(t)); break; case Track t: Queue([t], false); break; case ThingSet s: Queue(s.Things.Select(Track.Of), false); break; case Piece p: QueueWhole(Track.Of(p), false); break; } }

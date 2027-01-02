@@ -54,7 +54,7 @@ public sealed partial class MainWindow
     }
 
     /// Inside a project, the search starts with what is in it.
-    void ShowSearch() => SearchIn(_board.Current is { Parent: not null, Rule: null } ? _board.Current : null);
+    void ShowSearch() => SearchIn(Here_ is { Parent: not null, Rule: null } ? Here_ : null);
 
     void SearchIn(Note? inside) => SearchIn(inside, false);
     void SearchIn(Note? inside, bool actions)
