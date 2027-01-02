@@ -1,4 +1,4 @@
-IDEAS BOARD 1.0.1
+IDEAS BOARD 1.2.0
 
 INSTALL IT (Windows 11, 64-bit)
 1. Close any older version first.
@@ -97,6 +97,11 @@ phones, speakers, other PCs. Choose one and the music goes on there; the buttons
 the sound of the panel then belong to that device. Choose This PC to bring it back. Is one
 missing? Open Spotify on it and press Look again. Files of this PC always play here: in a mixed
 queue the device waits meanwhile. It needs Premium. When you close the app, the device plays on.
+When Spotify already plays on your phone or another device, the app notices it: the panel and
+the handle show the song and the device, and the buttons work there. Play here brings it to
+this PC, at the same place of the song. If you have a queue of your own in the panel, it stays,
+and a line above it says what plays elsewhere; click the line to see it, or press Play here.
+What you start from the board still plays on this PC, unless you chose another device yourself.
 Spotify plays whole songs with Premium. Without it you hear 30 seconds of each song.
 SoundCloud links play in the panel too, with SoundCloud's own buttons.
 The sound files are only read, never changed. Files that are only online are not downloaded.
