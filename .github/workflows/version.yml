@@ -75,6 +75,11 @@ jobs:
         env:
           VERSION: ${{ needs.build.outputs.version }}
           GH_TOKEN: ${{ github.token }}
+      # How the windows of a film behave can only be seen on Windows itself.
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with: { dotnet-version: 10.0.x }
+      - run: dotnet run --project tests -c Release -- T32
+        timeout-minutes: 8
 
   publish:
     needs: [test, build, windows]
