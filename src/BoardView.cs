@@ -88,6 +88,15 @@ public sealed partial class BoardView : Control
     }
     double VH => Math.Max(1, Bounds.Height);
 
+    /// How large the app's own buttons and words are. The board lies in the same frame as they do, so it takes that back: notes stay as large as they were.
+    public double Unit { get; private set; } = 1; (double S, double X, double Y, bool Whole)? _resized;
+    public void SetUnit(double unit)
+    {
+        if (unit == Unit) return; double by = Unit / unit; Unit = unit; if (!_placed || VW < 11) return;
+        EndSlide(); var c = _fly?.to ?? _cam; var fit = FitCamera(c.Board).RelativeTo(c.Board); double x = (FW / 2 - c.TX) / c.S, y = (VH / 2 - c.TY) / c.S, x2 = (FW / 2 - fit.TX) / fit.S;
+        _resized = (c.S * by, x, y, c.Board.Album != null || Math.Abs(c.S / fit.S - 1) < 0.03 && Math.Abs(x - x2) * c.S < 24);
+    }
+
     protected override void OnSizeChanged(SizeChangedEventArgs e)
     {
         base.OnSizeChanged(e); if (VW > 10) SizeAlbums();
@@ -97,13 +106,13 @@ public sealed partial class BoardView : Control
             if (File.View is { } v && Root.Find(v.BoardId) is { } b && double.IsFinite(v.Scale) && v.Scale > 0)
             {
                 OpenPath(b); foreach (var a in _opens) a.Album!.Shown = 1;
-                SetCam(new Camera(b, v.Scale, FW / 2 - v.CenterX * v.Scale, VH / 2 - v.CenterY * v.Scale));
+                double at = v.Scale / Unit; SetCam(new Camera(b, at, FW / 2 - v.CenterX * at, VH / 2 - v.CenterY * at));
             }
             else SetCam(FitCamera(Root));
         }
         else if (_placed && e.PreviousSize.Width > 1)
         {
-            _fly = null;
+            _fly = null; if (_resized is { } r) { _resized = null; SetCam(r.Whole ? FitCamera(_cam.Board).RelativeTo(_cam.Board) : new Camera(_cam.Board, r.S, FW / 2 - r.X * r.S, VH / 2 - r.Y * r.S)); return; }
             SetCam(_cam with { TX = _cam.TX + (VW - e.PreviousSize.Width) / 2, TY = _cam.TY + (VH - e.PreviousSize.Height) / 2 });
         }
     }
@@ -114,7 +123,7 @@ public sealed partial class BoardView : Control
         EndSlide();
         // If the app closes mid-flight, remember where the flight was going.
         var c = _fly?.to ?? _cam;
-        File.View = new SavedView { BoardId = c.Board.Id, Scale = c.S, CenterX = (FW / 2 - c.TX) / c.S, CenterY = (VH / 2 - c.TY) / c.S };
+        File.View = new SavedView { BoardId = c.Board.Id, Scale = c.S * Unit, CenterX = (FW / 2 - c.TX) / c.S, CenterY = (VH / 2 - c.TY) / c.S };
     }
 
     // ---------- geometry ----------
@@ -236,7 +245,7 @@ public sealed partial class BoardView : Control
         _goal = board; _zoomLeft = 0; _fly = (_cam, to, Now, Look.ZoomSeconds);
     }
 
-    public string ZoomPercent => Math.Round(_cam.S * 100) + "%";
+    public string ZoomPercent => Math.Round(_cam.S * Unit * 100) + "%";
 
     public void ZoomOut() { if (_fly != null && _goal is { Parent: { } from } g && g != Current && Within(g, Current) && Root.Find(g.Id) == g) FlyTo(from); else if (Current.Album != null && _opens.Contains(Current)) CloseAlbum(Current, true); else if (Current.Parent != null) FlyTo(Current.Parent); else FlyTo(Root); }
 
@@ -442,13 +451,10 @@ public sealed partial class BoardView : Control
     bool Touches(Note n, Point p, in Camera cam)
     {
         var r = CardRect(n, cam);
-        if (n.IsProject && n.Album == null) return Shapes.Contains(n.Form, r, p);
-        if (!n.IsRoundPicture) return r.Inflate(5).Contains(p);
-        double x = p.X - r.Center.X, y = p.Y - r.Center.Y;
-        return x * x + y * y < r.Width * r.Width / 4;
+        return n.Outline is { } form ? Shapes.Contains(form, r, p) : r.Inflate(5).Contains(p);
     }
 
-    static Point HandleAt(Note n, Rect r) => n.IsProject && n.Album == null && n.Form is Shape.Pill or Shape.Hexagon ? Shapes.Edge(n.Form, r.Inflate(RingRoom), r.BottomRight + new Vector(20, 20)) : n.IsCircle || n.IsRoundPicture
+    static Point HandleAt(Note n, Rect r) => n.Outline is Shape.Pill or Shape.Hexagon ? Shapes.Edge(n.Outline.Value, r.Inflate(RingRoom), r.BottomRight + new Vector(20, 20)) : n.IsCircle || n.IsRoundPicture
         ? r.Center + new Vector(1, 1) * (r.Width / 2 + RingRoom) * 0.7071 : r.BottomRight + new Vector(RingRoom, RingRoom);
     const double RingRoom = 7;
 
@@ -859,7 +865,7 @@ public sealed partial class BoardView : Control
     static Thing ThingOf(Note n, Rect r, double s)
     {
         double pad = (n.IsProject ? 3 : n.IsRoundPicture ? 6 : 11) * s;
-        bool hexagon = n.IsProject && n.Album == null && n.Form == Shape.Hexagon;
+        bool hexagon = n.Outline == Shape.Hexagon;
         return new Thing { X = r.Center.X, Y = r.Center.Y, A = (r.Width / 2 + pad) * (hexagon ? 1.06 : 1), B = (r.Height / 2 + pad) * (hexagon ? 1.12 : 1), Round = n.IsCircle || hexagon || n.IsRoundPicture,
             Light = n.IsProject || (n.Color == 0 && n.CustomHue == null) ? null : Palette.Led(n) };
     }
@@ -928,8 +934,7 @@ public sealed partial class BoardView : Control
         if (sel || target)
         {
             var pen = new ImmutablePen(new ImmutableSolidColorBrush(Palette.Accent), target ? 3 : 2);
-            if (n.IsProject && n.Album == null) Shapes.Draw(g, n.Form, null, pen, r.Inflate(RingRoom), s);
-            else if (n.IsRoundPicture) g.DrawEllipse(null, pen, r.Center, r.Width / 2 + RingRoom, r.Height / 2 + RingRoom);
+            if (n.Outline is { } form) Shapes.Draw(g, form, null, pen, r.Inflate(RingRoom), s);
             else g.DrawRectangle(null, pen, r.Inflate(RingRoom), Rounds.Value(Rounds.Panel) + 2, Rounds.Value(Rounds.Panel) + 2);
             if (n.Album != null || n.Parent?.Album != null) return;
             if (sel && _others.Count == 0) g.DrawEllipse(B(Palette.Panel), new ImmutablePen(new ImmutableSolidColorBrush(Palette.Accent), 2), HandleAt(n, r), 5, 5);
@@ -987,7 +992,7 @@ public sealed partial class BoardView : Control
     void DrawWords(DrawingContext g, Note n, Rect r, double s, double appear)
     {
         var at = WordsRect(n, r, s); var t = n.Text!; double ts = WordScale(n, s);
-        double show = (n.IsProject ? Smooth(0.28, 0.42, s) : Smooth(0.3, 0.45, s)) * Smooth(0.6, 0.95, appear);
+        double seen = s * Unit, show = (n.IsProject ? Smooth(0.28, 0.42, seen) : Smooth(0.3, 0.45, seen)) * Smooth(0.6, 0.95, appear);
         if (show < 0.3 && r.Width > 10)
         {   // Too small to read: a short line stands in for the words, so nothing disappears.
             double w = Math.Min(at.Width * 0.8, Math.Max(4, n.Title.Length * (n.IsProject ? 14 : 8) * s)), high = Math.Max(1.4, (n.IsProject ? 9 : 5) * s);

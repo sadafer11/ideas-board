@@ -355,7 +355,7 @@ public sealed partial class BoardView
                 double turn = i == 0 ? 0 : i == 1 ? 8 + 4 * a.Fan : -8 - 4 * a.Fan, dx = i == 0 ? 0 : (i == 1 ? 1 : -1) * (46 + 12 * a.Fan) * s, dy = i == 0 ? 0 : 3 * s;
                 using (g.PushTransform(Matrix.CreateRotation(turn * Math.PI / 180) * Matrix.CreateTranslation(mid.X + dx, mid.Y + dy))) DrawCover(g, top[i], s, Palette.Dark ? Palette.Mix(Palette.Panel, Palette.SoftInk, 0.3) : Palette.Mix(Palette.Panel, Palette.Edge, 0.15));
             }
-            double show = Smooth(0.28, 0.42, s);
+            double show = Smooth(0.28, 0.42, s * Unit);
             if (show < 0.3 && r.Width > 10) { double w = Math.Min(r.Width * 0.7, n.Title.Length * 13 * s), h = Math.Max(1.4, 8 * s); g.DrawRectangle(B(Palette.Fade(Palette.Ink, 0.45 * (1 - show / 0.3))), null, new Rect(r.Center.X - w / 2, r.Y + 222 * s, w, h), h / 2, h / 2); }
             else if (show > 0)
                 using (g.PushOpacity(show))
@@ -427,20 +427,26 @@ public sealed partial class BoardView
         double under = _shown.Where(o => o.Parent == a).Select(o => o.Album!.Shown).DefaultIfEmpty().Max(); if (under == 1) { foreach (var o in _shown) if (o.Parent == a) DrawPanel(g, o, c, view, mouse); return; }
         bool target = _lift is { Into: true } l && l.Over == a || Aimed == a; var shape = new RoundedRect(r, Math.Min(Rounds.Value(Rounds.Big) * parent.S, Rounds.Value(Rounds.Big))); var part = r.Intersect(view);
         var ground = Palette.Mix(Palette.Board(a), Palette.Panel, 0.62);
+        bool clear = Solid < 1 && _paper == null;
         using (g.PushOpacity(Math.Min(1, e * 3)))
         {
+            // While the desktop shows through, a page is as clear in a project with a color as anywhere else: what that color adds to the ground goes away under it.
+            if (clear && (Look.Glass ? Glass.Room(Outside(a)).A / 255.0 : 0) is > 0 and var room) using (g.PushClip(shape)) g.Custom(new WipeOperation(part, (1 - 1 / (1 + room * (1 - Solid))) * Math.Min(1, e * 3)));
             if (Look.Glass) { Glass.Draw(g, r, shape.RadiiTopLeft.X, _paper == null, Palette.Dark ? Palette.Mix(ground, Colors.Black, 0.3) : Palette.Mix(ground, Colors.White, 0.35), 0.08); if (target) g.DrawRectangle(null, new ImmutablePen(new ImmutableSolidColorBrush(Palette.Accent), 3), shape); }
-            else g.DrawRectangle(B(ground), new ImmutablePen(new ImmutableSolidColorBrush(target ? Palette.Accent : Palette.Fade(Palette.Edge, 0.9)), target ? 3 : 1), shape);
+            else { if (clear) using (g.PushClip(shape)) g.Custom(new WipeOperation(part, Math.Min(1, e * 3))); g.DrawRectangle(B(Palette.Fade(ground, clear ? Through : 1)), new ImmutablePen(new ImmutableSolidColorBrush(target ? Palette.Accent : Palette.Fade(Palette.Edge, 0.9)), target ? 3 : 1), shape); }
             using (g.PushClip(shape))
             {
                 // The color of the album, or of what is in it, from the top of the page down. It goes up with the rows.
-                double down = r.Y - i.Roll * s; if (_paper == null && PageColor(a) is { } tint && down + 400 * s > r.Y) g.DrawRectangle(Pictures.Fading(tint), null, new Rect(r.X, down, r.Width, 400 * s));
+                double down = r.Y - i.Roll * s; if (_paper == null && PageColor(a) is { } tint && down + 400 * s > r.Y) g.DrawRectangle(Pictures.Fading(tint, clear ? 0.45 : 1), null, new Rect(r.X, down, r.Width, 400 * s));
                 if (!Look.Glass) g.Custom(Dots.Build(part, c.TX, c.TY, s, [], 0.5, _glow, mouse));
                 if (under < 1) { Glass.Deep++; using (g.PushOpacity(Smooth(0.25, 1, e) * (1 - under))) DrawRows(g, a, c, full, part, pile, e); Glass.Deep--; }
             }
             foreach (var o in _shown) if (o.Parent == a) DrawPanel(g, o, c, view, mouse);
         }
     }
+
+    /// The project that a page lies in.
+    static Note Outside(Note a) { while (a.Album != null && a.Parent != null) a = a.Parent; return a; }
 
     /// The pictures a page is known by.
     static List<Note> Faces(Note a) => InAlbum(a).Where(c => c.Media != null && c.Album == null && !IsIcon(c)).Take(4).ToList();

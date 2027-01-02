@@ -72,7 +72,8 @@ public sealed class Note
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public SmartRule? Rule { get; set; }      // an album that fills itself with whatever this finds
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? MirrorOf { get; set; }     // a card in such an album: the thing it shows
     [JsonIgnore] public string? Look, LiesIn;
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Shape? Shape { get; set; }         // the outline as a project, when it is not the usual one
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Shape? Shape { get; set; }         // the outline as a project or of a picture, when it is not the usual one
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Whole { get; set; }         // a picture that is shown as it is where others are round
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public double Least { get; set; }       // a note is at least this high, even when its words need less
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<Mark>? Marks { get; set; }    // drawn on the board inside this note
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<Mark>? Pins { get; set; }     // drawn on or around this note; they go wherever it goes
@@ -89,10 +90,16 @@ public sealed class Note
     // What is on screen right now; eases towards K/IX/IY when a board grows.
     [JsonIgnore] public double VK, VIX, VIY;
     [JsonIgnore] public double Appear = 1;
-    [JsonIgnore] public double Color01;          // a grey picture turns to color as this goes to 1
+    [JsonIgnore] public double Color01 = Settings.Now.PicturesInColor ? 1 : 0;          // a grey picture turns to color as this goes to 1
 
     [JsonIgnore] public bool Holds => Kind == ElementKind.Text;
-    [JsonIgnore] public bool IsRoundPicture => Kind == ElementKind.Image && OnMain && Settings.Now.RoundPictures;
+    /// What a picture on a board is cut to, or null when all of it is shown. The file stays as it is.
+    [JsonIgnore] public Shape? Cut => Kind != ElementKind.Image || Parent?.Album != null ? null : Shape ?? (!Whole && OnMain && Settings.Now.RoundPictures ? IdeasBoard.Shape.Circle : null);
+    [JsonIgnore] public bool IsRoundPicture => Cut == IdeasBoard.Shape.Circle;
+    /// The outline of what is more than a plain box: of projects, and of pictures that are cut to one.
+    [JsonIgnore] public Shape? Outline => IsProject && Album == null ? Form : Cut is IdeasBoard.Shape.Circle or IdeasBoard.Shape.Pill or IdeasBoard.Shape.Hexagon ? Cut : null;
+    /// How high a picture is for its width.
+    [JsonIgnore] public double Tall => Cut switch { IdeasBoard.Shape.Circle or IdeasBoard.Shape.Square => 1, IdeasBoard.Shape.Hexagon => 0.87, IdeasBoard.Shape.Pill => 0.5, IdeasBoard.Shape.Rectangle => MediaH > MediaW ? 1.5 : 0.667, _ => MediaW <= 0 ? 1 : MediaH / MediaW };
     [JsonIgnore] public bool HasSteps => Kind is ElementKind.Checklist or ElementKind.Roadmap;
 
     // How much is checked off in here, at any depth. Counted again only after a change.
@@ -111,11 +118,11 @@ public sealed class Note
         }
     }
 
-    /// A picture is a circle on the main board and has its own shape elsewhere. Its middle stays where it is.
+    /// A picture has the height that its shape asks for. Its middle stays where it is.
     public void FitPicture()
     {
         if (Kind != ElementKind.Image) return;
-        double h = IsRoundPicture || MediaW <= 0 ? W : W * MediaH / MediaW;
+        double h = W * Tall;
         Y += (H - h) / 2; H = h;
     }
 

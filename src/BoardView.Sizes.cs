@@ -25,7 +25,7 @@ public sealed partial class BoardView
     {
         var c = n.Box.Center;
         if (n.IsProject) { n.SetBox(new(c.X - w / 2, c.Y - h / 2, w, h)); return; }
-        n.W = w; if (n.Kind == ElementKind.Image) n.H = n.IsRoundPicture || n.MediaW <= 0 ? w : w * n.MediaH / n.MediaW; else { n.Least = h; Measure(n); }
+        n.W = w; if (n.Kind == ElementKind.Image) n.H = w * n.Tall; else { n.Least = h; Measure(n); }
         n.X = c.X - n.W / 2; n.Y = c.Y - n.H / 2;
     }
     void Resized(IReadOnlyList<Note> list, Action<Note> how, bool level = false)

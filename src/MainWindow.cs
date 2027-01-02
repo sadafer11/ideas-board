@@ -88,7 +88,9 @@ public sealed partial class MainWindow : Window
         _hint.Use(TextBlock.ForegroundProperty, "IbSoft"); _level.Use(TextBlock.ForegroundProperty, "IbInk"); _name.Use(TextBlock.ForegroundProperty, "IbInk"); _noticeText.Use(TextBlock.ForegroundProperty, "IbInk");
         _overlay.Children.Add(_tools); _overlay.Children.Add(_editor); BuildDraw();
         BuildSearch(); BuildLog(); BuildWeek(); BuildSettings(); BuildSongs(); BuildMusic(); BuildPop(); BuildTour(); BuildPhoto(); _roller = new AlbumBar(_board) { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, IsVisible = false }; _map = new MiniMap(_board) { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 16, 18), IsVisible = false };
-        Content = new Grid { Children = { _board, _music, _roller, _corner, _hint, _map, _overlay, _dock, _pens, _photo, _bar, _ringLayer, _handle, _songs, _tour, _notice, _shade, _popLayer } }; foreach (var s in Sides) ((Grid)Content).Children.Insert(((Grid)Content).Children.IndexOf(_tour), s.Box);
+        _frame.Children.AddRange([_board, _roller, _corner, _hint, _map, _overlay, _dock, _pens, _photo, _bar, _ringLayer, _handle, _songs, _tour, _notice, _shade, _popLayer]); foreach (var s in Sides) _frame.Children.Insert(_frame.Children.IndexOf(_tour), s.Box);
+        // The player of YouTube is a window of Windows itself and keeps its own size, so it lies outside of what is made larger.
+        _sized.Child = _frame; Content = _whole = new Grid { Children = { _music, _sized } };
         KeepBars();
 
         _board.Writing = () => _editing != null || _popLayer.IsVisible;
@@ -121,16 +123,27 @@ public sealed partial class MainWindow : Window
         foreach (var p in new Control[] { _dock, _more, _find }) p.SizeChanged += (_, _) => Dispatcher.UIThread.Post(Places, DispatcherPriority.Loaded);
         PropertyChanged += (_, e) =>
         {
-            if (e.Property == BoundsProperty && _opened) { ClosePop(); FitBars(); if (SongsOpen) SizeSongs(); if (_musicOpen) SizeMusic(); Dispatcher.UIThread.Post(Places, DispatcherPriority.Loaded); }
+            if (e.Property == BoundsProperty) FitSize(); if (e.Property == BoundsProperty && _opened) { ClosePop(); FitBars(); if (SongsOpen) SizeSongs(); if (_musicOpen) SizeMusic(); Dispatcher.UIThread.Post(Places, DispatcherPriority.Loaded); }
             if (e.Property == WindowStateProperty) { bool big = WindowState == WindowState.Maximized; _maxIcon.Name2 = big ? "restore" : "max"; _maxIcon.InvalidateVisual(); SeeThrough(); }
             else if (e.Property == ActualTransparencyLevelProperty) SeeThrough();
-            else if (e.Property == OffScreenMarginProperty) ((Grid)Content!).Margin = OffScreenMargin;
+            else if (e.Property == OffScreenMarginProperty) _whole.Margin = OffScreenMargin;
         };
         if (Application.Current!.PlatformSettings is { } system) system.ColorValuesChanged += (_, _) => { if (Settings.Now.Mode == Mode.System) ApplyTheme(); };
         ApplyTheme();
     }
 
     bool _opened;
+
+    /// Everything but the board's notes can be made larger or smaller. What is measured here is measured inside of that.
+    readonly Grid _frame = new(); readonly LayoutTransformControl _sized = new(); Grid _whole = null!; double _unit = 1;
+    new Rect Bounds => new(base.Bounds.Size / _unit);
+    /// In a small window it gets no larger than there is room for.
+    void FitSize()
+    {
+        double want = Settings.Now.Size, unit = Math.Min(want, Math.Max(Math.Min(want, 1), Math.Min(base.Bounds.Width / 780, base.Bounds.Height / 480))); Ui.Unit = want; if (base.Bounds.Width < 10 || Math.Abs(unit - _unit) < 0.004) return;
+        _unit = unit; _board.SetUnit(unit); _sized.LayoutTransform = unit == 1 ? null : new ScaleTransform(unit, unit); ExtendClientAreaTitleBarHeightHint = BarHeight * unit;
+    }
+    void Resized_() { ClosePop(); FitSize(); Ui.Apply(); foreach (var f in _floats) { f.Restyle(); f.Scale(Ui.Unit); } FitBars(); if (SongsOpen) SizeSongs(); if (_musicOpen) SizeMusic(); Dispatcher.UIThread.Post(Places, DispatcherPriority.Loaded); SaveSoon(); }
     static T Docked<T>(T c, Dock d) where T : Control { DockPanel.SetDock(c, d); return c; }
 
     readonly DispatcherTimer _hush = new() { Interval = TimeSpan.FromSeconds(7) };

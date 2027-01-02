@@ -261,7 +261,7 @@ public sealed partial class BoardView
 
     /// The words are laid out once on a sheet 140 wide, as large as they fit, and then drawn at any size.
     const double SheetW = 140, SheetPad = 11;
-    static void DrawMarkText(DrawingContext g, Mark m, Rect r, double strength)
+    void DrawMarkText(DrawingContext g, Mark m, Rect r, double strength)
     {
         double high = SheetW * m.H / Math.Max(1e-9, m.W); var key = (m.Text!, Math.Round(high), 0.0, 0, Look.Version);
         if (m.Words == null || m.Key != key)
@@ -275,7 +275,7 @@ public sealed partial class BoardView
                 t.Dispose();
             }
         }
-        double k = r.Width / SheetW, show = Smooth(3, 6, 12 * k) * strength; if (show < 0.02) return; double wide = m.Kind == MarkKind.Round ? (SheetW - 2 * SheetPad) * 0.76 : SheetW - 2 * SheetPad, y = m.Kind == MarkKind.Sticky ? SheetPad : (high - m.Words.Height) / 2;
+        double k = r.Width / SheetW, show = Smooth(3, 6, 12 * k * Unit) * strength; if (show < 0.02) return; double wide = m.Kind == MarkKind.Round ? (SheetW - 2 * SheetPad) * 0.76 : SheetW - 2 * SheetPad, y = m.Kind == MarkKind.Sticky ? SheetPad : (high - m.Words.Height) / 2;
         using (g.PushOpacity(show)) using (g.PushTransform(Matrix.CreateScale(k, k) * Matrix.CreateTranslation(r.X, r.Y))) m.Words.Draw(g, new Point((SheetW - wide) / 2, y));
     }
 
@@ -294,6 +294,6 @@ public sealed partial class BoardView
     void Lands(DrawingContext g, Note? n)
     {
         if (n == null) return; var r = CardRect(n, _cam).Inflate(RingRoom); var pen = new ImmutablePen(new ImmutableSolidColorBrush(Palette.Fade(Palette.Accent, 0.75)), 2);
-        if (n.IsProject && n.Album == null) Shapes.Draw(g, n.Form, null, pen, r, _cam.S); else if (n.IsRoundPicture) g.DrawEllipse(null, pen, r.Center, r.Width / 2, r.Height / 2); else g.DrawRectangle(null, pen, r, 12, 12);
+        if (n.Outline is { } form) Shapes.Draw(g, form, null, pen, r, _cam.S); else g.DrawRectangle(null, pen, r, 12, 12);
     }
 }

@@ -227,16 +227,26 @@ public sealed partial class BoardView
         Settings.Now.Shape = f; CatchUp(File); MeasureAll(Root); if (Current != Root) FlyTo(Current); Wake();
     }
 
-    public void SetShape(IReadOnlyList<Note> list, Shape f)
+    /// Projects, and pictures that lie on a board.
+    public static bool Shaped(Note n) => n.IsProject && n.Album == null || n.Kind == ElementKind.Image && n.Parent is { Album: null };
+
+    /// Null shows the whole of a picture again.
+    public void SetShape(IReadOnlyList<Note> list, Shape? f)
     {
-        list = list.Where(n => n.IsProject && n.Album == null && n.Form != f).ToList(); if (Busy || list.Count == 0) return;
+        list = list.Where(n => Shaped(n) && (n.Kind == ElementKind.Image ? n.Cut != f : f != null && n.Form != f)).ToList(); if (Busy || list.Count == 0) return;
         Push(Snapshot());
         foreach (var n in list)
         {
+            Activity.Add("edited", n);
+            if (n.Kind == ElementKind.Image)
+            {   // As much of the board as before, around the same middle. What of the picture is outside of its shape is only not shown.
+                double much = n.W * n.H; n.Shape = null; n.Whole = false; if (n.Cut != f) { n.Shape = f; n.Whole = f == null; }
+                double w = Math.Clamp(Math.Sqrt(much / n.Tall), 60, 4000); n.X += (n.W - w) / 2; n.W = w; n.FitPicture(); Forget(n); continue;
+            }
             n.Shape = null; if (n.Form != f) n.Shape = f;
-            n.Reshape(); n.MakeRoom(); n.VK = n.K; n.VIX = n.IX; n.VIY = n.IY; Forget(n); Activity.Add("edited", n);
+            n.Reshape(); n.MakeRoom(); n.VK = n.K; n.VIX = n.IX; n.VIY = n.IY; Forget(n);
         }
-        Changed(list[0]);
+        Current.Refit(); Changed(list[0]); ViewChanged?.Invoke();
     }
 
     // ---------- another board ----------
@@ -246,7 +256,7 @@ public sealed partial class BoardView
     {
         CancelLift(); CancelArrow(); EndSlide(); _fly = null; _zoomLeft = 0; _hover = null; _after = null; _arrow = null; _press = Press.None; _undo.Clear(); _redo.Clear(); _untidy.Clear();
         _opens.Clear(); _shown.Clear(); File = file; Selected = null; Note.CountVersion++; MeasureAll(file.Root); CatchUp(file); file.Version = 3; _smartAt = -1; FillSmart(); _cam = new Camera(file.Root, 1, FW / 2, VH / 2);
-        if (file.View is { } v && file.Root.Find(v.BoardId) is { } b && double.IsFinite(v.Scale) && v.Scale > 0) { OpenPath(b); foreach (var a in _opens) a.Album!.Shown = 1; SetCam(new Camera(b, v.Scale, FW / 2 - v.CenterX * v.Scale, VH / 2 - v.CenterY * v.Scale)); }
+        if (file.View is { } v && file.Root.Find(v.BoardId) is { } b && double.IsFinite(v.Scale) && v.Scale > 0) { OpenPath(b); foreach (var a in _opens) a.Album!.Shown = 1; double at = v.Scale / Unit; SetCam(new Camera(b, at, FW / 2 - v.CenterX * at, VH / 2 - v.CenterY * at)); }
         else SetCam(FitCamera(file.Root));
         // It comes a little closer, so that one sees the board change.
         var to = _cam; _cam = _cam.ZoomAt(FW / 2, VH / 2, 0.86); Fly(to, null); Wake();

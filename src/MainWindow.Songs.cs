@@ -49,13 +49,13 @@ public sealed partial class MainWindow
         _songsBox = Panel(new Border { ClipToBounds = true, [!Border.CornerRadiusProperty] = Rounds.Of(Rounds.Panel), Child = new Panel { Children = { _songVeil, _songScroll, _songTop, close } } }); _songsBox.Padding = default; _songsBox.HorizontalAlignment = HorizontalAlignment.Center; _songsBox.Margin = new Thickness(14);
         _songs.Children.Add(back); _songs.Children.Add(_songsBox);
         _songScroll.ScrollChanged += (_, _) => SeeSongs(); _songScroll.SizeChanged += (_, _) => SeeSongs(); _songFind.TextChanged += (_, _) => FillSongs();
-        _songRows.Plays += PlaySong; _songRows.Ordered += by => { _songOrder = by == _songOrder ? "" : by; FillSongs(); }; _songRows.More += (i, p) => ShowSongMenu(i, _songRows.TranslatePoint(p, this) ?? default);
+        _songRows.Plays += PlaySong; _songRows.Ordered += by => { _songOrder = by == _songOrder ? "" : by; FillSongs(); }; _songRows.More += (i, p) => ShowSongMenu(i, _songRows.TranslatePoint(p, _frame) ?? default);
         Pictures.Loaded += () => { if (SongsOpen) PaintSongs(); };
     }
     void KeepBars()
     {
         // The bars stay in reach. What they open takes the place of the page, except for the music beside it.
-        foreach (var bar in new Control[] { _dock, _corner, _pens, _map, _find, _more }) bar.AddHandler(PointerPressedEvent, (_, e) => { if (SongsOpen && !(e.Source is Visual v && (v.GetSelfAndVisualAncestors().Any(a => a == _musicBtn || a == _weekBtn || a == _weekBtn || a == _logBtn || a == _menuBtn || a == _find)))) CloseSongs(); }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        foreach (var bar in new Control[] { _dock, _corner, _pens, _map, _find, _more }) bar.AddHandler(PointerPressedEvent, (_, e) => { if (SongsOpen && !(e.Source is Visual v && (v.GetSelfAndVisualAncestors().Any(a => a == _musicBtn || a == _weekBtn || a == _logBtn || a == _menuBtn || a == _find)))) CloseSongs(); }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
     }
     void SeeSongs()
     {
@@ -172,12 +172,12 @@ public sealed partial class MainWindow
         if (_songList is not { } l) return; var menu = new StackPanel { MinWidth = 200 }; void Add(string text, Action act) => menu.Children.Add(Row(text, null, () => { ClosePop(); act(); }));
         if (l.Songs.Count > 0) { Add("Play next", () => Queue(l.Songs.Select(Track.Of), true)); Add("Add to the queue", () => Queue(l.Songs.Select(Track.Of), false)); Part(menu); }
         if (l.Shelf is { } shelf) Add("Show as cards on the board", () => { CloseSongs(); _board.FlyTo(shelf); }); if (l.Card is { } c && l.Uri!.Contains(":playlist:")) Add("Keep its songs on the board", () => { CloseSongs(); BringSongs(l.Uri!.Split(':')[2]); });
-        if (l.Uri != null) Add("Open in Spotify", () => OutThere("https://open.spotify.com/" + l.Uri[8..].Replace(':', '/'))); if (menu.Children.Count == 0) return; var from = _cover.TranslatePoint(new Point(130, _cover.Bounds.Height + 76), this) ?? default; Pop(menu, from, closed: BackToSongs);
+        if (l.Uri != null) Add("Open in Spotify", () => OutThere("https://open.spotify.com/" + l.Uri[8..].Replace(':', '/'))); if (menu.Children.Count == 0) return; var from = _cover.TranslatePoint(new Point(130, _cover.Bounds.Height + 76), _frame) ?? default; Pop(menu, from, closed: BackToSongs);
     }
     void ShowSongOrders()
     {
         var menu = new StackPanel { MinWidth = 170 }; foreach (var (key, name) in SongList.Orders) { if (key == "added" && _songList?.Songs.Any(s => s.Info.On != null) != true) continue; menu.Children.Add(Row(name, key == _songOrder ? "✓" : null, () => { ClosePop(); _songOrder = key; FillSongs(); })); }
-        var at = _songSort.TranslatePoint(new Point(0, _songSort.Bounds.Height + 6), this) ?? default; Pop(menu, at, closed: BackToSongs);
+        var at = _songSort.TranslatePoint(new Point(0, _songSort.Bounds.Height + 6), _frame) ?? default; Pop(menu, at, closed: BackToSongs);
     }
     void BackToSongs() => Dispatcher.UIThread.Post(() => { if (SongsOpen) _songRows.Focus(); });
     void OutThere(string url) => Start(OtherApps.Has("spotify") && SpotifyPlayer.Uri_(url) is { } uri ? uri : url);

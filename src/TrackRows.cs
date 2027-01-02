@@ -39,7 +39,7 @@ public sealed class TrackRows : Control
 
     public override void Render(DrawingContext g)
     {
-        double w = Bounds.Width, scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1; g.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size)); if (_all.Count == 0) return; double round = Math.Min(14, Rounds.Value(Rounds.Field));
+        double w = Bounds.Width, scale = Ui.Sharp(this); g.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size)); if (_all.Count == 0) return; double round = Math.Min(14, Rounds.Value(Rounds.Field));
         for (int i = First(_from); i < _all.Count && _tops[i] < _from + _high; i++) if (i != _carried) Line(g, i, _tops[i], w, scale, round);
         if (_carried < 0) return; double gap = _tops[Math.Min(_into > _carried ? _into + 1 : _into, _all.Count)]; g.DrawRectangle(B(Palette.Accent), null, new RoundedRect(new Rect(Side + 4, Math.Clamp(gap - 1.5, 0, Bounds.Height - 3), w - 2 * Side - 8, 3), 1.5));
         double y = Math.Clamp(_hand - Row / 2, 0, Math.Max(0, Bounds.Height - Row)); g.DrawRectangle(B(Palette.Mix(Palette.Panel, Palette.Ink, 0.1)), new ImmutablePen(B(Palette.Fade(Palette.Ink, 0.2)), 1), new RoundedRect(new Rect(Side, y + 1, w - 2 * Side, Row - 2), round)); Line(g, _carried, y, w, scale, round, true);

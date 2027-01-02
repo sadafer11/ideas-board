@@ -183,6 +183,11 @@ public sealed class DotSlider : Control
 /// The parts every panel is made of, all in the board's own look.
 public static class Ui
 {
+    /// How large the person wants the app's own buttons, panels and words.
+    public static double Unit = 1;
+    /// How many points of the screen there are to one of this control, for pictures that have to be sharp.
+    public static double Sharp(Visual v) => TopLevel.GetTopLevel(v) is { } top ? top.RenderScaling * (v.TransformToVisual(top)?.M11 is > 0.1 and var by ? by : 1) : 1;
+
     /// Colors and shapes of the few ready-made controls in use. Everything named here follows the theme.
     public static void Apply()
     {
@@ -212,7 +217,7 @@ public static class Ui
         Set(Palette.SoftInk, "ScrollBarThumbFillPointerOver", "ScrollBarThumbFillPressed");
         Set(Palette.Fade(Palette.Accent, 0.32), "TextControlSelectionHighlightColor");
         foreach (var k in new[] { "TextControlBorderThemeThickness", "TextControlBorderThemeThicknessFocused", "ButtonBorderThemeThickness" }) r[k] = new Thickness(0);
-        r["OverlayCornerRadius"] = new CornerRadius(Rounds.Value(Rounds.Item)); foreach (var k in Rounds.All) r[k] = new CornerRadius(Rounds.Value(k)); r["ToolTipBorderThemeThickness"] = new Thickness(1); r["ToolTipContentThemeFontSize"] = 12.5;
+        r["OverlayCornerRadius"] = new CornerRadius(Rounds.Value(Rounds.Item)); foreach (var k in Rounds.All) r[k] = new CornerRadius(Rounds.Value(k)); r["ToolTipBorderThemeThickness"] = new Thickness(1); r["ToolTipContentThemeFontSize"] = 12.5 * Unit;
         r["MenuFlyoutItemThemePadding"] = new Thickness(14, 7); r["ContentControlThemeFontFamily"] = Look.Buttons; r["SystemAccentColor"] = Palette.Accent;
     }
 
