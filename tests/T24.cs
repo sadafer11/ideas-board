@@ -1,6 +1,6 @@
 using IdeasBoard; using Avalonia; using System.IO.Compression;
 // The drawer: one place for all boards, for things that get their real place later.
-static class T23 {
+static class T24 {
  public static int Run(){ int bad=0; void Ok(bool b,string s){Console.WriteLine((b?"ok   ":"FAIL ")+s); if(!b)bad++;}
   string file=Path.Combine(Store.Folder,"drawer.json"); void Empty(){ Drawer.Remove(Drawer.All.Select(i=>i.Note.Id).ToList()); Drawer.Save(); Drawer.Saved(); } Empty();
   var root=new Note{Title="Main"}; var a=new Note{Title="Call the landlord",Body="About the heating",X=0,Y=0}; var p=new Note{Title="Trip",X=400,Y=0,W=300,H=300}; root.Add(a); root.Add(p); p.Add(new Note{Title="Tickets"}); root.Link();
