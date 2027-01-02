@@ -107,7 +107,7 @@ public sealed class SheetReader : Reader
                 if (cell.Amount && wide > inside + 3) { t = Lay(new string('#', Math.Max(1, (int)(inside / 9))), cell.Look, 0); wide = t.Width; }
                 else if (!wraps && wide > inside && align == TextAlignment.Left && !_wide.ContainsKey((r, c))) { int k = c + 1; while (k < _x.Length - 1 && space < wide + 8 && !(p.At(r, k) is { Text: not "" }) && !_under.ContainsKey((r, k))) space += _x[k + 1] - _x[k++]; }
                 double x = align switch { TextAlignment.Right => box.Right - pad - wide, TextAlignment.Center => box.Center.X - wide / 2, _ => box.X + pad }, y = l.Upright switch { 0 => box.Y + 2, 1 => box.Center.Y - t.Height / 2, _ => box.Bottom - t.Height - 2 }; if (wraps) { x = box.X + pad; if (align != TextAlignment.Left) x = align == TextAlignment.Right ? box.Right - 4 - t.Width : box.Center.X - t.Width / 2; } if (t.Height > box.Height && l.Upright != 2) y = box.Y + 1;
-                using var clip = g.PushClip(new Rect(box.X, box.Y, space, box.Height)); g.DrawText_(t, new(x, y));
+                using var clip = g.PushClip(new Rect(box.X, box.Y, space, box.Height)); if (space > box.Width && l.Back == null && !l.Lined) g.FillRectangle(new ImmutableSolidColorBrush(Paper.Sheet), new Rect(box.X + 1, box.Y, Math.Min(space - 2, pad + wide + 2), box.Height - 1)); g.DrawText_(t, new(x, y));
             }
             var (s0, s1, s2, s3) = Box(); if (s0 >= 0) { var b = new Rect(_x[s2], _y[s0], _x[s3 + 1] - _x[s2], _y[s1 + 1] - _y[s0]); g.DrawRectangle(new ImmutableSolidColorBrush(Palette.Fade(Paper.Link, 0.12)), new ImmutablePen(new ImmutableSolidColorBrush(Paper.Link), 1.6), b.Deflate(0.5)); }
         }
