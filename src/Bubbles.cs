@@ -26,6 +26,7 @@ public sealed class Bubble : Decorator
         {   // Dots: a plain face with a clear line.
             g.DrawRectangle(new ImmutableSolidColorBrush(Palette.Fade(Palette.Panel, 0.95)), new ImmutablePen(new ImmutableSolidColorBrush(Palette.Edge), 1), new RoundedRect(box.Deflate(0.5), r)); return;
         }
+        if (Look.Flat) { Glass.Draw(g, box, r, true); return; }
         // Minimal is frosted and quiet; Crystal is clearer, with light on its upper edge.
         bool crystal = Look.Liquid; var dye = Glass.Dye; double a = Firm ? 0.95 : crystal ? Flat ? 0.74 : Palette.Dark ? 0.62 : 0.60 : 0.86;
         var face = new ImmutableLinearGradientBrush([new ImmutableGradientStop(0, Palette.Fade(crystal && !Palette.Dark ? Colors.White : dye, a)), new ImmutableGradientStop(1, Palette.Fade(dye, crystal && !Firm ? a * 0.85 : a))], 1, null, null, GradientSpreadMethod.Pad, new RelativePoint(0, 0, RelativeUnit.Relative), new RelativePoint(0, 1, RelativeUnit.Relative));
