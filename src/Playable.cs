@@ -105,13 +105,15 @@ public sealed record Playable(string Kind, Uri Page, double W, double H, bool Is
     public string Frame(string title, bool plays, double volume, double from = 0)
     {
         static string Safe(string s) => System.Net.WebUtility.HtmlEncode(s); var tag = Kind == Video ? "video" : "audio";
-        return "<!doctype html><meta charset=utf-8><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; media-src file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'\"><title>" + Safe(title) + "</title><style>html,body{height:100%;margin:0;background:#000;overflow:hidden}video{width:100%;height:100%;display:block}</style>"
-            + "<" + tag + " id=m" + (plays ? " autoplay" : "") + " src=\"" + Safe(Page.AbsoluteUri) + "\"></" + tag + "><script>m.volume=" + Settings.Strength(volume).ToString("0.#####", System.Globalization.CultureInfo.InvariantCulture) + ";const from=" + ((int)from).ToString(System.Globalization.CultureInfo.InvariantCulture) + """
+        return "<!doctype html><meta charset=utf-8><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; media-src file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'\"><title>" + Safe(title) + "</title><style>html,body{height:100%;margin:0;background:#000;overflow:hidden}video{width:100%;height:100%;display:block}#g i{position:absolute;pointer-events:none;opacity:0;transition:opacity .24s ease-in-out}#g.on i{opacity:1;transition-duration:.18s}</style>"
+            + "<" + tag + " id=m" + (plays ? " autoplay" : "") + " src=\"" + Safe(Page.AbsoluteUri) + "\"></" + tag + "><div id=g></div><script>m.volume=" + Settings.Strength(volume).ToString("0.#####", System.Globalization.CultureInfo.InvariantCulture) + ";const from=" + ((int)from).ToString(System.Globalization.CultureInfo.InvariantCulture) + """
             ;const say=t=>invokeCSharpAction(t),now=()=>say('at '+m.currentTime+' '+(isFinite(m.duration)?m.duration:0)+' '+(m.paused?1:0));
             m.onerror=()=>say('cannot');m.onended=()=>say('ended');m.onloadedmetadata=()=>{if(from>0&&from<m.duration)m.currentTime=from;say('size '+(m.videoWidth||0)+' '+(m.videoHeight||0));now()};for(const e of ['timeupdate','play','pause','ended','seeked'])m.addEventListener(e,now);
             // The keys for music on a keyboard reach the song before and the next one too.
             if(m.tagName==='AUDIO'&&navigator.mediaSession)try{navigator.mediaSession.setActionHandler('nexttrack',()=>say('next'));navigator.mediaSession.setActionHandler('previoustrack',()=>say('before'))}catch{}
             const flip=()=>{m.paused?m.play():m.pause()},go=t=>{m.currentTime=Math.max(0,Math.min(t,m.duration||0))};
+            // Out of focus behind the app's buttons: places in hundredths of the page and how round they are, whether they show, how far out of focus, and for dark glass or light.
+            const glass=(all,on,far,dark)=>{const look='blur('+far+'px) '+(dark?'brightness(.58) saturate(1.25)':'contrast(.7) brightness(1.25)');while(g.children.length>all.length)g.lastChild.remove();all.forEach((a,i)=>{const e=g.children[i]||g.appendChild(document.createElement('i')),s=e.style;s.left=a[0]+'%';s.top=a[1]+'%';s.width=a[2]+'%';s.height=a[3]+'%';s.borderRadius=a[4]+'px';s.webkitBackdropFilter=s.backdropFilter=look});g.className=on?'on':''};
             let x=0,y=0,down=0,gone=0,rest=0;m.onpointerdown=e=>{down=e.button===0;gone=0;x=e.clientX;y=e.clientY};m.onpointermove=e=>{if(down&&Math.abs(e.clientX-x)+Math.abs(e.clientY-y)>4){down=0;gone=1;say('drag')}};m.onpointerup=()=>{down=0};
             addEventListener('mousemove',()=>{document.body.style.cursor='';clearTimeout(rest);rest=setTimeout(()=>{document.body.style.cursor='none'},2200)});
             m.onclick=e=>{if(!gone&&e.detail===1)flip()};m.ondblclick=()=>{flip();say('grow')};
@@ -127,19 +129,32 @@ public sealed record Playable(string Kind, Uri Page, double W, double H, bool Is
     public string TubeFrame(string title, bool plays, double volume, bool words, double from = 0)
     {
         static string S(string s) => System.Text.Json.JsonSerializer.Serialize(s); var ask = Asked(Page.Query); var id = Page.AbsolutePath.Split('/').Last(); string? list = ask.GetValueOrDefault("list");
-        int start = from > 0 ? (int)from : int.TryParse(ask.GetValueOrDefault("start"), out int t) ? t : 0;
+        double shape = H <= W ? 16 / 9.0 : W / (double)H; static string F(double v) => v.ToString("0.####", CultureInfo.InvariantCulture); int start = from > 0 ? (int)from : int.TryParse(ask.GetValueOrDefault("start"), out int t) ? t : 0;
         return "<!doctype html><meta charset=utf-8><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' https://www.youtube.com; frame-src https://www.youtube-nocookie.com\"><title>" + System.Net.WebUtility.HtmlEncode(title)
-            + "</title><style>html,body{height:100%;margin:0;background:#000;overflow:hidden}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style><div id=p></div><script>const wish={" + (id == "videoseries" ? "" : "videoId:" + S(id) + ",") + "playerVars:{controls:0,playsinline:1,fs:0" + (plays ? ",autoplay:1" : "") + (words ? ",cc_load_policy:1" : "") + (start > 0 ? ",start:" + start.ToString(CultureInfo.InvariantCulture) : "") + (list != null ? ",listType:'playlist',list:" + S(list) : "") + "}},loud=" + Loudness(volume).ToString(CultureInfo.InvariantCulture) + """
+            + "</title><style>html,body{height:100%;margin:0;background:#000;overflow:hidden}iframe{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw," + F(shape * 100) + "vh);height:min(100vh," + F(100 / shape) + "vw);border:0}</style><div id=p></div><script>const wish={" + (id == "videoseries" ? "" : "videoId:" + S(id) + ",") + "playerVars:{controls:0,playsinline:1,fs:0" + (plays ? ",autoplay:1" : "") + (words ? ",cc_load_policy:1" : "") + (start > 0 ? ",start:" + start.ToString(CultureInfo.InvariantCulture) : "") + (list != null ? ",listType:'playlist',list:" + S(list) : "") + "}},shape=" + F(shape) + ",loud=" + Loudness(volume).ToString(CultureInfo.InvariantCulture) + """
             ;const say=t=>invokeCSharpAction(t);let y=null,state=-1,last='',again=false,rate=1,sound=loud,turn=0;
             const m={get currentTime(){return y&&y.getCurrentTime()||0},get duration(){return y&&y.getDuration()||0},get paused(){return state!==1&&state!==3},play(){y&&y.playVideo()},pause(){y&&y.pauseVideo()},
               set volume(v){sound=v>0?Math.max(1,Math.round(v*100)):0;if(y){y.setVolume(sound);if(sound)y.unMute()}},set playbackRate(v){rate=v;y&&y.setPlaybackRate(v)},set loop(v){again=v;y&&y.setLoop(v)}};
             const now=()=>{const t='at '+m.currentTime+' '+m.duration+' '+(m.paused?1:0);if(y&&t!==last)say(last=t)},flip=()=>{m.paused?m.play():m.pause()},go=t=>{y&&y.seekTo(Math.max(0,Math.min(t,m.duration||0)),true);now()},before=()=>y&&y.previousVideo(),after=()=>y&&y.nextVideo();
-            // Subtitles are a wish YouTube's player takes only when it starts, so it starts again at the same place.
-            const words=on=>{if(!y)return;const v=wish.playerVars,at=Math.floor(m.currentTime),n=v.list?y.getPlaylistIndex():0;v.autoplay=m.paused?0:1;if(on)v.cc_load_policy=1;else delete v.cc_load_policy;v.start=at;y.destroy();y=null;state=-1;turn=n>0?{list:v.list,listType:'playlist',index:n,startSeconds:at}:0;onYouTubeIframeAPIReady()};
+            // The player starts again at the same place, for what it takes only then.
+            const anew=()=>{const v=wish.playerVars,at=Math.floor(m.currentTime),n=v.list?y.getPlaylistIndex():0;v.autoplay=m.paused?0:1;v.controls=own?1:0;if(cc)v.cc_load_policy=1;else delete v.cc_load_policy;v.start=at;y.destroy();y=null;state=-1;told='';turn=n>0?{list:v.list,listType:'playlist',index:n,startSeconds:at}:0;onYouTubeIframeAPIReady()};
+            // YouTube remembers by itself whether subtitles were on, so leaving the wish out does not turn them off: the player has to be told. mine: the language to come back to.
+            let cc=!!wish.playerVars.cc_load_policy,own=false,told='',tried='',mine=null;
+            const one=()=>{const d=y&&y.getVideoData&&y.getVideoData();return d&&d.video_id||'?'},opt=k=>y&&y.getOption&&y.getOption('captions',k),all=()=>opt('tracklist')||[],cur=()=>{const t=opt('track');return t&&t.languageCode?t:null};
+            const put=()=>{if(!cc){y.setOption('captions','track',{});return true}const l=all(),me=(navigator.language||'').split('-')[0];mine=mine||l.find(t=>t.languageCode.split('-')[0]===me)||l[0];if(!mine)return false;y.setOption('captions','track',mine);return true};
+            const words=on=>{cc=on;if(!y||put()||own)return;if(tried===one())say('subs 0');else{tried=one();anew()}};
+            const heard=()=>{if(!y||own||told===one())return;if(!all().length&&!cur())return;told=one();mine=cur();say('subs 1');put()};
+            // Only YouTube's own menu can change how sharp the film is. With it, its buttons are in the picture.
+            const theirs=on=>{own=on;if(y)anew()};
+            // The picture gets smaller to leave these parts of the page free, and large again a moment after the buttons began to go. It is only scaled, so the player lays nothing out anew.
+            let free=null;const room=(l,t,r,b,slow)=>{free=[l,t,r,b];const f=document.getElementById('p');if(!f)return;const calm=!slow||matchMedia('(prefers-reduced-motion:reduce)').matches,wide=Math.min(innerWidth,innerHeight*shape),k=Math.min(1,(1-l-r)*innerWidth/wide,(1-t-b)*innerHeight*shape/wide);
+              f.style.transition='transform '+(calm?'0s':'.36s')+' cubic-bezier(.25,.7,.2,1) '+(calm||l+t+r+b>0?'0s':'.12s');f.style.transform='translate(-50%,-50%) translate('+(l-r)*50+'vw,'+(t-b)*50+'vh) scale('+k+')'};
+            addEventListener('resize',()=>{if(free)room(...free,0)});
             setInterval(now,250);
             function onYouTubeIframeAPIReady(){new YT.Player('p',Object.assign({host:'https://www.youtube-nocookie.com',width:'100%',height:'100%',events:{
-              onReady:e=>{y=e.target;y.setVolume(sound);if(again)y.setLoop(true);if(turn){const t=turn;turn=0;wish.playerVars.autoplay?y.loadPlaylist(t):y.cuePlaylist(t)}say('size 0 0');now()},
-              onStateChange:e=>{state=e.data;if(state===1&&y&&y.getPlaybackRate()!==rate)y.setPlaybackRate(rate);if(state===0&&again&&!wish.playerVars.list){y.seekTo(0,true);y.playVideo()}now()},
+              onReady:e=>{y=e.target;y.setVolume(sound);if(again)y.setLoop(true);if(turn){const t=turn;turn=0;wish.playerVars.autoplay?y.loadPlaylist(t):y.cuePlaylist(t)}if(free)room(...free,0);say('size 0 0');now()},
+              onStateChange:e=>{state=e.data;if(state===1&&!own&&y&&y.getPlaybackRate()!==rate)y.setPlaybackRate(rate);if(state===0&&again&&!wish.playerVars.list){y.seekTo(0,true);y.playVideo()}now()},
+              onApiChange:heard,
               onError:e=>{if(e.data===153)say('plain')}}},wish))}
             setTimeout(()=>{if(!y)say('plain')},12000);</script><script src="https://www.youtube.com/iframe_api" onerror="say('plain')"></script>
             """;
@@ -152,7 +167,7 @@ public sealed record Playable(string Kind, Uri Page, double W, double H, bool Is
     {
         if (body == null || body.Length > 200) return null; var parts = body.Split(' '); var numbers = new double[parts.Length - 1];
         for (int i = 1; i < parts.Length; i++) if (!double.TryParse(parts[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out numbers[i - 1]) || !double.IsFinite(numbers[i - 1]) || numbers[i - 1] < 0) return null;
-        return (parts[0], numbers) is var h && (h.Item1, numbers.Length) is ("at", 3) or ("size", 2) or ("cannot" or "plain" or "grow" or "close" or "drag" or "ended" or "next" or "before", 0) ? h : null;
+        return (parts[0], numbers) is var h && (h.Item1, numbers.Length) is ("at", 3) or ("size", 2) or ("subs", 1) or ("cannot" or "plain" or "grow" or "close" or "drag" or "ended" or "next" or "before", 0) ? h : null;
     }
 
     /// 75 as 1:15, and 3700 as 1:01:40.

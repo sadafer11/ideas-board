@@ -17,6 +17,8 @@ public sealed partial class MainWindow : Window
 {
     public const double BarHeight = 58;
     readonly BoardView _board;
+    /// Where the board is on the screen, for windows that show it through their glass.
+    internal PixelRect BoardBox => new(_board.PointToScreen(default), _board.PointToScreen(new Point(_board.Bounds.Width, _board.Bounds.Height)));
     readonly Canvas _overlay = new();
     readonly StackPanel _crumbs = new() { Orientation = Orientation.Horizontal, Spacing = 2 };
     readonly Pane _dock, _tools, _editor, _notice, _find, _more; readonly Border _brand;

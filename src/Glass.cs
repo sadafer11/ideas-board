@@ -245,6 +245,35 @@ public static class Glass
         g.Custom(new GlassOperation(box, round, see, Palette.Fade(top, a), Palette.Fade(bottom, Math.Min(0.97, a + 0.06))));
     }
 
+    /// The same glass in a window that stands apart, such as the buttons of a film: the picture is what it shows instead of the board.
+    /// clear: what is below that window comes through as well, as the desktop does on the board, but never so much that words get hard to read.
+    internal static void Apart(DrawingContext g, Rect box, double round, SKImage behind, Rect area, bool clear)
+    {
+        double solid = clear ? BoardView.SolidNow : 1, body = Body + (box.Height > 90 ? 0.18 : 0), a = ApartTint(solid, clear || BoardView.Solid >= 1 ? body : body * (0.35 + 0.65 * BoardView.Solid), Palette.Dark); var top = Dye; var bottom = Palette.Dark ? Palette.Mix(top, Colors.Black, 0.2) : Palette.Mix(top, Palette.Root, 0.3);
+        g.Custom(new LiquidOperation(box, round, Palette.Fade(top, a), Palette.Fade(bottom, Math.Min(0.97, a + 0.06)), 0, 1, (Thinned(behind, solid), area, Colors.Transparent)));
+    }
+    /// The background alone, as far out of focus as the board is behind a panel.
+    internal static SKImage Soft(SKImage wall) { if (_soft is { } t && ReferenceEquals(t.Of, wall)) return t.Made; var made = new Scene(wall, 1600, 1000).Blurred(); _soft = (wall, made); return made; }
+    static (SKImage Of, SKImage Made)? _soft;
+    /// The board out of focus, with the picture of the desktop in it as far as that shows through the board.
+    internal static SKImage Through(Scene scene, PixelRect board, PixelRect screen)
+    {
+        var seen = scene.Blurred(); double solid = BoardView.Solid; if (solid >= 1 || Wall.OwnFile == null) return seen; if (_through is { } t && ReferenceEquals(t.Of, seen) && t.At == (board, screen, solid, Palette.Dark)) return t.Made;
+        var desk = Wall.Of(Wall.Own, Palette.Dark).Image; float fx = seen.Width / (float)Math.Max(1, board.Width), fy = seen.Height / (float)Math.Max(1, board.Height), x = (screen.X - board.X) * fx, y = (screen.Y - board.Y) * fy; var smooth = new SKSamplingOptions(SKFilterMode.Linear);
+        using var to = SKSurface.Create(new SKImageInfo(seen.Width, seen.Height, SKColorType.Bgra8888, SKAlphaType.Premul)); to.Canvas.DrawImage(desk, new SKRect(x, y, x + screen.Width * fx, y + screen.Height * fy), smooth); using var paint = new SKPaint { Color = SKColors.White.WithAlpha((byte)(255 * solid)) }; to.Canvas.DrawImage(seen, 0, 0, smooth, paint);
+        var made = to.Snapshot(); _through = (seen, (board, screen, solid, Palette.Dark), made); return made;
+    }
+    static (SKImage Of, (PixelRect, PixelRect, double, bool) At, SKImage Made)? _through;
+    /// How strong the tint is when the picture behind it is only this solid. Picture and tint together always cover a good part of a film.
+    public static double ApartTint(double solid, double body, bool dark) { body = Math.Min(0.97, body); if (solid >= 1) return body; double least = dark ? 0.62 : 0.74; return Math.Clamp(Math.Max(body * (0.35 + 0.65 * solid), 1 - (1 - least) / (1 - solid)), 0, 0.97); }
+    static (SKImage Of, double Solid, SKImage Made)? _thin;
+    static SKImage Thinned(SKImage of, double solid)
+    {
+        if (solid >= 1) return of; if (_thin is { } t && ReferenceEquals(t.Of, of) && t.Solid == solid) return t.Made;
+        using var to = SKSurface.Create(new SKImageInfo(of.Width, of.Height, SKColorType.Bgra8888, SKAlphaType.Premul)); to.Canvas.Clear(SKColors.Transparent); using var paint = new SKPaint { Color = SKColors.White.WithAlpha((byte)(255 * solid)) }; to.Canvas.DrawImage(of, 0, 0, new SKSamplingOptions(SKFilterMode.Nearest), paint);
+        var made = to.Snapshot(); _thin = (of, solid, made); return made;
+    }
+
     /// The picture behind everything on the board, and the color of the room one is in. Null while there is none.
     internal static (SKImage Image, Rect Area, Color Room)? Behind; public static int Deep;
     /// What is behind large panels with many words is further out of focus than what is behind a bar.

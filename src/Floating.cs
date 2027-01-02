@@ -10,6 +10,9 @@ public abstract class Floating : Panel
     /// The film and the bubbles over it follow the pointer when one pulls at an empty part of them.
     public Action? Pulled, Twice;
     protected Floating() => PointerPressed += (_, e) => { if (e.Handled || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed || e.Source is Floating) return; if (e.ClickCount == 2) Twice?.Invoke(); else Pulled?.Invoke(); };
+    /// What lies behind a bubble when it stands in a window of its own: a picture, where that is for the bubble, and whether something sharp is below that window.
+    /// Without it the bubbles lie on what is drawn below them in the same window.
+    internal Func<Bubble, (SkiaSharp.SKImage Image, Rect Area, bool Clear)?>? Ground;
     public virtual IEnumerable<Bubble> All => Children.OfType<Bubble>();
     /// How large the bubbles are that hold one button each, and how far apart from each other and from the edge of the screen.
     public const double One = 42, Apart = 8, Edge = 12;

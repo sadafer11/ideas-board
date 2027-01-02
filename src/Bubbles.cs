@@ -28,6 +28,8 @@ public sealed class Bubble : Decorator
         }
         if (Look.Flat) { Glass.Draw(g, box, r, true); return; }
         // Crystal: clear, with light on its upper edge.
+        // Over a film or a picture it is the same glass as the app's bars, as clear as the person chose.
+        if (Look.Liquid && LiquidOperation.Works && Parent is Floating over) { if (over.Ground == null) Glass.Draw(g, box, r); else if (over.Ground(this) is { } behind) Glass.Apart(g, box, r, behind.Image, behind.Area, behind.Clear); return; }
         bool crystal = Look.Liquid; var dye = Glass.Dye; double a = Firm ? 0.95 : crystal ? Flat ? 0.74 : Palette.Dark ? 0.62 : 0.60 : 0.86;
         var face = new ImmutableLinearGradientBrush([new ImmutableGradientStop(0, Palette.Fade(crystal && !Palette.Dark ? Colors.White : dye, a)), new ImmutableGradientStop(1, Palette.Fade(dye, crystal && !Firm ? a * 0.85 : a))], 1, null, null, GradientSpreadMethod.Pad, new RelativePoint(0, 0, RelativeUnit.Relative), new RelativePoint(0, 1, RelativeUnit.Relative));
         g.DrawRectangle(face, Glass.Rim(crystal ? 1.4 : 1), new RoundedRect(box.Deflate(0.7), r));
