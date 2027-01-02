@@ -139,7 +139,7 @@ public sealed partial class MainWindow
             }
             if (row.Children.Count == 0) return; menu.Children.Insert(0, row); menu.Children.Insert(1, Gap());
         }
-        (Control, string, Action)? One(bool on, string icon, string name, Action act) => on ? (new Icon(icon, 18, true), name, act) : null; (Control, string, Action)? Color_(List<Note> list) => (Dot(Palette.Card(list[0]), false, 18), "Color", () => ShowColors(list));
+        (Control, string, Action)? One(bool on, string icon, string name, Action act) => on ? (new Icon(icon, 18, true), name, act) : null; (Control, string, Action)? Color_(List<Note> list) => (Dot(BoardView.DotOf(list[0]), false, 18), "Color", () => ShowColors(list));
 
         if (_board.Current.Rule != null && n != _board.Current) { Icons(Color_(several), One(true, "week", "Date", () => AskDate(several, null, p))); MirrorMenu(several, p, Add, Line); Show(); return; }
         if (several.Count > 1)
@@ -217,7 +217,7 @@ public sealed partial class MainWindow
         _toolRow.Children.Add(Btn(n.Kind == ElementKind.Image ? "Caption" : "Edit", "Change the text (F2)", () => StartEdit(n, false)));
         if (n.Kind != ElementKind.Image)
         {
-            var color = Btn(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7, Children = { Dot(Palette.Card(n), false, 16), new TextBlock { Text = "Color" } } }, "Change the color", () => ShowColors([n]));
+            var color = Btn(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7, Children = { Dot(BoardView.DotOf(n), false, 16), new TextBlock { Text = "Color" } } }, "Change the color", () => ShowColors([n]));
             _toolRow.Children.Add(color);
         }
         if (n.Rule != null) _toolRow.Children.Add(Btn("What it shows", "Choose what this album fills itself with", () => ShowRule(n, null))); else _toolRow.Children.Add(Btn("Tags", "Words that hold things together, wherever they are", () => ShowTags([n])));
@@ -254,7 +254,7 @@ public sealed partial class MainWindow
         for (int i = 0; i < Palette.Names.Length; i++)
         {
             int c = i;
-            dots.Add(Dot(Palette.Swatch(c), false, 26));
+            dots.Add(Dot(several.All(BoardView.IsFolder) ? Palette.FolderSwatch(c) : Palette.Swatch(c), false, 26));
             var b = Btn(dots[c], Palette.Names[c], () => { _board.SetColor(several, c); Mark(); });
             b.Padding = new Thickness(7);
             grid.Children.Add(b);

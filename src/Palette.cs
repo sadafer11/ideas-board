@@ -37,6 +37,18 @@ public static class Palette
         return LedCache[key] = FromOklch(dark ? 0.76 : 0.56, stone ? c : Math.Min(c * (dark ? 2.4 : 1.9), 0.19), h);
     }
 
+    static readonly Dictionary<Color, (Color Front, Color Back)> FolderCache = new();
+    /// A folder looks the same in dark and in light: the hue that was chosen, neither dull nor glaring. Nothing is written on it, so it need not follow the mode.
+    public static (Color Front, Color Back) Folder(Note n) => Folder(n.CustomHue is { } own ? new HslColor(1, own, Math.Clamp(n.CustomStrength, 0, 1) * 0.80, 0.77).ToRgb() : LightCard[I(n.Color)]);
+    public static Color FolderSwatch(int c) => Folder(LightCard[I(c)]).Front;
+    static (Color Front, Color Back) Folder(Color of)
+    {
+        if (FolderCache.TryGetValue(of, out var hit)) return hit; if (FolderCache.Count > 500) FolderCache.Clear();
+        var (l, c, h) = ToOklch(of); double turn = h * 180 / Math.PI; if (turn is > 70 and < 105) h = (70 + (turn - 70) * 0.5) * Math.PI / 180;   // a yellow this deep turns green, so it leans to amber
+        double strong = c < 0.02 ? c : Math.Min(c * 1.25, 0.115), light = c < 0.02 ? l > 0.9 ? 0.77 : 0.64 : 0.75;
+        return FolderCache[of] = (FromOklch(light, strong, h), FromOklch(light - 0.11, strong, h));
+    }
+
     static (double L, double C, double H) ToOklch(Color k)
     {
         static double Lin(byte v) { double x = v / 255.0; return x <= 0.04045 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4); }
