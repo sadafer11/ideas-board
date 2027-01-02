@@ -18,6 +18,8 @@ public sealed class TextCache
     public List<(TextLayout Name, TextLayout Count, double Y, double Part)> Bars = new();
     public TextLayout? Side, Extra, Due, Tags; public double DueY, TagsY; public List<(int From, int Length, string Tag)>? TagParts; public double PicH, Left, BodyY, ExtraX, ExtraY;
     public List<Rich.Run>? Links;
+    // A table: its words, and where its columns and rows begin and end.
+    public readonly List<(TextLayout Text, double X, double Y)> Cells = new(); public List<double> Across = new(), Down = new(); public bool Summed;
     public double Width, Height;          // of the whole block, in the note's own units
     // Where a project's name stands inside it: a free spot, as near to the middle as possible.
     public long SpotKey; public Point Spot, ShownSpot; public bool SpotKnown;
@@ -49,14 +51,14 @@ public sealed partial class BoardView : Control
     bool _ticking; double _last;
     static double Now => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
     bool _placed, _pointerHere; Point _glow; double _glowPower;
-    readonly List<string> _undo = new(), _redo = new();
+    readonly List<Snap> _undo = new(), _redo = new();
 
     // mouse state
     enum Press { None, Pan, Note, Resize, Frame, Arrow, Shelf, Draw, Mark }
     Press _press; Point _pressAt, _mouse; Note? _pressNote, _hover, _resizing;
-    sealed class Lift { public required Note N; public required Note From; public double GX, GY, Scale, SX, SY; public required List<(Note N, int Index, double X, double Y)> All; public Note? Over; public double OverSince; public bool Into, Out, New, Drawer; public MapSpot? Map; public required string Before; }
+    sealed class Lift { public required Note N; public required Note From; public double GX, GY, Scale, SX, SY; public required List<(Note N, int Index, double X, double Y)> All; public Note? Over; public double OverSince; public bool Into, Out, New, Drawer; public MapSpot? Map; public required Snap Before; }
     Lift? _lift;
-    string? _resizeBefore; Rect _resizeStart;
+    Snap? _resizeBefore; Rect _resizeStart;
 
     public BoardView(BoardFile file)
     {
@@ -375,22 +377,22 @@ public sealed partial class BoardView : Control
     // ---------- editing ----------
 
     static readonly BoardJson Compact = new(new JsonSerializerOptions(BoardJson.Default.Options) { WriteIndented = false });
-    string Snapshot() => JsonSerializer.Serialize(Root, Compact.Note);
-    void Push(string before)
+    Snap Snapshot() => new(Root, Compact);
+    void Push(Snap before)
     {
         _undo.Add(before); _redo.Clear();
-        while (_undo.Count > 60 || (_undo.Count > 5 && _undo.Sum(u => (long)u.Length) > 80_000_000)) _undo.RemoveAt(0);
+        while (_undo.Count > 60 || (_undo.Count > 5 && _undo.Sum(u => u.Size) > 40_000_000)) _undo.RemoveAt(0);
     }
     void Changed(Note n) { Note.CountVersion++; n.Modified = DateTimeOffset.Now; LayOpen(); ContentChanged?.Invoke(); Wake(); ViewChanged?.Invoke(); if (!_quiet) TidySoon(n); }
 
     public bool CanUndo => _undo.Count > 0; public bool CanRedo => _redo.Count > 0;
     public void Undo() => Step(_undo, _redo);
     public void Redo() => Step(_redo, _undo);
-    void Step(List<string> from, List<string> to)
+    void Step(List<Snap> from, List<Snap> to)
     {
         if (from.Count == 0 || _slide != null || _lift != null || _resizing != null) return;
         to.Add(Snapshot()); Drawn? moved = _drawn.TryGetValue(from[^1], out var with) ? with : null; if (moved != null) _drawn.Add(to[^1], new(moved.Out, moved.In));
-        var root = JsonSerializer.Deserialize(from[^1], BoardJson.Default.Note)!;
+        var root = from[^1].Read();
         from.RemoveAt(from.Count - 1);
         root.Link(); if (moved != null) PutBack(moved, Root);
         // The usual outline may have been changed in between.
@@ -507,6 +509,7 @@ public sealed partial class BoardView : Control
             _resizeStart = Selected!.Box;
             return;
         }
+        if (LinkMarkAt(p) is { } linked) { _press = Press.None; e.Pointer.Capture(null); Select(linked); LinksRequested?.Invoke(linked, p + new Vector(8, 14)); return; }
         if (PressMark(p, e)) return;
         var hit = ChildAt(p);
         if (hit != null && ItemAt(hit, p) is { } item)
@@ -743,7 +746,7 @@ public sealed partial class BoardView : Control
     }
 
     /// The panels over the board show what is behind them, so they follow it.
-    void Redraw() { InvalidateVisual(); Glass.Touch(); }
+    void Redraw() { InvalidateVisual(); if (Look.Liquid) Glass.Touch(); }
 
     /// Lies over a picture in the dots look: its own color, a little darker or lighter, so that small words stay easy to read.
     public const double Veil = 0.64; public static Color VeilColor => Palette.Dark ? Palette.Mix(Palette.Root, Colors.Black, 0.4) : Palette.Mix(Palette.Root, Colors.White, 0.35);
@@ -801,7 +804,7 @@ public sealed partial class BoardView : Control
             if (c.Board.Album == null && Wash(Room(c.Board, up)) > 0.999) break;
             c = up;
         }
-        Ground(g, c.Board, view, Solid); if (Look.Glass) Shine(c, view); Glass.Deep = 0; Glass.Behind = Look.Liquid && _paper == null ? (Wall.Of(Settings.Now.WallNow, Palette.Dark).Image, view, Glass.Room(c.Board)) : null;
+        Ground(g, c.Board, view, Solid); if (Look.Liquid && (!LiquidOperation.Works || FloatWindow.Any)) Shine(c, view); Glass.Deep = 0; Glass.Behind = Look.Liquid && _paper == null ? (Wall.Of(Settings.Now.WallNow, Palette.Dark).Image, view, Glass.Room(c.Board)) : null;
         DrawInside(g, c, view, 1, _glowPower);
         if (c.Board.Parent != null)
         {   // An open album covers the name of the board it lies on.
@@ -889,8 +892,11 @@ public sealed partial class BoardView : Control
         Shapes.Draw(g, n.Form, B(fill), null, r, c.S);
     }
 
+    /// A table that is being written in its own box, which stands in its place.
+    public Note? Edited { get => _edited; set { _edited = value; InvalidateVisual(); } } Note? _edited;
     void DrawNote(DrawingContext g, Note n, in Camera parent, Rect view, double strength, double wash = 0, double mouse = 0)
     {
+        if (n == Edited) return;
         var r = CardRect(n, parent); double s = parent.S;
         if (r.Width < 2 || (wash == 0 && !r.Inflate(12 * s + 12).Intersects(view))) return;
         bool held = Held(n), sel = IsPicked(n) && !held && n.Parent == Current, target = _lift is { Into: true } l && l.Over == n || Aimed == n;
@@ -933,6 +939,7 @@ public sealed partial class BoardView : Control
         bool bare = n.Parent?.Album != null && IsCover(n); if (bare && n == _hover && _lift == null && !held) g.DrawRectangle(B(Palette.Fade(Palette.Ink, 0.07)), null, new RoundedRect(r, Rounds.Value(Rounds.Panel) * s));
         if (Look.Glass && !bare && !n.IsProject && n.Album == null && n.Kind != ElementKind.Image && wash < 0.99) Glass.Slab(g, r.Inflate(3 * s), Rounds.Value(Rounds.Panel) * s, Glass.Tint(n, false), (1 - wash) * Smooth(0.5, 0.9, n.Appear), held, n == _hover && _lift == null, _paper == null && r.Width > 40 && r.Width < VW);
         if (n.Album != null) { } else if (n.Kind == ElementKind.Image) DrawPicture(g, n, r, s); else DrawWords(g, n, r, s, n.Appear);
+        if (wash < 0.5) DrawLinkMark(g, n, r, s);
 
         if (sel || target)
         {

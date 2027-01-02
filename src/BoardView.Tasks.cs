@@ -7,7 +7,7 @@ public sealed partial class BoardView
     /// A step that is a task in Todoist was checked off, or opened again, by hand.
     public event Action<Note, CheckItem, bool>? StepTicked;
 
-    static CheckItem Step(TodoistTask t) => new() { Id = t.Id, Text = (t.ParentId == null ? "" : "· ") + t.Text, Due = t.Day };
+    static CheckItem Step(TodoistTask t) => new() { Id = t.Id, Text = (t.ParentId == null ? "" : "· ") + t.Text, Due = t.Day, At = t.At is { } at ? TimeOnly.FromDateTime(at.DateTime) : null };
 
     /// Makes the checklists match what is open in Todoist. What was checked off stays below, at most ten of them. Returns how many lists are new.
     public int FillTasks(List<TodoistProject> projects, List<TodoistTask> tasks, bool make)
@@ -30,8 +30,9 @@ public sealed partial class BoardView
             void With(TodoistTask t) { if (items.Any(i => i.Id == t.Id)) return; items.Add(Step(t)); foreach (var k in mine.Where(k => k.ParentId == t.Id)) With(k); }
             if (lists.TryGetValue(id, out var n))
             {
+                foreach (var i in items) i.Doing = n.Items!.Any(o => o.Id == i.Id && o.Doing);   // only this app knows what someone is at
                 items.AddRange(n.Items!.Where(i => i.Done && (i.Id == null || !there.Contains(i.Id))).Take(10)); string title = known.GetValueOrDefault(id, n.Title);
-                if (n.Title == title && n.Items!.Count == items.Count && n.Items.Zip(items).All(p => (p.First.Id, p.First.Text, p.First.Due, p.First.Done) == (p.Second.Id, p.Second.Text, p.Second.Due, p.Second.Done))) continue;
+                if (n.Title == title && n.Items!.Count == items.Count && n.Items.Zip(items).All(p => (p.First.Id, p.First.Text, p.First.Due, p.First.At, p.First.Done) == (p.Second.Id, p.Second.Text, p.Second.Due, p.Second.At, p.Second.Done))) continue;
                 n.Title = title; n.Items = items; double was = n.H; Forget(n); Measure(n); if (n.H > was + 1) n.MakeRoom(); any = true;
             }
             else if (items.Count > 0 && !home.Shelf!.Had.Contains(id))

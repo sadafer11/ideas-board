@@ -110,7 +110,7 @@ public sealed class PhotoView : Control
         _at = Lie.Between(_at, _to, a); double want = _leaving ? 0 : 1; Shown += (want - Shown) * a;
         bool there = Math.Abs(_at.X - _to.X) + Math.Abs(_at.Y - _to.Y) < 0.3 && Math.Abs(_at.S / _to.S - 1) < 0.0005; if (there) _at = _to;
         if (Math.Abs(Shown - want) < 0.01) Shown = want; InvalidateVisual();
-        if (_leaving && Shown < 0.04) { var g = _gone; _gone = null; _image = null; g?.Invoke(); return; }
+        if (_leaving && Shown < 0.04) { var g = _gone; _gone = null; _image = null; Pictures.Sweep(); g?.Invoke(); return; }
         if (!there || Shown != want) { _ticking = true; TopLevel.GetTopLevel(this)!.RequestAnimationFrame(Tick); }
     }
 

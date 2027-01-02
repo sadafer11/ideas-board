@@ -22,12 +22,20 @@ public static class Reminders
     }
     static string Cut(string s) { s = s.ReplaceLineEndings(" ").Trim(); return s.Length > 50 ? s[..49] + "…" : s; }
 
-    /// Everything still to do on every board, with its date.
-    public static List<(string Name, DateOnly On)> Open(Note root)
+    /// Everything still to do on every board, with its date, and the time when it has one.
+    public static List<(string Name, DateOnly On, TimeOnly? At)> Everything(Note root)
     {
-        var list = new List<(string, DateOnly)>();
-        foreach (var b in Boards.All) { var r = b == Boards.Open ? root : Store.Read(b)?.Root; if (r != null) list.AddRange(Dues.All(r).Where(d => !d.Done).Select(d => (d.Name + (b == Boards.Open ? "" : " (" + b.Name + ")"), d.On))); }
-        return list;
+        var list = Dues.All(root).Where(d => !d.Done).Select(d => (d.Name, d.On, d.At)).ToList(); list.AddRange(Across.Due().Select(d => (d.Due.Name + " (" + d.Board.Name + ")", d.Due.On, d.Due.At))); return list;
+    }
+    public static List<(string Name, DateOnly On)> Open(Note root) => Everything(root).Select(d => (d.Name, d.On)).ToList();
+
+    /// What to say about the things whose time came after one moment and up to another.
+    public static (string Title, string Text)? SayNow(IEnumerable<(string Name, DateOnly On, TimeOnly? At)> open, DateTime after, DateTime now)
+    {
+        var all = open.Where(d => d.At != null).Select(d => (Name: Cut(d.Name), At: d.On.ToDateTime(d.At!.Value))).Where(d => d.At > after && d.At <= now).OrderBy(d => d.At).ToList(); if (all.Count == 0) return null;
+        string Time(DateTime t) => Dues.Clock(TimeOnly.FromDateTime(t)); bool late(DateTime t) => now - t > TimeSpan.FromMinutes(3);
+        if (all.Count == 1) return (all[0].Name, (late(all[0].At) ? "Was due at " : "Now, at ") + Time(all[0].At)); const int most = 4;
+        return (all.Count + " things are due", string.Join("\n", all.Take(most).Select(d => Time(d.At) + "  " + d.Name)) + (all.Count > most ? "\nand " + (all.Count - most) + " more" : ""));
     }
 }
 

@@ -16,12 +16,12 @@ public sealed class SmartRule
     public string Words { get; set; } = "";
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? In { get; set; }   // the project it looks in; without one it looks everywhere
 
-    public static readonly (string Key, string Name)[] Kinds = [("", "Anything"), ("note", "Notes"), ("list", "Lists"), ("picture", "Pictures"), ("link", "Links"), ("file", "Files"), ("film", "Films"), ("book", "Books"), ("thing", "Games, videos, music"), ("project", "Projects")];
+    public static readonly (string Key, string Name)[] Kinds = [("", "Anything"), ("note", "Notes"), ("list", "Lists"), ("table", "Tables"), ("picture", "Pictures"), ("link", "Links"), ("file", "Files"), ("film", "Films"), ("book", "Books"), ("thing", "Games, videos, music"), ("project", "Projects")];
     public static readonly (string Key, string Name)[] Whens = [("", "Any time"), ("soon", "Due this week"), ("late", "Late"), ("dated", "Has a date"), ("week", "Changed this week"), ("month", "Changed this month")];
     [JsonIgnore] public bool Empty => Tags.Count == 0 && Kind == "" && When == "" && Words.Trim() == "";
     [JsonIgnore] public bool ByDate => When is "soon" or "late" or "dated";
 
-    static string KindOf(Note n) => n.IsProject ? "project" : n.Film != null ? "film" : n.Book != null ? "book" : n.Thing != null ? "thing" : n.Kind switch { ElementKind.Image => "picture", ElementKind.Link => "link", ElementKind.File => "file", ElementKind.Checklist or ElementKind.Roadmap => "list", _ => "note" };
+    static string KindOf(Note n) => n.IsProject ? "project" : n.Film != null ? "film" : n.Book != null ? "book" : n.Thing != null ? "thing" : n.Kind switch { ElementKind.Image => "picture", ElementKind.Link => "link", ElementKind.File => "file", ElementKind.Checklist or ElementKind.Roadmap => "list", ElementKind.Table => "table", _ => "note" };
     /// The next date that is still open.
     public static DateOnly? Next(Note n)
     {
@@ -129,12 +129,12 @@ public sealed partial class BoardView
     }
 
     static readonly BoardJson Bare = Compact;
-    static string LookOf(Note n) => n.IsProject ? n.Title + "\n" + n.Body + "\n" + n.Color + n.CustomHue + n.CustomStrength + n.Own.Count() + n.Album + n.Due + n.DueDone + string.Join(",", n.Tags ?? []) : JsonSerializer.Serialize(n, Bare.Note);
+    static string LookOf(Note n) => n.IsProject ? n.Title + "\n" + n.Body + "\n" + n.Color + n.CustomHue + n.CustomStrength + n.Own.Count() + n.Album + n.Due + n.DueAt + n.Again?.By + n.DueDone + string.Join(",", n.Tags ?? []) : JsonSerializer.Serialize(n, Bare.Note);
     static Note Mirror(Note n, string look)
     {
         Note c;
-        if (n.IsProject) { int many = n.Own.Count(); c = new Note { Title = Search.TitleOf(n), Body = (n.Album != null ? "Album" : "Project") + " with " + many + (many == 1 ? " thing" : " things"), Color = n.Color, CustomHue = n.CustomHue, CustomStrength = n.CustomStrength, Due = n.Due, DueDone = n.DueDone, Tags = n.Tags?.ToList(), Modified = n.Modified }; }
-        else { c = JsonSerializer.Deserialize(look, Bare.Note)!; c.Shelf = null; c.Arrows = null; c.Pins = null; c.Marks = null; if (c.W > 420 && c.Kind != ElementKind.Image) c.W = 420; }
+        if (n.IsProject) { int many = n.Own.Count(); c = new Note { Title = Search.TitleOf(n), Body = (n.Album != null ? "Album" : "Project") + " with " + many + (many == 1 ? " thing" : " things"), Color = n.Color, CustomHue = n.CustomHue, CustomStrength = n.CustomStrength, Due = n.Due, DueAt = n.DueAt, Again = n.Again, DueDone = n.DueDone, Tags = n.Tags?.ToList(), Modified = n.Modified }; }
+        else { c = JsonSerializer.Deserialize(look, Bare.Note)!; c.Shelf = null; c.Arrows = null; c.Links = null; c.Pins = null; c.Marks = null; if (c.W > 420 && c.Kind != ElementKind.Image) c.W = 420; }
         c.Id = Guid.NewGuid().ToString("N"); c.MirrorOf = n.Id; c.Look = look; c.VK = c.K; return c;
     }
     /// Brings every smart album up to date. A card that did not change stays the same card, so that nothing jumps.

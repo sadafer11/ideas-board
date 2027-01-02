@@ -28,7 +28,7 @@ public sealed class Settings
     [JsonIgnore] public int LetteringNow { get => Style switch { Skin.Glass => GlassLettering, Skin.Liquid => LiquidLettering, _ => Lettering }; set { if (Style == Skin.Glass) GlassLettering = value; else if (Style == Skin.Liquid) LiquidLettering = value; else Lettering = value; } }
     [JsonIgnore] public double ClearNow { get => Style == Skin.Liquid ? LiquidClear : GlassClear; set { if (Style == Skin.Liquid) LiquidClear = value; else GlassClear = value; } }
     /// Which picture lies behind the glass.
-    [JsonIgnore] public int WallNow { get => Background is not { } b ? 0 : b == Wall.Own && Style == Skin.Liquid ? Wall.LiquidOwn : b; set => Background = value; }
+    [JsonIgnore] public int WallNow { get => Background is not { } b ? 0 : b == Wall.Own && Style != Skin.Dots ? Wall.LiquidOwn : b; set => Background = value; }
     public int Corners { get; set; }               // 0 as round as they can be, 1 soft, 2 like the corners of a window, 3 sharp
     public int SeeThrough { get; set; }            // the desktop behind the board while the window is not maximized: 0 no, 1 clear, 2 out of focus
     public double SeeMuch { get; set; } = 0.5;
@@ -53,6 +53,7 @@ public sealed class Settings
     /// The part of Windows that plays videos and music takes seconds to start. It starts a moment after the app, so that nobody waits for it.
     public bool PlayerReady { get; set; } = true;
     public bool Subtitles { get; set; }            // under videos of YouTube
+    public int Sharp { get; set; }                // how many lines a video of YouTube should have; 0 when YouTube chooses
     public bool PlayInside { get; set; } = true;    // videos and PDFs open in a floating window, music in the panel at the right
     public Dictionary<string, double[]> Floats { get; set; } = [];   // where each kind of floating window was, and how large
     public Dictionary<string, double[]> Stops { get; set; } = [];   // where one stopped watching: the second, and when that was
@@ -71,6 +72,11 @@ public sealed class Settings
     public bool Reminders { get; set; } = true;     // once a day, what is due
     public int RemindAt { get; set; } = 9;          // from this hour on
     public string? RemindedOn { get; set; }         // the last day something was said
+    public bool RemindOnTime { get; set; } = true;  // at the moment something is due, when it has a time
+    public string? RemindedTo { get; set; }         // up to when that was looked at
+    public bool AllDays { get; set; }               // the calendar and the Today page show every board, not only the open one
+    public bool SearchAll { get; set; }             // and the search
+    public bool SearchDeep { get; set; }            // the search also looks inside documents
     public bool LookForUpdates { get; set; } = true;
 
     public static Settings Now = new();
@@ -98,7 +104,7 @@ public sealed class Settings
         Accent = Math.Clamp(Accent, 0, Palette.Accents.Length - 1);
         Lettering = Math.Clamp(Lettering, 0, Look.Mixes.Length - 1);
         Bend = In(Bend, 0, 0.9, 0.45); DotGap = In(DotGap, 9, 22, 12.5); React = In(React, 0, 2, 1); ZoomSeconds = In(ZoomSeconds, 0.15, 1.2, 0.52);
-        TurnedOff ??= []; Map = Math.Clamp(Map, 0, 2);
+        if (!Playable.Sharps.Contains(Sharp)) Sharp = 0; TurnedOff ??= []; Map = Math.Clamp(Map, 0, 2);
         if (!IdeasBoard.Reminders.Hours.Contains(RemindAt)) RemindAt = 9;
         if (!Enum.IsDefined(Shape)) Shape = Shape.Circle;
         if (!Enum.IsDefined(Mode)) Mode = Mode.Light; if (!Enum.IsDefined(Style)) Style = Skin.Glass;

@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 
 namespace IdeasBoard;
 
-public enum ElementKind { Text, Checklist, Roadmap, Image, Link, File }
+public enum ElementKind { Text, Checklist, Roadmap, Image, Link, File, Table }
 
 public sealed class CheckItem
 {
@@ -13,6 +13,20 @@ public sealed class CheckItem
     /// The task this is in Todoist.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Id { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public DateOnly? Due { get; set; }
+    /// The time on that day, and how often it comes back.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public TimeOnly? At { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Repeat? Again { get; set; }
+    /// Someone is at it: it stands under Doing on the task board.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Doing { get; set; }
+    /// The same step with other words.
+    public CheckItem Renamed(string text) { var i = (CheckItem)MemberwiseClone(); i.Text = text; return i; }
+}
+
+/// Rows of words and numbers. The first row names the columns. Sum: a last row adds up the columns that hold numbers.
+public sealed class TableInfo
+{
+    public List<List<string>> Rows { get; set; } = [];
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Sum { get; set; }
 }
 
 /// From the note that holds it to another note on the same board. When one of them moves away it waits, and shows again once they are together.
@@ -52,6 +66,10 @@ public sealed class Note
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<CheckItem>? Items { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public DateOnly? Due { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool DueDone { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public TimeOnly? DueAt { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Repeat? Again { get; set; }        // how often it comes back after it was done
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public TableInfo? Table { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<string>? Links { get; set; }  // other things on this board, wherever they lie. Seen from both ends
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<Arrow>? Arrows { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Hint { get; set; }      // what a starter note is for, shown in grey while it is empty
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Media { get; set; }     // a file in the media folder: the picture, or a link's thumbnail
@@ -351,7 +369,7 @@ public static class Store
     public static void Write(BoardFile f, string folder)
     {
         Directory.CreateDirectory(folder); string main = Path.Combine(folder, "board.json"), tmp = main + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(f, BoardJson.Default.BoardFile));
+        using (var to = File.Create(tmp)) JsonSerializer.Serialize(to, f, BoardJson.Default.BoardFile);
         if (File.Exists(main)) File.Replace(tmp, main, Path.Combine(folder, "board.previous.json")); else File.Move(tmp, main);
     }
 

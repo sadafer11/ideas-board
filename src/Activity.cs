@@ -42,6 +42,13 @@ public static class Activity
         All.Add(d); Unsaved.Add(d);
     }
 
+    /// What was done on a board that is not open goes straight into its own record.
+    public static void AddTo(BoardEntry b, string what, Note n, string? item)
+    {
+        var d = new Deed { At = DateTimeOffset.Now, What = what, Id = n.Id, Title = Search.TitleOf(n), Where = Search.PathOf(n.Parent), Item = what == "checked" ? item : null };
+        File.AppendAllText(Path.Combine(Boards.FolderFor(b), "activity.jsonl"), JsonSerializer.Serialize(d, DeedJson.Default.Deed) + "\n");
+    }
+
     public static void Save()
     {
         if (Unsaved.Count == 0) return;
@@ -103,25 +110,26 @@ public sealed class Search
     readonly record struct Entry(Note N, string Title, string Rest);
     readonly List<Entry> _all = new();
 
-    public Search(Note root)
+    public Search(params IEnumerable<Note> roots)
     {
         void Walk(Note n) { foreach (var c in n.Own) { _all.Add(new(c, Fold(TitleOf(c)), Fold(RestOf(c)))); Walk(c); } }
-        Walk(root);
+        foreach (var root in roots) Walk(root);
     }
 
     public static string TitleOf(Note n) => n.Title.Length > 0 ? n.Title : n.Kind switch
     {
-        ElementKind.Checklist => "Checklist", ElementKind.Roadmap => "Roadmap", ElementKind.Image => n.FileName ?? "Picture",
+        ElementKind.Checklist => "Checklist", ElementKind.Roadmap => "Roadmap", ElementKind.Table => "Table", ElementKind.Image => n.FileName ?? "Picture",
         ElementKind.Link => n.Url is { } u ? Web.Site(u) : "Link", ElementKind.File => n.FileName ?? "File",
         _ => n.Parent == null ? "Main board" : "Untitled",
     };
 
     internal static string RestOf(Note n)
     {
-        if (n.Items == null && n.FileName == null && n.Url == null && n.Pins == null && n.Marks == null && n.Tags == null) return Rich.Plain(n.Body);
+        if (n.Items == null && n.FileName == null && n.Url == null && n.Pins == null && n.Marks == null && n.Tags == null && n.Table == null) return Rich.Plain(n.Body);
         var parts = new List<string>();
         if (n.Body != "") parts.Add(Rich.Plain(n.Body));
         if (n.Items != null) parts.AddRange(n.Items.Select(i => i.Text));
+        if (n.Table != null) parts.AddRange(n.Table.Rows.Select(r => string.Join("  ", r.Where(c => c != ""))));
         // What is written on sticky notes belongs to what they stick to.
         foreach (var m in (n.Pins ?? []).Concat(n.Marks ?? [])) if (m.Text != null) parts.Add(m.Text);
         if (n.Tags != null) parts.Add(string.Join("  ", n.Tags.Select(t => "#" + t)));
@@ -163,11 +171,11 @@ public sealed class Search
     }
 
     /// The line a word was found in, shortened around the word.
-    static string Around(string text, string folded, string word)
+    static string Around(string text, string folded, string word) => Around(text, folded.IndexOf(word, StringComparison.Ordinal), word.Length);
+    internal static string Around(string text, int at, int length)
     {
-        int at = folded.IndexOf(word, StringComparison.Ordinal);
         int a = text.LastIndexOf('\n', at) + 1, b = text.IndexOf('\n', at); if (b < 0) b = text.Length;
-        int from = Math.Max(a, at - 34), to = Math.Min(b, at + word.Length + 60);
+        int from = Math.Max(a, at - 34), to = Math.Min(b, at + length + 60);
         return (from > a ? "…" : "") + text[from..to].Trim() + (to < b ? "…" : "");
     }
 

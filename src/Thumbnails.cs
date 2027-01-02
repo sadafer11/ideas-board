@@ -12,6 +12,9 @@ public static class Thumbnails
     /// Puts the preview in the media folder. Null when Windows has none, and on other systems.
     public static Task<(string File, double W, double H)?> Of(string path, int size = 1024) => Ask(() => OperatingSystem.IsWindows() ? Make(path, size) : null);
 
+    /// The preview of Windows, or else one the app makes itself.
+    public static async Task<(string File, double W, double H)?> Any(string path, int size = 1024) => await Of(path, size) ?? await Task.Run(() => Small(path));
+
     /// Icons start with this, so that they are not cut to fill a cover.
     public const string IconMark = "icon-";
     static readonly string[] Own = [".exe", ".lnk", ".ico", ".url", ".appref-ms"];
@@ -29,12 +32,16 @@ public static class Thumbnails
     {
         try
         {
-            if (!Pictures.IsPicture(path) || new FileInfo(path).Length > 60_000_000) return null; using var codec = SKCodec.Create(path); if (codec == null || (long)codec.Info.Width * codec.Info.Height > 80_000_000) return null;
-            using var whole = SKBitmap.Decode(codec); if (whole == null) return null; double f = Math.Min(1, 512.0 / Math.Max(whole.Width, whole.Height));
+            if (Previews.Knows(path)) return Previews.Of(path); if (!Pictures.IsPicture(path)) return null; using var whole = Foreign.Is(path) ? new FileInfo(path).Length > 300_000_000 ? null : Foreign.Read(path, 1024) : Plain(path); if (whole == null) return null; double f = Math.Min(1, 512.0 / Math.Max(whole.Width, whole.Height));
             using var small = f == 1 ? whole.Copy() : whole.Resize(new SKImageInfo(Math.Max(1, (int)(whole.Width * f)), Math.Max(1, (int)(whole.Height * f))), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear)); if (small == null) return null;
             bool clear = small.AlphaType != SKAlphaType.Opaque; using var data = small.Encode(clear ? SKEncodedImageFormat.Png : SKEncodedImageFormat.Jpeg, 88); using var s = data.AsStream(); return Pictures.Import(s, "preview", clear ? ".png" : ".jpg");
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { return null; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or InvalidDataException or OutOfMemoryException) { return null; }
+    }
+
+    static SKBitmap? Plain(string path)
+    {
+        if (new FileInfo(path).Length > 60_000_000) return null; using var codec = SKCodec.Create(path); return codec == null || (long)codec.Info.Width * codec.Info.Height > 80_000_000 ? null : SKBitmap.Decode(codec);
     }
 
     static Task<(string File, double W, double H)?> Ask(Func<(string, double, double)?> make)

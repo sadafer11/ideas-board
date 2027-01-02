@@ -11,7 +11,7 @@ namespace IdeasBoard;
 /// Looking after things: reminders, new versions, and what happens when something goes wrong.
 public sealed partial class MainWindow
 {
-    readonly DispatcherTimer _minute = new() { Interval = TimeSpan.FromMinutes(1) }; DateTime _looked; bool _quiet, _caring, _updating; string _updateSays = "";
+    readonly DispatcherTimer _minute = new() { Interval = TimeSpan.FromSeconds(20) }; DateTime _looked; bool _quiet, _caring, _updating; string _updateSays = "";
 
     void StartCare()
     {
@@ -23,12 +23,16 @@ public sealed partial class MainWindow
         };
         if (ProblemLog.StoppedBefore()) Tell("The app stopped by itself last time. Your board is as it was last saved, and the reason is in the problem log.", false, ("Open the log", OpenLog));
         WithWindows.Refresh(); if (Settings.Now.FromBrowser) { BrowserButton.Remove(); Settings.Now.FromBrowser = false; SaveSoon(); }
-        _minute.Tick += (_, _) => { Remind(); if (DateTime.UtcNow - _looked > TimeSpan.FromHours(12)) _ = LookForNew(false); };
+        _minute.Tick += (_, _) => { if (_music.Rest()) _warmFor = null; TidyMemory(); Remind(); if (_day.Open && _dayOf != Dues.Today) FillDay(); if (DateTime.UtcNow - _looked > TimeSpan.FromHours(12)) _ = LookForNew(false); };
         _minute.Start(); DispatcherTimer.RunOnce(() => { Remind(); _ = LookForNew(false); }, TimeSpan.FromSeconds(6));
     }
 
     /// Started together with Windows: nothing to see but the icon next to the clock.
     public void StartQuiet() { _quiet = true; ShowTray(); StartCare(); StartConnections(); }
+
+    bool _swept;
+    /// While another app is in use, this one gives back the memory it has to spare, once.
+    void TidyMemory() { if (IsActive) { _swept = false; return; } if (_swept) return; _swept = true; GC.Collect(2, GCCollectionMode.Aggressive, true, true); }
 
     void OpenLog() { if (File.Exists(ProblemLog.FilePath)) Start(ProblemLog.FilePath); else Tell("Nothing has gone wrong so far, so there is no log.", true); }
 
@@ -36,15 +40,22 @@ public sealed partial class MainWindow
 
     void Remind()
     {
-        var s = Settings.Now; if (!s.Reminders || DateTime.Now.Hour < s.RemindAt) return;
+        RemindNow(); var s = Settings.Now; if (!s.Reminders || DateTime.Now.Hour < s.RemindAt) return;
         var today = Dues.Today; DateOnly? since = DateOnly.TryParseExact(s.RemindedOn, "yyyy-MM-dd", out var d) ? d : null; if (since == today) return;
         var say = Reminders.Say(Reminders.Open(_board.Root), today, since); if (say is not { } w) return;   // something may still get today's date later
         s.RemindedOn = today.ToString("yyyy-MM-dd"); SaveSoon(); Notify(w.Title, w.Text);
     }
-    void Notify(string title, string text)
+    /// What has a time is said at that time. After the app was closed, what was missed since this morning.
+    void RemindNow()
+    {
+        var s = Settings.Now; var now = DateTime.Now; const string form = "yyyy-MM-ddTHH:mm:ss"; var culture = System.Globalization.CultureInfo.InvariantCulture;
+        var since = DateTime.TryParseExact(s.RemindedTo, form, culture, System.Globalization.DateTimeStyles.None, out var was) ? was : now; if (since < DateTime.Today) since = DateTime.Today.AddSeconds(-1); s.RemindedTo = now.ToString(form, culture);
+        if (since >= now || !s.RemindOnTime || Reminders.SayNow(Reminders.Everything(_board.Root), since, now) is not { } w) return; SaveSoon(); RefillDays(); Notify(w.Title, w.Text, true);
+    }
+    void Notify(string title, string text, bool day = false)
     {
         // While the board is in front of the person, it says so itself.
-        if (IsVisible && IsActive || !Toast.Show(title, text, () => Dispatcher.UIThread.Post(() => { Come(); ShowWeek(); }))) Tell(title + ": " + text.Replace("\n", ", "), false, ("Show the calendar", ShowWeek));
+        if (IsVisible && IsActive || !Toast.Show(title, text, () => Dispatcher.UIThread.Post(() => { Come(); if (day) ShowDay(); else ShowWeek(); }))) Tell(title + ": " + text.Replace("\n", ", "), false, day ? ("Show today", ShowDay) : ("Show the calendar", ShowWeek));
     }
 
     // ---------- new versions ----------

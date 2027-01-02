@@ -23,7 +23,7 @@ public sealed partial class BoardView
             4 => list.OrderByDescending(n => n.Created),
             _ => list.OrderBy(n => Math.Floor(n.Box.Center.Y / band)).ThenBy(n => n.Box.Center.X),
         };
-        static int Kind(Note n) => n.IsProject ? 0 : n.IsCard ? 5 : n.Kind switch { ElementKind.Text => 1, ElementKind.Checklist or ElementKind.Roadmap => 2, ElementKind.Image => 3, ElementKind.Link => 4, _ => 6 };
+        static int Kind(Note n) => n.IsProject ? 0 : n.IsCard ? 5 : n.Kind switch { ElementKind.Text => 1, ElementKind.Checklist or ElementKind.Roadmap or ElementKind.Table => 2, ElementKind.Image => 3, ElementKind.Link => 4, _ => 6 };
         var groups = (way switch
         {
             1 => sorted.GroupBy(Kind).OrderBy(g => g.Key).Select(g => g.ToList()),

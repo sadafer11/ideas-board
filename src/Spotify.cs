@@ -29,8 +29,8 @@ public sealed record SpotifyItem(string? Id, SpotifyKind Kind, string Title, str
 
 /// Somewhere Spotify can play: a phone, a loudspeaker, another PC. Locked: it takes no orders from other apps.
 public sealed record SpotifyDevice(string Id, string Name, string Type, bool Locked, bool HasVolume, int Volume);
-/// Odd: it mixes or repeats by itself.
-public sealed record SpotifyPlaying(SpotifyDevice Where, bool On, double At, double Long, SpotifyPlayer.Song? Song, bool Odd);
+/// Odd: it mixes or repeats by itself. From: the playlist or album it comes from. A device without an id can only be shown, and is Locked.
+public sealed record SpotifyPlaying(SpotifyDevice Where, bool On, double At, double Long, SpotifyPlayer.Song? Song, bool Odd, string? From = null);
 
 /// Mine is false for a playlist made by someone else. Spotify may keep the songs of such a one to itself.
 public sealed record SpotifyPlaylist(string Id, string Title, string? By, int Count, bool Mine, string Url, List<string> Pictures);
@@ -242,12 +242,12 @@ public sealed partial class Spotify(HttpClient http, SpotifySignIn signIn, Actio
     /// What Spotify says about the person's devices. One without an id cannot be used from here.
     public static List<SpotifyDevice> Devices(string text)
     {
-        try { using var d = JsonDocument.Parse(text); return d.RootElement.TryGetProperty("devices", out var all) && all.ValueKind == JsonValueKind.Array ? all.EnumerateArray().Select(Device).OfType<SpotifyDevice>().ToList() : []; } catch (Exception e) when (e is JsonException or InvalidOperationException) { return []; }
+        try { using var d = JsonDocument.Parse(text); return d.RootElement.TryGetProperty("devices", out var all) && all.ValueKind == JsonValueKind.Array ? all.EnumerateArray().Select(e => Device(e)).OfType<SpotifyDevice>().ToList() : []; } catch (Exception e) when (e is JsonException or InvalidOperationException) { return []; }
     }
-    static SpotifyDevice? Device(JsonElement e)
+    static SpotifyDevice? Device(JsonElement e, bool any = false)
     {
-        bool Is(string n) => e.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.True; if (Words(e, "id") is not { } id || !IdOk().IsMatch(id)) return null; var name = Words(e, "name") ?? "A device"; if (name.Length > 80) name = name[..80];
-        return new(id, name, (Words(e, "type") ?? "").ToLowerInvariant(), Is("is_restricted"), !(e.TryGetProperty("supports_volume", out var s) && s.ValueKind == JsonValueKind.False) && e.TryGetProperty("volume_percent", out var v) && v.ValueKind == JsonValueKind.Number, (int)Math.Clamp(Whole(e, "volume_percent"), 0, 100));
+        bool Is(string n) => e.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.True; var id = Words(e, "id"); if (id == null || !IdOk().IsMatch(id)) { if (!any) return null; id = ""; } var name = Words(e, "name") ?? "A device"; if (name.Length > 80) name = name[..80];
+        return new(id, name, (Words(e, "type") ?? "").ToLowerInvariant(), id == "" || Is("is_restricted"), !(e.TryGetProperty("supports_volume", out var s) && s.ValueKind == JsonValueKind.False) && e.TryGetProperty("volume_percent", out var v) && v.ValueKind == JsonValueKind.Number, (int)Math.Clamp(Whole(e, "volume_percent"), 0, 100));
     }
     [GeneratedRegex("^[A-Za-z0-9_-]{8,120}$")] private static partial Regex IdOk();
     /// What plays and where. Null when nothing does.
@@ -256,14 +256,14 @@ public sealed partial class Spotify(HttpClient http, SpotifySignIn signIn, Actio
         if (text.Length == 0) return null;
         try
         {
-            using var d = JsonDocument.Parse(text); var r = d.RootElement; if (Part(r, "device") is not { } where || Device(where) is not { } device) return null; SpotifyPlayer.Song? song = null; double length = 0;
+            using var d = JsonDocument.Parse(text); var r = d.RootElement; if (Part(r, "device") is not { } where || Device(where, true) is not { } device) return null; SpotifyPlayer.Song? song = null; double length = 0;
             if (Part(r, "item") is { } i)
             {
                 length = Whole(i, "duration_ms") / 1000.0; var by = i.TryGetProperty("artists", out var a) && a.ValueKind == JsonValueKind.Array ? string.Join(", ", a.EnumerateArray().Select(x => Words(x, "name")).OfType<string>()) : Words(Part(i, "show"), "name") ?? "";
                 var art = (Shots(Part(i, "album")) is { Count: > 0 } s ? s : Shots(i)).FirstOrDefault() ?? ""; bool on = !(Part(r, "actions") is { } f && Part(f, "disallows") is { } no && no.TryGetProperty("skipping_next", out var skip) && skip.ValueKind == JsonValueKind.True);
                 if (Words(i, "uri") is { } uri && Regex.IsMatch(uri, "^spotify:(track|episode):[A-Za-z0-9]{22}$")) song = new(Words(i, "name") ?? "", by, Films.IsSpotify(art) ? art : "", on, uri, []);
             }
-            return new(device, r.TryGetProperty("is_playing", out var p) && p.ValueKind == JsonValueKind.True, Whole(r, "progress_ms") / 1000.0, length, song, r.TryGetProperty("shuffle_state", out var mix) && mix.ValueKind == JsonValueKind.True || Words(r, "repeat_state") is not (null or "off"));
+            return new(device, r.TryGetProperty("is_playing", out var p) && p.ValueKind == JsonValueKind.True, Whole(r, "progress_ms") / 1000.0, length, song, r.TryGetProperty("shuffle_state", out var mix) && mix.ValueKind == JsonValueKind.True || Words(r, "repeat_state") is not (null or "off"), Words(Part(r, "context"), "uri") is { } from && Regex.IsMatch(from, "^spotify:(album|playlist|artist|show):[A-Za-z0-9]{22}$") ? from : null);
         }
         catch (Exception e) when (e is JsonException or InvalidOperationException) { return null; }
     }

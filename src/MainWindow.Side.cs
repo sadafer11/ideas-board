@@ -12,7 +12,7 @@ using static IdeasBoard.Ui;
 
 namespace IdeasBoard;
 
-/// A panel at the right of the board: music, the calendar, what you did, the search and the settings. All of them have the same size and place, and one is open at a time.
+/// A panel at the right of the board: music, today, the calendar, what you did, the search and the settings. All of them have the same size and place, and one is open at a time.
 public sealed class Side
 {
     public const double Wide = 352, Room = Wide + 12;
@@ -70,7 +70,7 @@ public sealed class Side
 
 public sealed partial class MainWindow
 {
-    Side[] Sides => [_musicSide, _week, _log, _search, _settings]; Side? _side;
+    Side[] Sides => [_musicSide, _day, _week, _log, _search, _settings]; Side? _side;
     /// What the panel that is open takes from the right side of the board.
     double MusicRoom => _side != null ? Side.Room : 0;
 
@@ -80,15 +80,15 @@ public sealed partial class MainWindow
     }
     void CloseSide(Side s)
     {
-        if (_side != s) return; bool had = s.Box.IsKeyboardFocusWithin; _side = null; s.Show(false, false); if (had) _board.Focus(); SideChanged();
+        if (_side != s) return; bool had = s.Box.IsKeyboardFocusWithin; _side = null; s.Show(false, false); Across.Forget(); if (had) _board.Focus(); SideChanged();
     }
     void SideChanged()
     {
         ShowHandle(); PlacePage(); Sync();
-        foreach (var (b, s) in new[] { (_weekBtn, _week), (_logBtn, _log), (_musicBtn, _musicSide), (_menuBtn, _settings) }) if (s.Open) b.Use(Button.BackgroundProperty, "IbChosen"); else b.Background = Brushes.Transparent;
+        foreach (var (b, s) in new[] { (_dayBtn, _day), (_weekBtn, _week), (_logBtn, _log), (_musicBtn, _musicSide), (_menuBtn, _settings) }) if (s.Open) b.Use(Button.BackgroundProperty, "IbChosen"); else b.Background = Brushes.Transparent;
     }
     /// The color of what lies behind the board, for a panel that has none of its own.
-    static Color WallTint => Palette.Mix(Wall.Of(Settings.Now.WallNow, Palette.Dark, 160).Mean, Palette.Dark ? Color.Parse("#7C8DB8") : Color.Parse("#8FA3D0"), Palette.Dark ? 0.42 : 0.3);
+    static Color? WallTint => Look.Flat ? null : Palette.Mix(Wall.Of(Settings.Now.WallNow, Palette.Dark, 160).Mean, Palette.Dark ? Color.Parse("#7C8DB8") : Color.Parse("#8FA3D0"), Palette.Dark ? 0.42 : 0.3);
     /// The keys of a panel reach it while it is in use; the board beside it stays usable.
     bool InSide(Side s) => s.Open && s.Box.IsKeyboardFocusWithin;
 }

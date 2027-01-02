@@ -59,7 +59,7 @@ public sealed partial class MainWindow
     async Task ToBin(List<Note> real, List<Note> rest)
     {
         // A file that plays in a window here is in use, and Windows would not let go of it.
-        var paths = real.Select(n => n.Thing!.Id).ToList(); foreach (var f in _floats.Where(f => paths.Any(p => IsAt(f.Key, p))).ToList()) f.Close();
+        var paths = real.Select(n => n.Thing!.Id).ToList(); foreach (var f in _floats.Where(f => paths.Any(p => IsAt(f.Key, p))).ToList()) f.Leave(false);
         foreach (var t in _music.Queue.Songs.Where(t => t.File != null && paths.Any(p => IsAt(t.Key, p))).ToList()) _music.Remove(_music.Queue.Songs.IndexOf(t));
         var gone = (await RealFiles.Recycle(paths, Handle_())).ToHashSet(); while (_board.Busy || _editing != null) await Task.Delay(60);
         var cards = real.Where(n => gone.Contains(n.Thing!.Id)).Select(n => _board.Root.Find(n.Id)).OfType<Note>().ToList(); string what = cards.Count == 1 ? "“" + Search.TitleOf(cards[0]) + "” is" : cards.Count + " files are";

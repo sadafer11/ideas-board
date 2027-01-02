@@ -68,7 +68,7 @@ public static class SpotifyPlayer
         const flip=()=>{if(p)p.togglePlay()},next=()=>{if(p)p.nextTrack()},back=()=>{if(p){if(pos()>4000)go(0);else p.previousTrack()}},bye=()=>{if(p)p.disconnect()};
         const go=t=>{if(!p)return;s.at=Math.max(0,Math.min(t*1000,s.long));s.when=Date.now();p.seek(Math.round(s.at));now()};
         const hear=st=>{
-          if(!st){if(!s.paused){s.at=pos();s.paused=true;now()}return}
+          if(!st){if(!s.paused){s.at=pos();s.paused=true;now()}say('away');return}
           const done=st.paused&&st.position===0&&!s.paused&&s.long>0&&s.long-pos()<2500&&!(st.track_window&&st.track_window.next_tracks.length);if(st.shuffle||st.repeat_mode)say('odd');
           s.at=st.position;s.long=st.duration;s.paused=st.paused;s.when=Date.now();const t=st.track_window&&st.track_window.current_track;if(!t)return;
           const id=t.uri+' '+st.track_window.next_tracks.length;if(id!==s.id){s.id=id;p.setVolume(loud);const art=((t.album&&t.album.images)||[]).slice().sort((a,b)=>(b.width||0)-(a.width||0))[0];
@@ -88,7 +88,7 @@ public static class SpotifyPlayer
     public static (string Word, string More)? Heard(string? body)
     {
         if (body == null || body.Length > 4000) return null; int i = body.IndexOf(' '); var (word, rest) = i < 0 ? (body, "") : (body[..i], body[(i + 1)..]);
-        return word switch { "token" or "odd" or "ended" when rest == "" => (word, rest), "ready" when Regex.IsMatch(rest, "^[A-Za-z0-9]{10,80}$") => (word, rest), "bad" when Regex.IsMatch(rest, "^[a-z]{3,20}$") => (word, rest), "song" => (word, rest), _ => null };
+        return word switch { "token" or "odd" or "ended" or "away" when rest == "" => (word, rest), "ready" when Regex.IsMatch(rest, "^[A-Za-z0-9]{10,80}$") => (word, rest), "bad" when Regex.IsMatch(rest, "^[a-z]{3,20}$") => (word, rest), "song" => (word, rest), _ => null };
     }
     public static Song? Read(string json)
     {

@@ -90,7 +90,7 @@ public sealed partial class MainWindow
         foreach (var (id, path) in moved)
         {
             if (_board.Root.Find(id) is not { } c) continue;
-            if (Sets.FolderOf(c) != null) await ReadInto(c, false); else if ((c.Media == null || BoardView.IsIcon(c)) && await Thumbnails.Of(path) is { } preview) _board.SetPreview(id, preview);
+            if (Sets.FolderOf(c) != null) await ReadInto(c, false); else if ((c.Media == null || BoardView.IsIcon(c)) && await Thumbnails.Any(path) is { } preview) _board.SetPreview(id, preview);
         }
     }
 }

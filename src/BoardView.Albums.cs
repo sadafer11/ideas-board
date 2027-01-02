@@ -83,7 +83,7 @@ public sealed partial class BoardView
                 case "year": return (f?.WatchedOn ?? k?.Finished) is { } d ? (d.Year, d.Year.ToString()) : f?.Watched == true || k?.Shelf == BookShelf.Read ? (0, "No date") : (-1, k != null ? "Not read yet" : "Not watched yet");
                 case "decade": return (f?.Year ?? k?.Year) is { } y ? (y / 10 * 10, y / 10 * 10 + "s") : (0, "Year unknown");
                 case "rating": return (f?.MyRating ?? k?.MyRating) is not { } r ? (0, "Not rated") : r >= 4.5 ? (4, "Loved it") : r >= 3.5 ? (3, "Liked it") : r >= 2.5 ? (2, "It was fine") : (1, "Not for me");
-                default: return n.IsProject ? (9, "Projects") : f != null ? (8, "Films") : k != null ? (8, "Books") : n.Kind switch { ElementKind.Image => (7, "Pictures"), ElementKind.Link => (6, "Links"), ElementKind.Checklist or ElementKind.Roadmap => (4, "Lists"), ElementKind.File => (3, "Files"), _ => (5, "Notes") };
+                default: return n.IsProject ? (9, "Projects") : f != null ? (8, "Films") : k != null ? (8, "Books") : n.Kind switch { ElementKind.Image => (7, "Pictures"), ElementKind.Link => (6, "Links"), ElementKind.Checklist or ElementKind.Roadmap => (4, "Lists"), ElementKind.File => (3, "Files"), ElementKind.Table => (2, "Tables"), _ => (5, "Notes") };
             }
         }
         return list.GroupBy(n => Of(by, n)).OrderByDescending(g => g.Key.Order).Select(g => (g.Key.Name, g.Key.Name, g.ToList())).ToList();
@@ -511,7 +511,7 @@ public sealed partial class BoardView
         double Round(string icon, double side, double x, double mid, string words, Action act)
         {
             var box = new Rect(X(x), Y(mid - side / 2), side * s, side * s); bool over = Over(box); double rad = Math.Min(side / 2, Rounds.Value(Rounds.All_)) * s; var shape = new RoundedRect(box, rad);
-            if (Look.Glass) g.DrawRectangle(B(Palette.Fade(Glass.Dye, Look.Liquid ? 0.62 : 0.86)), Glass.Rim(1.2), shape); else g.DrawRectangle(B(Palette.Fade(Palette.Panel, 0.95)), new ImmutablePen(new ImmutableSolidColorBrush(Palette.Edge), 1), shape);
+            if (Look.Flat) Glass.Draw(g, box, rad); else if (Look.Glass) g.DrawRectangle(B(Palette.Fade(Glass.Dye, 0.62)), Glass.Rim(1.2), shape); else g.DrawRectangle(B(Palette.Fade(Palette.Panel, 0.95)), new ImmutablePen(new ImmutableSolidColorBrush(Palette.Edge), 1), shape);
             if (over) g.DrawRectangle(B(Palette.Fade(Palette.Ink, 0.09)), null, shape); double k = side * (side > 50 ? 0.38 : 0.4) * s; DotIcon.Draw(g, icon, new Rect(box.Center.X - k / 2, box.Center.Y - k / 2, k, k), Palette.Ink, Palette.Ink); Say(box, words); Press_(box, act); return side;
         }
         using (small > 0 ? g.PushClip(new Rect(c.TX, low, AlbumWide * s, 4000)) : default(DrawingContext.PushedState?))

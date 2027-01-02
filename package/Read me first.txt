@@ -1,4 +1,4 @@
-IDEAS BOARD 1.0.0
+IDEAS BOARD 1.4.1
 
 INSTALL IT (Windows 11, 64-bit)
 1. Close any older version first.
@@ -14,10 +14,12 @@ Extract the zip and double-click IdeasBoard.exe. Everything works, but that copy
 cannot update itself. Don't run it together with the installed one; they share your boards.
 
 WHERE THE BUTTONS ARE
-Top right        Calendar, Activity, Music, and Menu with the rest: connections,
+Top right        Today, Calendar, Activity, Music, and Menu with the rest: connections,
                  templates, trash, your boards, light or dark, settings, all keys.
-                 Calendar, Activity, Music, Search and Settings all open at the right, one at a time
-Bottom middle    Add, the way back out, and for what is open: Tidy up, Draw, Export, and ...
+                 Today, Calendar, Activity, Music, Search and Settings all open at the right, one at a time
+Bottom middle    Add, the way back out, and for what is open: Tidy up, Tasks, Draw, Export, and ...
+Settings         the magnifying glass at its top finds a setting by its name, or by what
+                 you would call it, and you change it right there
 Bottom left      undo, redo, zoom. Click the percentage to see everything here
 On a note        click it for its buttons; ... or right-click shows all of them, with the
                  rarer ones under More
@@ -25,13 +27,15 @@ Every key below is only a faster way to one of these.
 
 THREE LOOKS
 Menu, Settings, Look:
-Minimal          see-through panels and a calm, clean board
+Minimal          flat and solid: cards in calm colors on your background, and nothing that
+                 shines, blurs or throws a shadow. Its cards and panels stay solid with
+                 See-through on
 Dots             the dotted grid that moves aside for your notes
 Crystal          clearer, rounder glass whose edges bend what is behind them. The bending
                  needs a graphics card; without one the glass is just clear.
                  The app starts with this one: dark, over a soft mist, with your desktop
                  showing through, out of focus, while the window is not maximized
-Background holds for all three: Soft and Waves are pictures, Plain has single calm colors
+Background is one choice for all three: Soft and Waves are pictures, Plain has single calm colors
 and one of your own, and "My desktop" uses your own desktop picture. It stays when you
 change the style. Each style keeps its own accent color and lettering.
 Use the app's main look, at the end of that page, goes back to how the app starts.
@@ -40,13 +44,25 @@ Size: how large the app's own buttons, panels and words are, from 85 to 150 perc
 notes keep their size. In a small window the app grows only as far as there is room.
 
 ADD THINGS
-Add button                   note, checklist, roadmap, template, picture, link, file,
+Add button                   note, checklist, roadmap, table, template, picture, link, file,
                              paste, album, and a button for every app that is on.
                              More apps opens Connections
 Right-click empty space      the same, placed right there
 Template (in that menu)      a project with its first notes ready, 10 kinds
 Drop or Ctrl+V               pictures, files, folders, links and text from anywhere
 Folder (Add button)          a folder of this PC, as an album
+
+TABLES
+Add, Table puts one on the board; double-click it to write in it. Tab goes to the next cell,
+Enter to the next row. Row and Column put one in, move one or take one out.
+Columns that hold only amounts are added up in the last row; Total turns that off.
+Cells copied in Excel or another spreadsheet become a table when you paste them on the board.
+
+LINKS BETWEEN THINGS
+Click a note, file, picture, folder, link, table or project, press Links, and type the name of
+another thing on the board. A small mark with a number then shows on both. Click it to see what
+it links to and what links to it, to go there, or to take a link away. It works across projects
+on the same board.
 
 WRITING
 The buttons under a note you are writing make words bold or slanted, a line a heading or
@@ -95,6 +111,11 @@ phones, speakers, other PCs. Choose one and the music goes on there; the buttons
 the sound of the panel then belong to that device. Choose This PC to bring it back. Is one
 missing? Open Spotify on it and press Look again. Files of this PC always play here: in a mixed
 queue the device waits meanwhile. It needs Premium. When you close the app, the device plays on.
+When Spotify already plays on your phone or another device, the app notices it: the panel and
+the handle show the song and the device, and the buttons work there. Play here brings it to
+this PC, at the same place of the song. If you have a queue of your own in the panel, it stays,
+and a line above it says what plays elsewhere; click the line to see it, or press Play here.
+What you start from the board still plays on this PC, unless you chose another device yourself.
 Spotify plays whole songs with Premium. Without it you hear 30 seconds of each song.
 SoundCloud links play in the panel too, with SoundCloud's own buttons.
 The sound files are only read, never changed. Files that are only online are not downloaded.
@@ -109,18 +130,43 @@ opens in its own program by itself. When a video starts, the music pauses.
 The buttons for a video are in a low panel just under the picture, the same for files of this PC
 and for YouTube: the time, repeat, speed (each press is the next one), 10 seconds back, play, 10
 seconds on, the sound and the full screen. It goes away when the mouse rests. YouTube also has CC
-for subtitles, and the video before and the next one in a playlist. In a small window the speaker
+for subtitles, and the video before and the next one in a playlist. The button beside CC is the
+quality: each press is the next one, and the video goes on from its place a moment later. YouTube
+has the last word, so with a slow connection it can be less. Point at a button to read what it does. In a small window the speaker
 opens the slider for the sound. Drag the picture or the panel to move the window, and double-click
 the picture to fill the screen. Space plays and pauses, Left and Right move 10 seconds. Vimeo
 keeps its own buttons in the picture.
 On the whole screen every button floats by itself along the lower edge, with the time in the middle.
 The arrows that point in, at the lower right, lead back to the window. Close and the others are at
-the upper right. Nothing may lie on a film of YouTube, so it gets a little smaller while they show.
+the upper right. Nothing may lie on a film of YouTube, so it gets a little smaller while they show,
+and the room around it takes its colors.
 To resize any of these windows, pull at a side or a corner. Point at the window and marks
 show where. Films and pictures keep their shape.
 The player gets ready shortly after the app starts, so that videos open at once. To save
 memory instead: Menu, Settings, App, "Start videos at once", Off.
-Prefer everything outside? Menu, Settings, App, "Play in the app".
+Prefer everything outside? Menu, Settings, App, "Open in the app".
+
+TEXT, OFFICE, ZIP, CODE AND 3D FILES
+Double-click one on the board: it opens in a window like the ones above. Nothing else needs
+to be installed. Ctrl and the wheel make the contents larger or smaller.
+Text, Markdown   read and write. Markdown opens laid out; Edit shows the words with their signs.
+                 Save, or Ctrl+S, writes to the real file. Close asks when something is not
+                 saved yet. If the whole app closes first, your words are there the next time
+Word, Excel,     to read. "Edit in Word" opens the real program, and what you save there shows
+PowerPoint, CSV  here when you come back. The words, colors, tables and pictures are there, but
+                 pages are not divided, and charts are only marked. A complicated page can look
+                 different. Files with a password and the old .doc, .xls and .ppt open in
+                 their own program
+Zip              look inside, open what the app can show, and drag out only what you need: onto
+                 the board or into a folder. Ctrl or Shift+click chooses several. Take out asks
+                 for a folder. The zip file itself never changes. What you drag onto the board
+                 is copied to the app's own folder
+Code             to read, with colors and line numbers, for about 25 languages. Ctrl+F finds
+3D models        STL, OBJ and GLB. Drag to turn, the wheel comes closer, the right button moves
+                 it aside. The round arrow (R) lays it on another side, Space shows all of it
+Pictures         HEIC from a phone, SVG and TIFF go on the board as pictures. A Photoshop file
+                 (PSD) stays a file with a picture on its card, and opens in Photoshop
+All of this happens on this PC. Nothing is uploaded.
 
 EXPORT
 Export, at the bottom, saves what is open as a picture (PNG) or a PDF, also with a page
@@ -160,8 +206,28 @@ Click a picture, Shape       the same shapes for a picture, or the whole of it. 
 Settings                     the shape all your projects start with, and separate boards.
                              One board for everything stays the usual way
 
+TODAY (Ctrl+O)
+Opens at the right: today's events, what is late or due, and the projects you worked on last.
+Check things off there, or click a project to go on where you were.
+All boards, in its ... menu and in the one of the calendar, also shows what is on your other boards.
+
+TASKS (Ctrl+Shift+T, or Tasks at the bottom)
+Shows all checklists of a project, with those in the projects inside it, in three columns:
+To do, Doing and Done. Drag a task to another column, or right-click it for more. Done checks it
+off on the board too, and a task that is in Doing has a half-filled circle there.
+
+SEARCH (Ctrl+F)
+All boards        also looks at the boards that are not open, when you have more than one
+Inside files      deep search: the words in the PDFs, Word, Excel, PowerPoint, OpenDocument, e-book,
+                  web and text files on the board and in its folders. The first time it reads them,
+                  which can take a while; you can go on meanwhile. It shows the page of a PDF. Scanned
+                  pages are pictures and have no words, and files that are only online are not read.
+Both stay as you leave them. What was read stays on this PC and is never in a backup.
+
 DATES AND ARROWS
 Right-click a note           Due date. On a checklist, right-click a step to date just that step
+                             Time: type 16:00, 9 or 4:30 pm. Repeat: every day, weekday, week,
+                             2 weeks, month or year. Check it off and it moves to its next day
 Calendar (Ctrl+W)            your dates and events by day, week, month or year. Check things off,
                              right-click one to change its date. D, W, M and Y switch, and the
                              left and right keys turn the page
@@ -196,6 +262,7 @@ Ctrl+F  search by words or by date     Ctrl+,  settings
 Ctrl+N  new note     F2  edit          Delete  delete
 Ctrl+T  new from a template            Ctrl+H  what you did, day by day
 Ctrl+E  export        Ctrl+Q  the drawer
+Ctrl+O  today         Ctrl+Shift+T  tasks
 Ctrl+W  calendar      Ctrl+M  send to     Ctrl+L  tidy up
 Ctrl+J  music         Ctrl+C, X, V, D  copy, cut, paste, duplicate
 Alt+Left, Right  back, forward         Ctrl+B, I  bold, slanted
@@ -265,7 +332,7 @@ Folders     What is in a OneDrive, Google Drive or any other folder, as an album
             downloaded; the ones on this PC show what is in them, or the icon Windows gives them.
             Add, Folder puts one on the board, and so does dropping it there. Open it to see
             its files and the folders inside it; those open too, and Back goes up one level.
-            Double-click a file to open it in its own program. Open in Windows shows the
+            Double-click a file to open it. Open in Windows shows the
             folder in File Explorer. It works both ways: files you drop in or add with
             Add files are copied to the real folder, and Remove asks first and then moves
             the real file to the Recycle Bin. Only hide here leaves the file alone, and
@@ -292,7 +359,8 @@ Files you linked are not in it either, only where they are.
 REMINDERS (Menu, Settings, App)
 Once a day, at the hour you choose, Windows tells you what is due today. What is late is
 added to it, and is told once by itself if the PC was off that day. Click the message
-to open the week. It only works while the app is running, so there is "Start with
+to open the week. A task with a time is also told at that time; "At the time itself" turns that
+off. It only works while the app is running, so there is "Start with
 Windows" too: the app then waits next to the clock without opening a window. "Keep running
 when closed" lets it stay there after you close the window.
 Show me one now shows what it looks like. If nothing appears, look at Windows Settings,
@@ -344,6 +412,10 @@ Inter, Doto, Geist, Handjet, Silkscreen, Share Tech Mono, Michroma and Chakra Pe
 under the SIL Open Font License (Font licenses.txt).
 The app is built with .NET, Avalonia, SkiaSharp, HarfBuzz, ANGLE and Velopack.
 Calendars are read with Ical.Net (MIT License) and Noda Time (Apache License 2.0), names and
-covers in sound files with ATL (MIT License) and Ude (Mozilla Public License 1.1); see
-Other licenses.txt. The app icons are from Simple Icons (CC0). The names and logos belong to
+covers in sound files with ATL (MIT License) and Ude (Mozilla Public License 1.1), and PDFs with PdfPig (Apache
+License 2.0). Text is written with AvaloniaEdit (MIT License), Markdown read with Markdig (BSD
+License), amounts in Excel files shown with ExcelNumberFormat (MIT License), SVG drawn with
+Svg.Skia (MIT License) and SVG.NET (Ms-PL), and HEIC, TIFF and PSD read with Magick.NET and
+ImageMagick; see
+Other licenses.txt and Picture licenses.txt. The app icons are from Simple Icons (CC0). The names and logos belong to
 their owners, who do not endorse this app.

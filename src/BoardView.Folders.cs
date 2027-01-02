@@ -36,7 +36,7 @@ public sealed partial class BoardView
     {
         if (n.Kind == ElementKind.File && n.FilePath is { } f) return (f, System.IO.Path.GetFileName(f));
         if (n.Kind != ElementKind.Image || n.Media is not { } m) return null; var type = System.IO.Path.GetExtension(m); var name = n.FileName is { Length: > 0 } was ? was : n.Title is { Length: > 0 } t ? t : "Picture";
-        if (Pictures.Types.Contains(System.IO.Path.GetExtension(name).ToLowerInvariant())) name = System.IO.Path.GetFileNameWithoutExtension(name); return (System.IO.Path.Combine(Store.Media, m), name + type);
+        if (Pictures.IsPicture(name)) name = System.IO.Path.GetFileNameWithoutExtension(name); return (System.IO.Path.Combine(Store.Media, m), name + type);
     }
     /// Whether this card is a file or folder that really lies in the folder it is shown in.
     public static bool IsReal(Note n) => n.Parent is { } p && IsFolder(p) && n.Thing?.Of == Sets.Folder;
@@ -110,8 +110,8 @@ public sealed partial class BoardView
 
     // ---------- drawing ----------
 
-    static readonly string[] Pics = [".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".heic", ".svg", ".psd", ".tif", ".tiff", ".ico"], Films_ = [".mp4", ".mov", ".mkv", ".avi", ".webm", ".wmv", ".m4v"], Sounds = [".mp3", ".wav", ".flac", ".m4a", ".ogg", ".aac"], Words_ = [".txt", ".md", ".doc", ".docx", ".pdf", ".rtf", ".odt", ".html", ".csv", ".xlsx", ".pptx"];
-    static string SignOf(string name) { var e = System.IO.Path.GetExtension(name).ToLowerInvariant(); return Pics.Contains(e) ? "image" : Films_.Contains(e) ? "run" : Sounds.Contains(e) ? "music" : Words_.Contains(e) ? "page" : "file"; }
+    static readonly string[] Pics = [".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".heic", ".heif", ".svg", ".psd", ".tif", ".tiff", ".ico"], Films_ = [".mp4", ".mov", ".mkv", ".avi", ".webm", ".wmv", ".m4v"], Sounds = [".mp3", ".wav", ".flac", ".m4a", ".ogg", ".aac"], Words_ = [".txt", ".md", ".markdown", ".docm", ".xlsm", ".tsv", ".pptm", ".doc", ".docx", ".pdf", ".rtf", ".odt", ".html", ".csv", ".xlsx", ".pptx"];
+    internal static string SignOf(string name) { var e = System.IO.Path.GetExtension(name).ToLowerInvariant(); return Pics.Contains(e) ? "image" : Films_.Contains(e) ? "run" : Sounds.Contains(e) ? "music" : Playable.OfType(e) is { } kind && kind is Playable.Zip or Playable.Code or Playable.Solid ? kind == Playable.Zip ? "zip" : kind == Playable.Code ? "code" : "solid" : Words_.Contains(e) ? "page" : "file"; }
     internal static bool IsIcon(Note n) => n.Media?.StartsWith(Thumbnails.IconMark, StringComparison.Ordinal) == true;
 
     /// A file: what is in it when Windows can show that, or else its icon.

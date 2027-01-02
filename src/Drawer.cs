@@ -69,7 +69,7 @@ public static class Drawer
 
     // ---------- order ----------
 
-    public static string KindOf(Note n) => n.Album != null ? "Album" : n.IsProject ? "Project" : n.Film != null ? "Film" : n.Book != null ? "Book" : n.Kind switch { ElementKind.Image => "Picture", ElementKind.Link => "Link", ElementKind.File => "File", ElementKind.Checklist or ElementKind.Roadmap => "List", _ => "Note" };
+    public static string KindOf(Note n) => n.Album != null ? "Album" : n.IsProject ? "Project" : n.Film != null ? "Film" : n.Book != null ? "Book" : n.Kind switch { ElementKind.Image => "Picture", ElementKind.Link => "Link", ElementKind.File => "File", ElementKind.Checklist or ElementKind.Roadmap => "List", ElementKind.Table => "Table", _ => "Note" };
     static readonly (string Name, string[] Of)[] Kinds = [("Notes", ["Note", "List"]), ("Pictures", ["Picture"]), ("Links", ["Link", "Film", "Book"]), ("Files", ["File"]), ("Projects and albums", ["Project", "Album"])];
 
     /// by: 0 the newest first, under its day, 1 by what it is, 2 by name. One group alone has no heading.

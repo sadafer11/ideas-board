@@ -16,7 +16,7 @@ namespace IdeasBoard;
 sealed class Hud
 {
     readonly FloatWindow _of; readonly Control _body; readonly LayoutTransformControl _sized = new(); double _unit = 1; readonly DispatcherTimer _fade = new(DispatcherPriority.Normal) { Interval = TimeSpan.FromMilliseconds(15) };
-    public Window? Own { get; private set; } public bool On { get; private set; } = true; PixelPoint _at; bool _gone, _away; long _last;
+    public Window? Own { get; private set; } public bool On { get; private set; } = true; PixelPoint _at; bool _gone, _away; long _last, _begins; double _seen = 1;
 
     public Hud(FloatWindow of, Control body, bool own, bool top)
     {
@@ -37,14 +37,17 @@ sealed class Hud
 
     /// The window of a bar is never closed or hidden while the film is open: it only turns clear, and lets the pointer through.
     /// Hiding and showing it again and again left it empty now and then.
-    public void Show(bool on)
+    /// wait: so many milliseconds later, when the film first has to make room.
+    public void Show(bool on, int wait = 0)
     {
-        if (on == On || _gone) return; On = on; _body.IsHitTestVisible = on; if (on) Away(false); _last = Environment.TickCount64; _fade.Start(); Fade();
+        if (on == On || _gone) return; On = on; _begins = Environment.TickCount64 + (on ? wait : 0); _body.IsHitTestVisible = on; if (on) Away(false); _last = Environment.TickCount64; _fade.Start(); Fade();
     }
+    /// How long it takes, in milliseconds.
+    public const double Comes = 180, Goes = 240;
     void Fade()
     {
-        long now = Environment.TickCount64; double by = Math.Clamp((now - _last) / 130.0, 0, 1); _last = now; _body.Opacity = Math.Clamp(_body.Opacity + (On ? by : -by), 0, 1); _body.InvalidateVisual();
-        if (_body.Opacity == (On ? 1 : 0)) { _fade.Stop(); if (!On) Away(true); }
+        long now = Environment.TickCount64; if (now < _begins) { _last = now; return; } double by = Math.Clamp((now - _last) / (On ? Comes : Goes), 0, 1); _last = now; _seen = Math.Clamp(_seen + (On ? by : -by), 0, 1); _body.Opacity = _seen * _seen * (3 - 2 * _seen); _body.InvalidateVisual();
+        if (_seen == (On ? 1 : 0)) { _fade.Stop(); if (!On) Away(true); }
     }
     [DllImport("user32.dll")] static extern int SetWindowRgn(nint window, nint shape, bool draw);
     [DllImport("gdi32.dll")] static extern nint CreateRectRgn(int x, int y, int right, int bottom);
@@ -69,9 +72,42 @@ sealed class Hud
     public void Shape(double corner) { if (_body is EdgeBar b && b.Corner != corner) { b.Corner = corner; b.InvalidateVisual(); } }
     public void Place(PixelPoint at, Size size)
     {
-        if (Own is not { } w) return; if (Math.Abs(w.Width - size.Width) > 0.5 || Math.Abs(w.Height - size.Height) > 0.5 || double.IsNaN(w.Width)) { w.Width = size.Width; w.Height = size.Height; }
-        _at = at; if (w.Position != at && (!_away || OperatingSystem.IsWindows())) w.Position = at;
+        if (Own is not { } w) return; if (at != _at || size != _size) _tries = 0; (_at, _size) = (at, size);
+        // Right away and in one step. Left to the next layout, Windows now and then kept the size of the whole screen after the film had left it.
+        if (Actual(out var h, out var is_, out var inner)) { var (x, y) = Wanted(w, is_, inner); if (Off(is_, at, x, y)) SetWindowPos(h, 0, at.X, at.Y, x, y, 0x14); return; }
+        if (Math.Abs(w.Width - size.Width) > 0.5 || Math.Abs(w.Height - size.Height) > 0.5 || double.IsNaN(w.Width)) { w.Width = size.Width; w.Height = size.Height; }
+        if (w.Position != at && !_away) w.Position = at;
     }
+    Size _size; int _tries;
+    /// Whether it is not where it was put. Asked now and then, and a few times only: some systems do not let a window go everywhere.
+    public bool Astray
+    {
+        get
+        {
+            if (Own is not { } w || _gone || _size == default || _tries > 8) return false; bool off;
+            if (Actual(out _, out var is_, out var inner)) { var (x, y) = Wanted(w, is_, inner); off = Off(is_, _at, x, y); }
+            else off = !_away && w.IsVisible && (w.Position != _at || Math.Abs(w.ClientSize.Width - _size.Width) > 1.5 || Math.Abs(w.ClientSize.Height - _size.Height) > 1.5);
+            if (off) _tries++; else _tries = 0; return off;
+        }
+    }
+    (int, int) Wanted(Window w, Edges outer, Edges inner) { double s = w.RenderScaling; return ((int)Math.Round(_size.Width * s) + outer.R - outer.L - inner.R, (int)Math.Round(_size.Height * s) + outer.B - outer.T - inner.B); }
+    /// One point more or less is only rounding.
+    static bool Off(Edges now, PixelPoint at, int w, int h) => now.L != at.X || now.T != at.Y || Math.Abs(now.R - now.L - w) > 1 || Math.Abs(now.B - now.T - h) > 1;
+    bool Actual(out nint h, out Edges outer, out Edges inner)
+    {
+        h = 0; outer = inner = default; if (!OperatingSystem.IsWindows() || Own is not { IsVisible: true } w || w.TryGetPlatformHandle() is not { Handle: not 0 and var own }) return false; h = own; return GetWindowRect(own, out outer) && GetClientRect(own, out inner);
+    }
+    [StructLayout(LayoutKind.Sequential)] struct Edges { public int L, T, R, B; }
+    [DllImport("user32.dll")] static extern bool GetWindowRect(nint window, out Edges r); [DllImport("user32.dll")] static extern bool GetClientRect(nint window, out Edges r);
+    [DllImport("user32.dll")] static extern bool SetWindowPos(nint window, nint after, int x, int y, int w, int h, uint how);
+    /// Its bubbles as parts of this box on the screen: left, top, width and height from 0 to 1, and how round they are.
+    public IEnumerable<(double X, double Y, double W, double H, double Round)> Spots(PixelRect of)
+    {
+        if (Own is not { } w || _body is not Floating all || of.Width < 1 || of.Height < 1) yield break; double s = w.RenderScaling * _unit;
+        foreach (var b in all.All) { var r = b.Bounds; if (r.Width < 4 || r.X < 0) continue; yield return ((_at.X - of.X + r.X * s) / of.Width, (_at.Y - of.Y + r.Y * s) / of.Height, r.Width * s / of.Width, r.Height * s / of.Height, b.Around(r.Size) * _unit); }
+    }
+    /// What is behind its glass has changed.
+    public void Touch() { if (On && _body is Floating all) foreach (var b in all.All) b.InvalidateVisual(); }
     public PixelRect Box() => Own is { } w ? new(_at, PixelSize.FromSize(w.ClientSize, w.RenderScaling)) : _body.IsEffectivelyVisible ? new(_body.PointToScreen(default), PixelSize.FromSize(_body.Bounds.Size * _unit, _of.RenderScaling)) : default;
     /// Near one of its bubbles counts too, so that the way from the film to them does not make them go.
     public bool Holds(PixelPoint p)
@@ -98,7 +134,7 @@ sealed class EdgeBar : Decorator
             else { c.BeginFigure(new(0, 0), true); c.LineTo(new(w, 0)); c.LineTo(new(w, h - r)); Arc(c, new(w - r, h), r); c.LineTo(new(r, h)); Arc(c, new(0, h - r), r); }
             c.EndFigure(true);
         }
-        g.DrawGeometry(new ImmutableSolidColorBrush(Palette.Fade(Look.Glass ? Glass.Dye : Palette.Panel, Look.Liquid ? 0.72 : 0.88)), null, shape); double y = Top ? h - 0.5 : 0.5;
+        g.DrawGeometry(new ImmutableSolidColorBrush(Look.Flat ? Glass.Face : Palette.Fade(Look.Glass ? Glass.Dye : Palette.Panel, Look.Liquid ? 0.72 : 0.88)), null, shape); double y = Top ? h - 0.5 : 0.5;
         g.DrawLine(new ImmutablePen(new ImmutableSolidColorBrush(Palette.Fade(Palette.Edge, 0.55)), 1), new(0, y), new(w, y));
     }
     static void Arc(StreamGeometryContext c, Point to, double r) { if (r > 0) c.ArcTo(to, new Size(r, r), 0, false, SweepDirection.Clockwise); else c.LineTo(to); }

@@ -17,6 +17,8 @@ public sealed partial class MainWindow : Window
 {
     public const double BarHeight = 58;
     readonly BoardView _board;
+    /// Where the board is on the screen, for windows that show it through their glass.
+    internal PixelRect BoardBox => new(_board.PointToScreen(default), _board.PointToScreen(new Point(_board.Bounds.Width, _board.Bounds.Height)));
     readonly Canvas _overlay = new();
     readonly StackPanel _crumbs = new() { Orientation = Orientation.Horizontal, Spacing = 2 };
     readonly Pane _dock, _tools, _editor, _notice, _find, _more; readonly Border _brand;
@@ -86,26 +88,26 @@ public sealed partial class MainWindow : Window
         if (problem != null) { _mayBackup = false; Tell(problem + " Settings, Data has a copy of every day.", false, ("Open Backups", ShowBackups)); }
 
         _hint.Use(TextBlock.ForegroundProperty, "IbSoft"); _level.Use(TextBlock.ForegroundProperty, "IbInk"); _name.Use(TextBlock.ForegroundProperty, "IbInk"); _noticeText.Use(TextBlock.ForegroundProperty, "IbInk");
-        _overlay.Children.Add(_tools); _overlay.Children.Add(_editor); BuildDraw();
-        BuildSearch(); BuildLog(); BuildWeek(); BuildSettings(); BuildDrawer(); BuildSongs(); BuildMusic(); BuildPop(); BuildTour(); BuildPhoto(); _roller = new AlbumBar(_board) { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, IsVisible = false }; _map = new MiniMap(_board) { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 16, 18), IsVisible = false };
-        _frame.Children.AddRange([_board, _songs, _roller, _corner, _hint, _map, _drawerPill, _drawer, _overlay, _dock, _pens, _photo, _bar, _ringLayer, _handle, _tour, _notice, _ghosts, _shade, _popLayer]); foreach (var s in Sides) _frame.Children.Insert(_frame.Children.IndexOf(_tour), s.Box);
+        _overlay.Children.Add(_tools); _overlay.Children.Add(_editor); BuildDraw(); BuildTable();
+        BuildSearch(); BuildLog(); BuildWeek(); BuildDay(); BuildWork(); BuildSettings(); BuildDrawer(); BuildSongs(); BuildMusic(); BuildPop(); BuildTour(); BuildPhoto(); _roller = new AlbumBar(_board) { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, IsVisible = false }; _map = new MiniMap(_board) { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 16, 18), IsVisible = false };
+        _frame.Children.AddRange([_board, _songs, _roller, _corner, _hint, _map, _drawerPill, _drawer, _overlay, _work, _dock, _pens, _photo, _bar, _ringLayer, _handle, _tour, _notice, _ghosts, _shade, _popLayer]); foreach (var s in Sides) _frame.Children.Insert(_frame.Children.IndexOf(_tour), s.Box);
         // The player of YouTube is a window of Windows itself and keeps its own size, so it lies outside of what is made larger.
         _sized.Child = _frame; Content = _whole = new Grid { Children = { _music, _sized } };
         if (quick > 0) { SaveSoon(); Tell(QuickWords, true); }
 
-        _board.Writing = () => _editing != null || _popLayer.IsVisible;
+        _board.Writing = () => _editing != null || _tabling != null || _popLayer.IsVisible;
         _board.ViewChanged += Sync; _board.ViewChanged += CheckPhoto; _board.PictureRequested += n => { if (!ShowPhoto(n)) { if (n.Kind == ElementKind.File) TellLost(n); else Tell("This picture is no longer on this PC.", true); } };
         _board.EditRequested += StartEdit; _board.Refused += t => Tell(t, true); _board.TagRequested += SearchTag; _board.RuleRequested += a => ShowRule(a, null);
         _board.MenuRequested += ShowMenu; _board.AddRequested += ShowAdd; _board.FindRequested += SearchIn;
         _board.OpenRequested += OpenOutside; _board.FolderOpened += n => _ = ReadInto(n, true); _board.FolderRequested += n => { if (Sets.FolderOf(n) is { } f) OpenFolder(f); };
-        _board.ArrowMenuRequested += ShowArrowMenu;
-        _board.ContentChanged += SaveSoon; _board.Dropped += InAlbumNow; _board.MovedByMap += MovedNow;
+        _board.ArrowMenuRequested += ShowArrowMenu; _board.LinksRequested += (n, p) => ShowLinks(n, p);
+        _board.ContentChanged += SaveSoon; _board.ContentChanged += DayChanged; _board.ContentChanged += () => { if (WorkOpen) Dispatcher.UIThread.Post(FillWork); }; _board.CameBack += CameBack; _board.Dropped += InAlbumNow; _board.MovedByMap += MovedNow;
         _hush.Tick += (_, _) => { _hush.Stop(); _notice.IsVisible = false; };
         _save.Tick += (_, _) => { if (!_board.Busy) { _save.Stop(); SaveNow(); } };
-        _early.Tick += (_, _) => { if (_board.Busy || _editing != null) return; _early.Stop(); if (Settings.Now.PlayerReady && Settings.Now.PlayInside && _board.Has(Floats)) _music.Warm(); }; Opened += (_, _) => _early.Start();
+        _early.Tick += (_, _) => { if (_board.Busy || _editing != null) return; _early.Stop(); if (Settings.Now.PlayerReady && Settings.Now.PlayInside && _board.Has(Plays)) _music.Warm(); }; Opened += (_, _) => _early.Start();
         _warm.Tick += (_, _) => { if (SongsOpen && Environment.TickCount64 - _songsAt < 900) return; _warm.Stop(); _music.Warm(); };
         // What is being written is saved about every second, without waiting for the end of it.
-        _writing.Tick += (_, _) => { _writing.Stop(); if (_editing != null || _marking != null) SaveSoon(); };
+        _writing.Tick += (_, _) => { _writing.Stop(); if (_editing != null || _marking != null || _tabling != null) SaveSoon(); };
         foreach (var box in new[] { _title, _body, _url, _markBox }) box.TextChanged += (_, _) => { if ((_editing != null || _marking != null) && !_writing.IsEnabled) _writing.Start(); };
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
         // The side buttons work wherever the pointer is. A panel that lies over the board closes first.
@@ -115,7 +117,7 @@ public sealed partial class MainWindow : Window
             if (side == PointerUpdateKind.XButton1Pressed) { if (PutAway()) return; } else if (_photoOf != null) return;
             _board.SideButton(e.GetCurrentPoint(this).Properties);
         }, RoutingStrategies.Tunnel);
-        _board.AddHandler(PointerPressedEvent, (_, _) => { _board.PutsAway = _editing != null; FinishEdit(true); }, RoutingStrategies.Tunnel);
+        _board.AddHandler(PointerPressedEvent, (_, _) => { _board.PutsAway = _editing != null || _tabling != null; FinishEdit(true); }, RoutingStrategies.Tunnel);
         PrepareDrop(); PrepareFolders(); _look.Tick += (_, _) => LookAgain();
         Closing += (_, e) => { _board.CancelLift(); FinishEdit(true); _save.Stop(); SaveNow(); CloseFloats(); _music.Leave(); if (StepBack(e)) return; if (_tray != null) _tray.IsVisible = false; Toast.Away(); };
         Opened += (_, _) => { if (_opened) return; _opened = true; SeeThrough(); _board.Focus(); PaintFrame(); StartFilms(); if (!_quiet) { StartConnections(); ShowTray(); } StartCare(); if (Store.Fresh) StartTour(); };
@@ -159,7 +161,7 @@ public sealed partial class MainWindow : Window
     void SaveSoon() { _save.Stop(); _save.Start(); }
     bool SaveNow()
     {
-        try { _board.RememberView(); _board.File.Dark = Palette.Dark; Drawer.Save(); Action save = () => Store.Save(_board.File); if (_editing is { } n) save = () => Typing.With(n, Typing.Of(n, _title.Text, _body.Text, _url.Text), () => Store.Save(_board.File)); else if (_marking is { } m) save = () => Typing.With(m, _markBox.Text, () => Store.Save(_board.File)); save(); Drawer.Saved(); Activity.Save(); Trash.Save(); Films.Save(); Books.Save(); Sets.Save(); Templates.Save(); Settings.Now.Save(); return true; }
+        try { _board.RememberView(); _board.File.Dark = Palette.Dark; Drawer.Save(); Action save = () => Store.Save(_board.File); if (_tabling is { } tn) { var (title, table) = TableNow(); save = () => { var was = (tn.Title, tn.Table); (tn.Title, tn.Table) = (title, table); try { Store.Save(_board.File); } finally { (tn.Title, tn.Table) = was; } }; } else if (_editing is { } n) save = () => Typing.With(n, Typing.Of(n, _title.Text, _body.Text, _url.Text), () => Store.Save(_board.File)); else if (_marking is { } m) save = () => Typing.With(m, _markBox.Text, () => Store.Save(_board.File)); save(); Drawer.Saved(); Activity.Save(); Trash.Save(); Films.Save(); Books.Save(); Sets.Save(); Templates.Save(); Settings.Now.Save(); return true; }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         { Tell("Your last change could not be saved: " + e.Message); return false; }
     }
@@ -215,7 +217,7 @@ public sealed partial class MainWindow : Window
     readonly DispatcherTimer _warm = new() { Interval = TimeSpan.FromMilliseconds(350) }; Note? _warmFor;
     void Sync()
     {
-        if (_board.Selected is { } one && one != _warmFor) { _warmFor = one; if (Settings.Now.PlayInside && one.Kind is ElementKind.Link or ElementKind.File && Floats(one)) { _warm.Stop(); _warm.Start(); } }
+        if (_board.Selected is { } one && one != _warmFor) { _warmFor = one; if (Settings.Now.PlayInside && one.Kind is ElementKind.Link or ElementKind.File && Plays(one)) { _warm.Stop(); _warm.Start(); } }
         var path = new List<Note>();
         for (Note? n = _board.Current; n != null; n = n.Parent) path.Insert(0, n);
         var text = string.Join("\n", path.Select(n => n.Id + n.Title));
@@ -235,23 +237,23 @@ public sealed partial class MainWindow : Window
             }
         }
         _hint.Text = Drawing ? "Right-drag to move the board, Esc when you are done" : _board.Linking ? "Click the note it goes to, or an empty spot for a new one" : _board.Current.Parent == null ? "Right-click to add something" : _board.Current.Album != null ? "Scroll to see more, click outside to close" : "Esc or scroll back to go out";
-        _map.Refresh(); _roller.Refresh(); PlaceMusic(); PlaceSongs(); PlacePage();
+        _map.Refresh(); _roller.Refresh(); PlaceMusic(); PlaceSongs(); PlacePage(); if (WorkOpen && !_board.Busy && WorkAt is { HasSteps: false } worked && worked != _board.Current) CloseWork(); PlaceWork();
         _hint.IsVisible = !_map.IsVisible && Bounds.Width > (Drawing ? 1500 : 1240) && _dock.Bounds.Width < Bounds.Width - 640 && _board.IsFree(_hint.Bounds);
 
         _level.Text = _board.ZoomPercent; if (_board.Current.Album != null) _hint.IsVisible = false; FitBars();
         // These stand on the board itself, so they hide the dots behind them.
         var on = _board.Current; while (on.Album != null) on = on.Parent!; var ground = new SolidColorBrush(Look.Glass || !Wall.IsPlain(Settings.Now.WallNow) ? Colors.Transparent : on.Parent == null ? Palette.Root : Palette.Board(on));
-        if (BoardView.Solid < 1) _hint.IsVisible = false; if (BoardView.Solid < 1) ground = new SolidColorBrush(Palette.Fade(Palette.Panel, 0.6)); _hint.Background = ground; _brand.Background = ground; _brand[!Border.CornerRadiusProperty] = Rounds.Of(Rounds.Item); _brand.IsVisible = true;
+        if (BoardView.Solid < 1) _hint.IsVisible = false; if (BoardView.Solid < 1) ground = new SolidColorBrush(Palette.Fade(Palette.Panel, 0.6)); if (_hint.Background is not SolidColorBrush { Color: var had } || had != ground.Color) _hint.Background = _brand.Background = ground; _brand[!Border.CornerRadiusProperty] = Rounds.Of(Rounds.Item); _brand.IsVisible = true;
         if (Drawing && !_board.CanDraw) { _board.Tool = Tool.None; _pens.IsVisible = false; _dock.IsVisible = true; }
         var s = _board.Selected; var several = _board.Picked; var drawn = _board.PickedMark;
-        bool show = s != null && s.Parent == _board.Current && !_board.Busy && _editing == null && !_popLayer.IsVisible && !_board.Linking;
-        if (drawn != null && !_board.Busy && _editing == null && _marking == null && !_popLayer.IsVisible)
+        bool show = !WorkOpen && s != null && s.Parent == _board.Current && !_board.Busy && _editing == null && !_popLayer.IsVisible && !_board.Linking;
+        if (drawn != null && !_board.Busy && _editing == null && _marking == null && _tabling == null && !_popLayer.IsVisible)
         {
             if (_toolsMark != drawn) BuildMarkTools(drawn); _tools.IsVisible = true; _tools.Measure(Size.Infinity); var r = _board.MarkRect(drawn).Inflate(6); var z = _tools.DesiredSize; double y = r.Y - z.Height - 10;
             if (y < BarHeight + 4) y = r.Bottom + 12; Canvas.SetLeft(_tools, Clamp(r.Center.X - z.Width / 2, 10, _board.Free - z.Width - 10)); Canvas.SetTop(_tools, Clamp(y, BarHeight + 4, _board.Bounds.Height - z.Height - 84));
             _tools.IsVisible = new Rect(_board.Bounds.Size).Intersects(r); return;
         }
-        if (_marking != null) PlaceMarkBox();
+        if (_marking != null) PlaceMarkBox(); if (_tabling != null) { PlaceTable(); show = false; }
         if (show)
         {
             if (_toolsFor != s || _toolsParent != s!.Parent || _toolsCount != several.Count) BuildTools(several);
@@ -282,7 +284,7 @@ public sealed partial class MainWindow : Window
     {
         if (n.MirrorOf != null) { _board.Reveal(_board.Real(n)); return; }
         if (n.Shelf?.Of.StartsWith(BoardView.TodoList, StringComparison.Ordinal) == true) { Tell("These tasks live in Todoist, so change them there. Checking them off works from here.", true, ("Open Todoist", () => Start("https://app.todoist.com"))); return; }
-        FinishEdit(true); ClosePop();
+        FinishEdit(true); ClosePop(); if (n.Table != null) { StartTable(n, isNew); return; }
         _editing = n; _editingNew = isNew;
         (_title.PlaceholderText, _body.PlaceholderText) = n.Kind switch
         {
@@ -314,7 +316,7 @@ public sealed partial class MainWindow : Window
 
     void FinishEdit(bool keep)
     {
-        FinishMark(); if (_editing is not { } n) return;
+        FinishMark(); FinishTable(keep); if (_editing is not { } n) return;
         _editing = null; _editor.IsVisible = false;
         var typed = (_url.Text ?? "").Trim(); var (title, body, items, url) = Typing.Of(n, _title.Text, _body.Text, typed);
         if (n.Kind == ElementKind.Link && typed != "" && Web.Address(typed) == null) Tell("“" + typed + "” does not look like a web address.");
@@ -341,7 +343,7 @@ public sealed partial class MainWindow : Window
         if (SongsOpen && _photoOf == null && _editing == null && !_tour.IsVisible && !(_side != null && _side != _musicSide && (e.Key == Key.Escape || _side.Box.IsKeyboardFocusWithin))) { e.Handled = true; if (SongKey(e, ctrl)) return; e.Handled = false; }
         if (_photoOf != null && !ctrl && !e.KeyModifiers.HasFlag(KeyModifiers.Alt)) { PhotoKey(e); return; } if (_photoOf != null) ClosePhoto();
         if (_tour.IsVisible && _editing == null && e.Key is Key.Escape or Key.Enter) { if (e.Key == Key.Escape) EndTour(); else NextTour(); e.Handled = true; return; }
-        if (_marking != null) return;
+        if (_marking != null) return; if (_tabling != null) { if (e.Key == Key.Escape || ctrl && e.Key == Key.Enter) { FinishTable(true); e.Handled = true; } return; }
         if (_editing != null)
         {
             if (e.Key == Key.Escape || (ctrl && e.Key == Key.Enter)) { FinishEdit(true); e.Handled = true; }
@@ -351,9 +353,11 @@ public sealed partial class MainWindow : Window
         }
         e.Handled = true;
         if (e.Key == Key.Escape && _side != null && _side != _musicSide) { PutAway(); return; }
+        if (WorkOpen && e.Key == Key.Escape) { CloseWork(); return; } if (WorkOpen && !ctrl && e.Key != Key.F1) { e.Handled = false; return; }
+        if (_settings.Box.IsKeyboardFocusWithin && ctrl && e.Key == Key.F && !_connections) { Seek(!_seeking); FillSettings(); return; }
         // Inside the settings, plain keys belong to the control in use.
         if (_musicBox.IsKeyboardFocusWithin && !ctrl && e.Key is not (Key.F1 or Key.F2)) { if (e.Key == Key.Escape) { if (_mFind.IsFocused && !string.IsNullOrEmpty(_mFind.Text)) _mFind.Text = ""; else _board.Focus(); return; } if (e.Key == Key.Space && !_mFind.IsFocused) { MusicFlip(); return; } e.Handled = false; return; }
-        if (!ctrl && (InSide(_log) || InSide(_week)) && e.Key is not (Key.F1 or Key.Home)) { e.Handled = false; return; }
+        if (!ctrl && (InSide(_log) || InSide(_week) || InSide(_day)) && e.Key is not (Key.F1 or Key.Home)) { e.Handled = false; return; }
         if (_settings.Box.IsKeyboardFocusWithin && (!ctrl || FocusManager?.GetFocusedElement() is TextBox)) { e.Handled = false; return; }
         switch (e.Key)
         {
@@ -369,11 +373,12 @@ public sealed partial class MainWindow : Window
             case Key.Home: _board.FlyTo(_board.Root); break;
             case Key.F when ctrl: ShowSearch(); break;
             case Key.OemComma when ctrl: ToggleSettings(); break;
-            case Key.W when ctrl: ShowWeek(); break;
+            case Key.W when ctrl: ShowWeek(); break; case Key.O when ctrl: ToggleDay(); break;
             case Key.M when ctrl && _board.Selected != null: ShowSend(_board.Picked); break;
             case Key.L when ctrl: ShowTidy(_board.Current, _board.Picked is { Count: > 1 } some ? some : null); break;
             case Key.J when ctrl: ToggleMusic(); break; case Key.Q when ctrl: ToggleDrawer(); break; case Key.MediaPlayPause: MusicFlip(); break; case Key.MediaNextTrack: _music.Next(); break; case Key.MediaPreviousTrack: _music.Back(); break;
             case Key.E when ctrl: ShowExport(_board.Selected is { IsProject: true } sel ? sel : Here_); break;
+            case Key.T when ctrl && shift: ToggleWork(); break;
             case Key.T when ctrl: ShowTemplates(null); break;
             case Key.H when ctrl: ShowLog(); break;
             case Key.N when ctrl: _board.Begin(ElementKind.Text); break;

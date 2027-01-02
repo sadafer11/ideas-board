@@ -4,8 +4,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/IdeasBoard.csproj)
 rm -rf out; mkdir -p out/tools
+# Not compressed: the app opens in less than half the time and needs about 100 MB less memory. The installer is compressed anyway.
 dotnet publish src -c Release -r win-x64 --self-contained -o out/app \
-  -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:PublishReadyToRun=true
+  -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=false -p:PublishReadyToRun=true
 rm -f out/app/*.pdb
 cp package/*.txt out/app/
 # Keep this the same version as the Velopack package in src/IdeasBoard.csproj.

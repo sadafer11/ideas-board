@@ -62,7 +62,7 @@ public sealed partial class MainWindow
     async Task KeepFiles(IEnumerable<string?> paths)
     {
         var list = await FromFiles(paths); Keep(list);
-        foreach (var n in list.Where(n => n.Kind == ElementKind.File && System.IO.File.Exists(n.FilePath))) if (await Thumbnails.Of(n.FilePath!) is { } preview) _board.SetPreview(n.Id, preview);
+        foreach (var n in list.Where(n => n.Kind == ElementKind.File && System.IO.File.Exists(n.FilePath))) if (await Thumbnails.Any(n.FilePath!) is { } preview) _board.SetPreview(n.Id, preview);
     }
     /// New things go straight into the drawer.
     void Keep(IReadOnlyList<Note> list)
@@ -210,7 +210,7 @@ sealed class DrawerFace(Note n) : Control
         bool plain = n.Color == 0 && n.CustomHue == null; var ground = plain ? Palette.Fade(Palette.Ink, Palette.Dark ? 0.08 : 0.06) : Palette.Mix(Palette.Panel, Palette.Card(n), Palette.Dark ? 0.6 : 0.75);
         g.DrawRectangle(new SolidColorBrush(ground), null, new RoundedRect(box, corner)); var ink = plain ? Palette.Ink : Palette.Ink;
         string words = n.IsProject || n.Kind is ElementKind.Image or ElementKind.Link or ElementKind.File ? "" : n.Items is { Count: > 0 } steps ? string.Join("\n", steps.Take(4).Select(s => (s.Done ? "● " : "○ ") + s.Text)) : n.Body != "" ? Rich.Plain(n.Body) : n.Title;
-        if (words == "" || small) { double z = small ? 17 : 22; DotIcon.Draw(g, n.Album != null ? "album" : n.IsProject ? "board" : n.Kind switch { ElementKind.Image => "image", ElementKind.Link => n.Film != null ? "film" : "link", ElementKind.File => "file", ElementKind.Checklist => "check", ElementKind.Roadmap => "road", _ => "text" }, new Rect(box.Center.X - z / 2, box.Center.Y - z / 2, z, z), Palette.Fade(ink, 0.8), Palette.Accent); return; }
+        if (words == "" || small) { double z = small ? 17 : 22; DotIcon.Draw(g, n.Album != null ? "album" : n.IsProject ? "board" : n.Kind switch { ElementKind.Image => "image", ElementKind.Link => n.Film != null ? "film" : "link", ElementKind.File => "file", ElementKind.Checklist => "check", ElementKind.Roadmap => "road", ElementKind.Table => "table", _ => "text" }, new Rect(box.Center.X - z / 2, box.Center.Y - z / 2, z, z), Palette.Fade(ink, 0.8), Palette.Accent); return; }
         using var t = new TextLayout(words, new Typeface(Look.Text), 11.5, new SolidColorBrush(Palette.Fade(ink, 0.9)), TextAlignment.Left, TextWrapping.Wrap, TextTrimming.CharacterEllipsis, maxWidth: box.Width - 20, maxHeight: box.Height - 18, lineHeight: 15); t.Draw(g, new Point(10, 9));
     }
 }

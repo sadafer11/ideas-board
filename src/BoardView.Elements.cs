@@ -69,7 +69,7 @@ public sealed partial class BoardView
     {
         if (Busy) return;
         var n = new Note { Kind = kind };
-        if (n.HasSteps) n.Items = new();
+        if (n.HasSteps) n.Items = new(); if (kind == ElementKind.Table) { n.Table = Tables.Empty(); n.W = 420; }
         AddElements([n], at ?? FreeSpot(), false, at == null);
         if (n.Parent == Current) EditRequested?.Invoke(n, true);
     }
@@ -129,14 +129,10 @@ public sealed partial class BoardView
     {
         n = Real(n); if (n.Items == null || i >= n.Items.Count) return;
         Push(Snapshot());
-        var items = n.Items!; bool on = !items[i].Done;
-        // On a roadmap, reaching a step means the ones before it are done, and going back undoes the ones after.
-        if (n.Kind == ElementKind.Roadmap) for (int k = 0; k < items.Count; k++) { if (on && k <= i) items[k].Done = true; if (!on && k >= i) items[k].Done = false; }
-        else items[i].Done = on;
-        Forget(n);
+        var items = n.Items!; bool on = !items[i].Done; var next = Dues.Check(n, items[i], on, Dues.Today); Forget(n);
         if (items[i].Id != null) StepTicked?.Invoke(n, items[i], on);
         if (on) Activity.Add("checked", n, items[i].Text); else Activity.Add("edited", n);
-        Changed(n);
+        Changed(n); if (next is { } day) CameBack?.Invoke(items[i].Due == day ? items[i].Text : Search.TitleOf(n), day);
     }
 
     static void Forget(Note n) { if (n.Text is { } t) { t.Title?.Dispose(); t.Title = null; } }
@@ -148,17 +144,17 @@ public sealed partial class BoardView
         var ids = new Dictionary<string, string>();
         void Fresh(Note k) { var was = k.Id; k.Id = Guid.NewGuid().ToString("N"); k.MirrorOf = null; k.Created = k.Modified = DateTimeOffset.Now; ids[was] = k.Id; if (Sets.FolderOf(k) == null) k.Shelf = null; k.Items?.ForEach(i => i.Id = null); foreach (var x in k.Children) Fresh(x); }
         // Arrows inside the copy go between the copies.
-        void Lead(Note k) { k.Arrows?.RemoveAll(a => !ids.ContainsKey(a.To)); k.Arrows?.ForEach(a => a.To = ids[a.To]); if (k.Arrows?.Count == 0) k.Arrows = null; foreach (var x in k.Children) Lead(x); }
+        void Lead(Note k) { k.Arrows?.RemoveAll(a => !ids.ContainsKey(a.To)); k.Arrows?.ForEach(a => a.To = ids[a.To]); if (k.Arrows?.Count == 0) k.Arrows = null; if (k.Links != null) k.Links = k.Links.Select(l => ids.GetValueOrDefault(l, l)).ToList(); foreach (var x in k.Children) Lead(x); }
         Fresh(c); Lead(c); c.Link(); MeasureAll(c);
         return c;
     }
 
     public void Open(Note n)
     {
-        if (n.MirrorOf != null && n.Kind is ElementKind.Text or ElementKind.Checklist or ElementKind.Roadmap) { Reveal(Real(n)); return; }
+        if (n.MirrorOf != null && n.Kind is ElementKind.Text or ElementKind.Checklist or ElementKind.Roadmap or ElementKind.Table) { Reveal(Real(n)); return; }
         switch (n.Kind)
         {
-            case ElementKind.Checklist or ElementKind.Roadmap: EditRequested?.Invoke(n, false); break;
+            case ElementKind.Checklist or ElementKind.Roadmap or ElementKind.Table: EditRequested?.Invoke(n, false); break;
             case ElementKind.Image: PictureRequested?.Invoke(n); break;
             case ElementKind.Link or ElementKind.File: OpenRequested?.Invoke(n); break;
             case ElementKind.Text when n.Album != null: ToggleAlbum(n); break;
@@ -277,7 +273,7 @@ public sealed partial class BoardView
         int when = n.Due == null && n.Items?.Any(i => i.Due != null) != true ? 0 : Dues.Today.DayNumber * 2 + (n.DueDone ? 1 : 0) + (n.Due?.DayNumber ?? 0) * 4096;
         var key = (n.Title, n.Body, n.W, project, lit, Look.Version + when, progress.Done, progress.All, project || n.Parent?.Album != null ? 0 : n.Least, n.Tags == null ? null : string.Join(' ', n.Tags));
         if (t.Title != null && t.Key == key) return t;
-        t.Title?.Dispose(); t.Body?.Dispose(); t.Side?.Dispose(); t.Extra?.Dispose(); t.Due?.Dispose(); t.Due = null; t.Tags?.Dispose(); t.Tags = null; t.TagParts = null; foreach (var row in t.Rows) row.Text.Dispose();
+        t.Title?.Dispose(); t.Body?.Dispose(); t.Side?.Dispose(); t.Extra?.Dispose(); t.Due?.Dispose(); t.Due = null; t.Tags?.Dispose(); t.Tags = null; t.TagParts = null; foreach (var row in t.Rows) row.Text.Dispose(); foreach (var cell in t.Cells) cell.Text.Dispose(); t.Cells.Clear(); t.Across.Clear(); t.Down.Clear(); t.Summed = false;
         t.Body = t.Side = t.Extra = null; t.Rows.Clear(); foreach (var bar in t.Bars) { bar.Name.Dispose(); bar.Count.Dispose(); } t.Bars.Clear(); t.PicH = t.Left = 0; t.Links = null; t.Key = key;
         bool named = n.Title.Length > 0 || !n.Holds;
         string title = Search.TitleOf(n); bool body = !string.IsNullOrWhiteSpace(n.Body);
@@ -290,7 +286,7 @@ public sealed partial class BoardView
             t.Title = new TextLayout(title, ProjectFace, size, ink, TextAlignment.Center, TextWrapping.Wrap, TextTrimming.CharacterEllipsis, maxWidth: w, maxLines: 3, lineHeight: 27);
             if (body) t.Body = new TextLayout(Rich.Plain(n.Body), TextFace, 12, soft, TextAlignment.Center, TextWrapping.Wrap, TextTrimming.CharacterEllipsis, maxWidth: w, maxLines: 3, lineHeight: 16);
             if (progress.All > 0) t.Side = new TextLayout($"{progress.Done}/{progress.All}", ButtonFace, 13, soft, TextAlignment.Center, maxWidth: w, lineHeight: 17);
-            if (n.Due is { } by) { bool ok = Dues.IsDone(n); t.Due = new TextLayout(Dues.Say(by, ok), ButtonFace, 13, Dues.Presses(by, ok) ? B(Palette.Accent) : soft, TextAlignment.Center, maxWidth: w, lineHeight: 18); }
+            if (n.Due is { } by) { bool ok = Dues.IsDone(n); t.Due = new TextLayout(Dues.Say(by, ok, n.DueAt, n.Again), ButtonFace, 13, Dues.Presses(by, ok) ? B(Palette.Accent) : soft, TextAlignment.Center, maxWidth: w, lineHeight: 18); }
             if (n.Tags is { Count: > 0 } marked) t.Tags = Tags.Lay(marked, w, ButtonFace, 12, TextAlignment.Center, out t.TagParts);
             t.Width = Math.Min(w, Math.Max(t.Title.WidthIncludingTrailingWhitespace, t.Body?.WidthIncludingTrailingWhitespace ?? 0));
             t.Height = t.Title.Height + (t.Body == null ? 0 : t.Body.Height + 5) + (t.Side == null ? 0 : t.Side.Height + 4) + (t.Due?.Height ?? 0) + (t.Tags?.Height ?? 0);
@@ -312,7 +308,8 @@ public sealed partial class BoardView
             side = t.Side.WidthIncludingTrailingWhitespace + 10;
         }
         t.Title = new TextLayout(title, TitleFace, 16, ink, TextAlignment.Left, TextWrapping.Wrap, TextTrimming.CharacterEllipsis, maxWidth: Math.Max(20, wide - t.Left - side), maxLines: n.IsCard || n.Thing != null ? 2 : 3, lineHeight: 21);
-        double titleY = y; y += t.Title.Height;
+        if (n.Table != null && n.Title == "") { t.Title.Dispose(); t.Title = new TextLayout("", TitleFace, 16, ink); t.Left = 0; }   // it says what it is by itself
+        double titleY = y; if (n.Table == null || n.Title != "") y += t.Title.Height + (n.Table != null ? 7 : 0);
         if (n.Film is { } film) y = MeasureFilm(film, t, wide, y, soft);
         else if (n.Book is { } book) y = MeasureBook(book, t, wide, y, soft);
         else if (n.Thing is { } thing && n.Kind == ElementKind.Link) y = MeasureThing(thing, t, wide, y, soft);
@@ -324,6 +321,7 @@ public sealed partial class BoardView
             t.BodyY = y + 2; y += t.Body.Height + 2;
             if (n.Kind == ElementKind.File && !IsTile(n)) y = Math.Max(y, titleY + 40);
         }
+        else if (n.Table is { } table) y = MeasureTable(table, t, wide, y, ink, soft, text);
         else if (n.HasSteps)
         {
             bool road = n.Kind == ElementKind.Roadmap; int now = road ? n.Items!.FindIndex(i => !i.Done) : -1, k = 0;
@@ -331,7 +329,7 @@ public sealed partial class BoardView
             {
                 y += road ? 9 : 6;
                 bool quiet = i.Done || (road && k != now);
-                bool now2 = i.Due is { } dd && Dues.Presses(dd, i.Done); string words = i.Due is { } on ? i.Text + "  " + Dues.Say(on, i.Done).Replace(' ', '\u00A0') : i.Text;
+                bool now2 = i.Due is { } dd && Dues.Presses(dd, i.Done); string words = i.Due is { } on ? i.Text + "  " + Dues.Say(on, i.Done, i.At, i.Again) : i.Text;
                 var part = i.Due == null ? null : new[] { new Avalonia.Utilities.ValueSpan<TextRunProperties>(i.Text.Length, words.Length - i.Text.Length, new GenericTextRunProperties(ButtonFace, 12, null, now2 ? B(Palette.Accent) : soft)) };
                 var row = new TextLayout(words, k == now ? TitleFace : TextFace, 14, quiet ? soft : text, TextAlignment.Left, TextWrapping.Wrap, TextTrimming.None,
                     textDecorations: i.Done && !road ? TextDecorations.Strikethrough : null, maxWidth: Math.Max(20, wide - RowLeft), lineHeight: 19, textStyleOverrides: part);
@@ -352,7 +350,7 @@ public sealed partial class BoardView
         if (n.Due is { } due)
         {
             bool ok = Dues.IsDone(n);
-            t.Due = new TextLayout(Dues.Say(due, ok), ButtonFace, 12.5, Dues.Presses(due, ok) ? B(Palette.Accent) : soft, TextAlignment.Left, TextWrapping.NoWrap, lineHeight: 17);
+            t.Due = new TextLayout(Dues.Say(due, ok, n.DueAt, n.Again), ButtonFace, 12.5, Dues.Presses(due, ok) ? B(Palette.Accent) : soft, TextAlignment.Left, TextWrapping.Wrap, maxWidth: wide - 15, lineHeight: 17);
             t.DueY = y + 6; y += t.Due.Height + 6;
         }
         if (n.Tags is { Count: > 0 } tags) { t.Tags = Tags.Lay(tags, wide, ButtonFace, 12.5, TextAlignment.Left, out t.TagParts); t.TagsY = y + 5; y += t.Tags.Height + 5; }
@@ -368,7 +366,7 @@ public sealed partial class BoardView
         double top = Pad + (t.PicH > 0 ? t.PicH + 8 : 0); bool lit = t.Key.Item5; var led = Palette.Led(n);
         if (IsTile(n)) { }
         else if (n.Kind == ElementKind.File) DotIcon.Draw(g, n.Body == "Folder" ? "folder" : "file", new Rect(Pad, top + 3, 28, 28), led, Palette.Accent);
-        else if (lit) g.DrawEllipse(B(led), null, new Point(Pad + 4.5, top + 10.5), 4.5, 4.5);
+        else if (lit && !(n.Table != null && n.Title == "")) g.DrawEllipse(B(led), null, new Point(Pad + 4.5, top + 10.5), 4.5, 4.5);
         t.Title!.Draw(g, new Point(Pad + t.Left, top));
         t.Side?.Draw(g, new Point(t.Width - Pad - t.Side.WidthIncludingTrailingWhitespace, top));
         t.Body?.Draw(g, new Point(Pad + (n.Kind == ElementKind.File ? t.Left : 0), t.BodyY));
@@ -380,19 +378,22 @@ public sealed partial class BoardView
             if (ok) g.DrawEllipse(ink, null, at, 4, 4); else g.DrawEllipse(null, new ImmutablePen((IImmutableBrush)ink, 1.4), at, 3.6, 3.6);
             t.Due.Draw(g, new Point(Pad + 15, t.DueY));
         }
+        if (n.Table != null) DrawTable(g, t, n.Color == 0 && n.CustomHue == null ? Palette.Ink : led);
         t.Tags?.Draw(g, new Point(Pad, t.TagsY));
         t.Extra?.Draw(g, new Point(Pad + t.ExtraX, t.ExtraY));
         DrawBars(g, n, t);
         if ((n.Film?.MyRating ?? n.Book?.MyRating) is { } mine) DrawRating(g, mine, Pad, t.ExtraY + 8.5);
 
-        bool road = n.Kind == ElementKind.Roadmap, waiting = true; Point? before = null;
+        bool road = n.Kind == ElementKind.Roadmap, waiting = true; Point? before = null; int step = 0;
         foreach (var (text, y, done) in t.Rows)
         {
+            bool doing = !road && n.Items is { } steps && step < steps.Count && steps[step].Doing; step++;
             text.Draw(g, new Point(Pad + RowLeft, y));
             var at = new Point(Pad + 7, y + 9.5);
             if (road && before is { } b)
                 if (Look.Glass) g.DrawLine(new ImmutablePen((IImmutableBrush)B(done ? led : Palette.Fade(Palette.SoftInk, 0.4)), 1.4), new Point(at.X, b.Y + 8), new Point(at.X, at.Y - 8)); else for (double d = b.Y + 10; d < at.Y - 8; d += 4.2) g.DrawEllipse(B(done ? led : Palette.Fade(Palette.SoftInk, 0.5)), null, new Point(at.X, d), 0.9, 0.9);
             if (done) g.DrawEllipse(B(led), null, at, 5.5, 5.5);
+            else if (doing) DrawStage(g, Stage.Doing, at, 6, led);
             else if (road && waiting) { waiting = false; g.DrawEllipse(B(Palette.Accent), null, at, 2.6, 2.6); g.DrawEllipse(null, new ImmutablePen(new ImmutableSolidColorBrush(Palette.Accent), 1.6), at, 6, 6); }
             else g.DrawEllipse(null, new ImmutablePen(new ImmutableSolidColorBrush(Palette.Mix(Palette.SoftInk, Palette.Root, 0.2)), 1.4), at, 5.3, 5.3);
             before = at;
