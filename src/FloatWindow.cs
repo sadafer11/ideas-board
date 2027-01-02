@@ -117,7 +117,8 @@ public sealed class FloatWindow : Window
         bool show = Framed || _moving && _bar.On || !_moving && (now < _until || _ours && !_here || _time.Held || _volume.Held || over && (on || _paused || now - _still < 3)); if (show) _left = now;
         // A moment longer, so that a hand that slips off does not lose them.
         else show = _bar.On && !over && now - _left < 0.9;
-        if (show && !_bar.On) Arrange_();
+        // Leaving the whole screen takes Windows a moment, and it does not tell of every step.
+        if (show && !_bar.On || !_moving && !Framed && WindowState != WindowState.Minimized && (me != _boxed || _bar.Astray || _deck?.Astray == true)) Arrange_();
         // A film that makes room begins with that, and its buttons come a moment later.
         int wait = FromWeb && WindowState != WindowState.Normal ? 90 : 0; _bar.Show(show, wait); Edge(); _deck?.Show(show, wait); Frost(); if (!ReferenceEquals(_shown, Glass.Now)) { _shown = Glass.Now; if (WindowState == WindowState.Normal) Touch(); } _ring.Mark(show && (!Framed || over));
         // After a pull at the edge, the window takes the shape of the film again.

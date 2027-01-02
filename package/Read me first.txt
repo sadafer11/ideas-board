@@ -27,9 +27,9 @@ Every key below is only a faster way to one of these.
 
 THREE LOOKS
 Menu, Settings, Look:
-Minimal          flat and solid: one plain color, cards in calm colors, and nothing that
-                 shines, blurs or throws a shadow. Of a background picture it takes only the
-                 main color, and its panels stay solid with See-through on
+Minimal          flat and solid: cards in calm colors on your background, and nothing that
+                 shines, blurs or throws a shadow. Its cards and panels stay solid with
+                 See-through on
 Dots             the dotted grid that moves aside for your notes
 Crystal          clearer, rounder glass whose edges bend what is behind them. The bending
                  needs a graphics card; without one the glass is just clear.

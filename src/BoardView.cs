@@ -764,8 +764,7 @@ public sealed partial class BoardView : Control
             bool main = board.Parent == null, plain = Wall.IsPlain(Settings.Now.WallNow); if (!plain) g.Custom(new WallOperation(view, Wall.Of(Settings.Now.WallNow, Palette.Dark).Image, strength));
             g.FillRectangle(B(Palette.Fade(main ? plain ? Palette.Root : VeilColor : Palette.Board(board), strength * (plain ? 1 : main ? Veil : 0.75))), view); return;
         }
-        // Minimal takes only the color of the background.
-        if (Look.Flat) g.FillRectangle(B(Palette.Fade(Palette.Root, strength)), view); else g.Custom(new WallOperation(view, Wall.Of(Settings.Now.WallNow, Palette.Dark).Image, strength)); var room = Glass.Room(board); if (room.A > 0) g.FillRectangle(B(Palette.Fade(room, strength)), view);
+        g.Custom(new WallOperation(view, Wall.Of(Settings.Now.WallNow, Palette.Dark).Image, strength)); var room = Glass.Room(board); if (room.A > 0) g.FillRectangle(B(Palette.Fade(room, strength)), view);
     }
 
     /// What the glass panels show of the board: its colors, out of focus.

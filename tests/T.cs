@@ -1,5 +1,5 @@
 using IdeasBoard; using System.Text.Json; using Avalonia;
-// Only some of them: Tests.dll T14 T28
+// Only some of them: Tests.dll T14 T28. T32 runs only that way: it needs Windows.
 if(args.Length>0){ if(!args.Contains("T6")) AppBuilder.Configure<App>().UsePlatformDetect().WithInterFont().SetupWithoutStarting(); Boards.Load(); Store.Load(out _); return args.Sum(a=>(int)typeof(T31).Assembly.GetType(a)!.GetMethod("Run")!.Invoke(null,null)!); }
 int bad=0; void Ok(bool b,string s){Console.WriteLine((b?"ok   ":"FAIL ")+s); if(!b)bad++;}
 var root=new Note(); root.Link(); var n=root; var rnd=new Random(1);

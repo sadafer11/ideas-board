@@ -102,7 +102,7 @@ public sealed partial class MainWindow
             Pair("Size", Choice(Settings.Sizes.Select(z => Math.Round(z * 100).ToString()).ToArray(), Array.FindIndex(Settings.Sizes, z => Math.Abs(z - s.Size) < 0.01), i => { s.Size = Settings.Sizes[i]; Resized_(); FillSettings(); }, false, (_, b) => b.Padding = new Thickness(1, 6)));
             if (_unit < s.Size - 0.01) Say("This window is small, so the app is at " + Math.Round(_unit * 100) + "% until there is room.");
             Pair("Background", Choice(["Soft", "Waves", "Plain"], _walls.Value, i => { _walls = i; FillSettings(); }));
-            var walls = Walls(_walls.Value, now, i => { s.Background = i; Changed(); FillSettings(); }); Put(walls); walls.Margin = new Thickness(3, 4, 3, 6); if (Look.Flat && _walls < 2) Say("Minimal takes only the main color of it.");
+            var walls = Walls(_walls.Value, now, i => { s.Background = i; Changed(); FillSettings(); }); Put(walls); walls.Margin = new Thickness(3, 4, 3, 6);
             if (_walls == 2 && now == Wall.PlainOwn)
             {
                 var hue = new DotSlider(0, 360, s.PlainHue); var strength = new DotSlider(0, 1, s.PlainStrength); hue.ColorAt = h => Palette.Custom(h, 0.9); strength.ColorAt = v => Palette.Custom(hue.Value, v);
@@ -220,8 +220,8 @@ public sealed partial class MainWindow
                 return;
             }
             if (st == Skin.Glass)
-            {   // Flat: one plain color with solid cards on it.
-                var flat = Wall.Of(Settings.Now.WallNow, dark, 160).Mean; IBrush On(string c, double a) => B(Palette.Mix(flat, Color.Parse(c), a)); g.DrawRectangle(B(flat), null, new RoundedRect(box, 11)); string plain = "#FFFFFF"; double much = dark ? 0.09 : 0.6;
+            {   // Flat: solid cards on the background.
+                var flat = Wall.Of(Settings.Now.WallNow, dark, 160).Mean; IBrush On(string c, double a) => B(Palette.Mix(flat, Color.Parse(c), a)); g.Custom(new WallOperation(box, Wall.Of(Settings.Now.WallNow, dark, 160).Image, 1, 11)); string plain = "#FFFFFF"; double much = dark ? 0.09 : 0.6;
                 g.DrawEllipse(On("#4A90D9", dark ? 0.4 : 0.3), null, mid, 23, 23); g.DrawRectangle(On("#D9A62E", dark ? 0.35 : 0.3), null, new RoundedRect(new Rect(box.Width * 0.64, 13, box.Width * 0.27, 20), 6)); g.DrawRectangle(On(plain, much), null, new RoundedRect(new Rect(box.Width * 0.64, box.Height - 31, box.Width * 0.27, 18), 6)); return;
             }
             g.Custom(new WallOperation(box, Wall.Of(Settings.Now.WallNow, dark, 160).Image, 1, 11)); var pane = Palette.Fade(dark ? Color.Parse("#15151F") : Colors.White, (dark ? 0.55 : 0.62) * 0.55); var rim = new Pen(B(Palette.Fade(Colors.White, dark ? 0.2 : 0.85)), 1);
