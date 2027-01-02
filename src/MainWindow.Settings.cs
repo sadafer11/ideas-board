@@ -66,7 +66,7 @@ public sealed partial class MainWindow
             Pair("Size", Choice(Settings.Sizes.Select(z => Math.Round(z * 100).ToString()).ToArray(), Array.FindIndex(Settings.Sizes, z => Math.Abs(z - s.Size) < 0.01), i => { s.Size = Settings.Sizes[i]; Resized_(); FillSettings(); }, false, (_, b) => b.Padding = new Thickness(1, 6)));
             if (_unit < s.Size - 0.01) Say("This window is small, so the app is at " + Math.Round(_unit * 100) + "% until there is room.");
             Pair("Background", Choice(["Soft", "Waves", "Plain"], _walls.Value, i => { _walls = i; FillSettings(); }));
-            var walls = Walls(_walls.Value, now, i => { s.Background = i; Changed(); FillSettings(); }); Put(walls); walls.Margin = new Thickness(3, 4, 3, 6);
+            var walls = Walls(_walls.Value, now, i => { s.Background = i; Changed(); FillSettings(); }); Put(walls); walls.Margin = new Thickness(3, 4, 3, 6); if (Look.Flat && _walls < 2) Say("Minimal takes only the main color of it.");
             if (_walls == 2 && now == Wall.PlainOwn)
             {
                 var hue = new DotSlider(0, 360, s.PlainHue); var strength = new DotSlider(0, 1, s.PlainStrength); hue.ColorAt = h => Palette.Custom(h, 0.9); strength.ColorAt = v => Palette.Custom(hue.Value, v);
@@ -75,13 +75,13 @@ public sealed partial class MainWindow
                 Buttons(Btn("Back to grey", "Takes the color out of the background", () => { s.PlainStrength = 0; Wall.ForgetOwnColor(); Changed(); FillSettings(); }));
             }
             Pair("See-through", Order([("Frosted", 2), ("Clear", 1), ("Off", 0)], s.SeeThrough, i => { s.SeeThrough = i; SeeThrough(); Changed(false); FillSettings(); }));
-            if (s.SeeThrough > 0) { Slide("How much", "A little", "A lot", new DotSlider(0, 1, s.SeeMuch), v => { s.SeeMuch = v; SeeThrough(); }); Say("Your desktop shows through the background while the window is not maximized."); }
+            if (s.SeeThrough > 0) { Slide("How much", "A little", "A lot", new DotSlider(0, 1, s.SeeMuch), v => { s.SeeMuch = v; SeeThrough(); }); Say("Your desktop shows through the background while the window is not maximized." + (Look.Flat ? " In Minimal, notes and panels stay solid." : "")); }
             Put(Side.Name("Accent color"), 12); var tiles = Tiles(Palette.AccentsNow, s.AccentNow, i => { s.AccentNow = i; Changed(); FillSettings(); }, Look.Glass ? Palette.White : 0); Put(tiles); tiles.Margin = new Thickness(3, 2, 3, 4);
             Put(Side.Name("Lettering"), 10); int first = Look.Glass ? 6 : 0; var letters = Enumerable.Range(0, Look.Mixes.Length).OrderBy(i => i != first).ToArray();
             Put(Choice(letters.Select(i => Look.Mixes[i].Name).ToArray(), Array.IndexOf(letters, s.LetteringNow), i => { s.LetteringNow = letters[i]; Changed(); FillSettings(); }, true, (i, b) => { var mix = Look.Mixes[letters[i]]; b.FontFamily = mix.Project; b.FontSize = 16 * mix.Size; b.Width = 99; b.Height = 36; b.VerticalContentAlignment = VerticalAlignment.Center; b.Padding = new Thickness(2); }));
             Put(Side.Name("Corners"), 10); string[] corners = ["Full", "Soft", "Window", "Sharp"];
             Put(Choice(corners, s.Corners, i => { s.Corners = i; Changed(); FillSettings(); }, false, (i, b) => { int was = s.Corners; s.Corners = i; b.CornerRadius = new CornerRadius(Rounds.Value(Rounds.Item)); s.Corners = was; b.Padding = new Thickness(4, 6); }));
-            if (Look.Glass) Slide("Panels", "Solid", "Clear", new DotSlider(0, 1, s.ClearNow), v => { s.ClearNow = v; Glass.Touch(); });
+            if (Look.Liquid) Slide("Panels", "Solid", "Clear", new DotSlider(0, 1, s.ClearNow), v => { s.ClearNow = v; Glass.Touch(); });
             if (!s.IsMainLook) Buttons(Btn("Use the app's main look", "Crystal, dark, soft mist, frosted see-through and white", () => { s.MainLook(); _walls = null; Changed(); SeeThrough(); FillSettings(); }));
             break;
         }
@@ -180,9 +180,14 @@ public sealed partial class MainWindow
                 g.DrawRectangle(B(Palette.Mix(ground, Colors.White, dark ? 0.08 : 0.45)), null, new RoundedRect(new Rect(box.Width * 0.66, box.Height - 25, box.Width * 0.28, 15), 7.5)); g.DrawEllipse(B(Color.Parse("#C9252C")), null, new Point(box.Width * 0.66 + 8, box.Height - 17.5), 3, 3);
                 return;
             }
-            g.Custom(new WallOperation(box, Wall.Of(Settings.Now.WallNow, dark, 160).Image, 1, 11)); var pane = Palette.Fade(dark ? Color.Parse("#15151F") : Colors.White, (dark ? 0.55 : 0.62) * (st == Skin.Liquid ? 0.55 : 1)); var rim = new Pen(B(Palette.Fade(Colors.White, dark ? 0.2 : 0.85)), 1);
+            if (st == Skin.Glass)
+            {   // Flat: one plain color with solid cards on it.
+                var flat = Wall.Of(Settings.Now.WallNow, dark, 160).Mean; IBrush On(string c, double a) => B(Palette.Mix(flat, Color.Parse(c), a)); g.DrawRectangle(B(flat), null, new RoundedRect(box, 11)); string plain = "#FFFFFF"; double much = dark ? 0.09 : 0.6;
+                g.DrawEllipse(On("#4A90D9", dark ? 0.4 : 0.3), null, mid, 23, 23); g.DrawRectangle(On("#D9A62E", dark ? 0.35 : 0.3), null, new RoundedRect(new Rect(box.Width * 0.64, 13, box.Width * 0.27, 20), 6)); g.DrawRectangle(On(plain, much), null, new RoundedRect(new Rect(box.Width * 0.64, box.Height - 31, box.Width * 0.27, 18), 6)); return;
+            }
+            g.Custom(new WallOperation(box, Wall.Of(Settings.Now.WallNow, dark, 160).Image, 1, 11)); var pane = Palette.Fade(dark ? Color.Parse("#15151F") : Colors.White, (dark ? 0.55 : 0.62) * 0.55); var rim = new Pen(B(Palette.Fade(Colors.White, dark ? 0.2 : 0.85)), 1);
             g.DrawRectangle(pane is var p1 ? B(p1) : null, rim, new RoundedRect(new Rect(box.Width * 0.12, 13, box.Width * 0.42, box.Height - 26), 9)); g.DrawRectangle(B(pane), rim, new RoundedRect(new Rect(box.Width * 0.62, 13, box.Width * 0.27, 20), 7));
-            g.DrawRectangle(B(pane), rim, new RoundedRect(new Rect(box.Width * 0.62, box.Height - 29, box.Width * 0.27, 16), 8)); g.DrawRectangle(B(Color.Parse(st == Skin.Liquid ? dark ? "#7DB2FF" : "#1F62D0" : dark ? "#A392FF" : "#6A48E0")), null, new RoundedRect(new Rect(box.Width * 0.62 + 3, box.Height - 26, 20, 10), 5));
+            g.DrawRectangle(B(pane), rim, new RoundedRect(new Rect(box.Width * 0.62, box.Height - 29, box.Width * 0.27, 16), 8)); g.DrawRectangle(B(Color.Parse(dark ? "#7DB2FF" : "#1F62D0")), null, new RoundedRect(new Rect(box.Width * 0.62 + 3, box.Height - 26, 20, 10), 5));
         }
     }
 

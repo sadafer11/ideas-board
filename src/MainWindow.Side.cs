@@ -88,7 +88,7 @@ public sealed partial class MainWindow
         foreach (var (b, s) in new[] { (_weekBtn, _week), (_logBtn, _log), (_musicBtn, _musicSide), (_menuBtn, _settings) }) if (s.Open) b.Use(Button.BackgroundProperty, "IbChosen"); else b.Background = Brushes.Transparent;
     }
     /// The color of what lies behind the board, for a panel that has none of its own.
-    static Color WallTint => Palette.Mix(Wall.Of(Settings.Now.WallNow, Palette.Dark, 160).Mean, Palette.Dark ? Color.Parse("#7C8DB8") : Color.Parse("#8FA3D0"), Palette.Dark ? 0.42 : 0.3);
+    static Color? WallTint => Look.Flat ? null : Palette.Mix(Wall.Of(Settings.Now.WallNow, Palette.Dark, 160).Mean, Palette.Dark ? Color.Parse("#7C8DB8") : Color.Parse("#8FA3D0"), Palette.Dark ? 0.42 : 0.3);
     /// The keys of a panel reach it while it is in use; the board beside it stays usable.
     bool InSide(Side s) => s.Open && s.Box.IsKeyboardFocusWithin;
 }

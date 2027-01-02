@@ -98,7 +98,7 @@ sealed class EdgeBar : Decorator
             else { c.BeginFigure(new(0, 0), true); c.LineTo(new(w, 0)); c.LineTo(new(w, h - r)); Arc(c, new(w - r, h), r); c.LineTo(new(r, h)); Arc(c, new(0, h - r), r); }
             c.EndFigure(true);
         }
-        g.DrawGeometry(new ImmutableSolidColorBrush(Palette.Fade(Look.Glass ? Glass.Dye : Palette.Panel, Look.Liquid ? 0.72 : 0.88)), null, shape); double y = Top ? h - 0.5 : 0.5;
+        g.DrawGeometry(new ImmutableSolidColorBrush(Look.Flat ? Glass.Face : Palette.Fade(Look.Glass ? Glass.Dye : Palette.Panel, Look.Liquid ? 0.72 : 0.88)), null, shape); double y = Top ? h - 0.5 : 0.5;
         g.DrawLine(new ImmutablePen(new ImmutableSolidColorBrush(Palette.Fade(Palette.Edge, 0.55)), 1), new(0, y), new(w, y));
     }
     static void Arc(StreamGeometryContext c, Point to, double r) { if (r > 0) c.ArcTo(to, new Size(r, r), 0, false, SweepDirection.Clockwise); else c.LineTo(to); }

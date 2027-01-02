@@ -15,7 +15,6 @@ public static class Look
 
     /// Minimal: no glass at all. Flat, solid faces, and nothing that shines, blurs or throws a shadow.
     public static bool Flat => Settings.Now.Style == Skin.Glass;
-    public static readonly bool Words = Environment.GetEnvironmentVariable("IDEASBOARD_MINI") == "words";   // trying out
 
     /// Goes up with every change of theme or lettering, so words get laid out again.
     public static int Version;

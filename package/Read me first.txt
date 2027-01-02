@@ -25,13 +25,15 @@ Every key below is only a faster way to one of these.
 
 THREE LOOKS
 Menu, Settings, Look:
-Minimal          see-through panels and a calm, clean board
+Minimal          flat and solid: one plain color, cards in calm colors, and nothing that
+                 shines, blurs or throws a shadow. Of a background picture it takes only the
+                 main color, and its panels stay solid with See-through on
 Dots             the dotted grid that moves aside for your notes
 Crystal          clearer, rounder glass whose edges bend what is behind them. The bending
                  needs a graphics card; without one the glass is just clear.
                  The app starts with this one: dark, over a soft mist, with your desktop
                  showing through, out of focus, while the window is not maximized
-Background holds for all three: Soft and Waves are pictures, Plain has single calm colors
+Background is one choice for all three: Soft and Waves are pictures, Plain has single calm colors
 and one of your own, and "My desktop" uses your own desktop picture. It stays when you
 change the style. Each style keeps its own accent color and lettering.
 Use the app's main look, at the end of that page, goes back to how the app starts.
