@@ -44,7 +44,7 @@ public sealed partial class MainWindow
     void Notify(string title, string text)
     {
         // While the board is in front of the person, it says so itself.
-        if (IsVisible && IsActive || !Toast.Show(title, text, () => Dispatcher.UIThread.Post(() => { Come(); ShowWeek(); }))) Tell(title + ": " + text.Replace("\n", ", "), false, ("Show the week", ShowWeek));
+        if (IsVisible && IsActive || !Toast.Show(title, text, () => Dispatcher.UIThread.Post(() => { Come(); ShowWeek(); }))) Tell(title + ": " + text.Replace("\n", ", "), false, ("Show the calendar", ShowWeek));
     }
 
     // ---------- new versions ----------

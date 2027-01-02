@@ -29,7 +29,7 @@ public sealed partial class MainWindow
     {
         Orientation = Orientation.Horizontal, Children =
         {
-            (_weekBtn = Named("week", "Week", "This week: due dates and your calendar (Ctrl+W)", ToggleWeek, _named)),
+            (_weekBtn = Named("week", "Calendar", "Due dates and your calendars, by day, week, month or year (Ctrl+W)", ToggleWeek, _named)),
             (_logBtn = Named("days", "Activity", "What you did, day by day (Ctrl+H)", ToggleLog, _named)),
             (_musicBtn = Named("music", "Music", "What plays and what comes next, at the right of the board (Ctrl+J)", ToggleMusic, _named)),
             (_menuBtn = Named("menu", "Menu", "Connections, templates, trash, settings and more", ShowAppMenu, _named)),

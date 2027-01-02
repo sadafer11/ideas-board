@@ -44,7 +44,7 @@ public sealed partial class MainWindow
         ("Files", [
             new("Folders", "OneDrive, Drive, PC", "What is in a folder, as an album that keeps itself up to date. It reads the folder that OneDrive or Google Drive keeps on this PC, or any other one. Files you add here are copied to the real folder, and files you remove go to the Recycle Bin after a question.", "Nothing, no account", FoldersPage)]),
         ("Plans and work", [
-            new("Google Calendar", "Your events", "Your events in Week, and a card on the board with what is next. Outlook and Apple calendars work too.", "The secret address of your calendar", CalendarPage),
+            new("Google Calendar", "Your events", "Your events in Calendar, and a card on the board with what is next. Outlook and Apple calendars work too.", "The secret address of your calendar", CalendarPage),
             new("Todoist", "Your tasks", "Your open tasks, a checklist for every project. Checking one off here checks it off in Todoist too.", "Your API token", TodoistPage),
             new("Notion", "Your pages", "The pages you changed last, as cards with their covers.", "A token", NotionPage),
             new("GitHub", "Project progress", "Paste the link of a project on the board, and its card shows the milestones and how far they are.", "Nothing. A token for private projects", GitHubPage),
@@ -304,7 +304,7 @@ public sealed partial class MainWindow
         var field = p.Field(secret, on ? "Add" : "Connect", "Reading the calendar…", async () => { if (await Calendars.Add(secret.Text ?? "") is { } problem) return problem; _board.RefreshUpcoming(); FillSettings(); return null; });
         if (on)
         {
-            p.Head(Count(Calendars.Count, "calendar")); p.Say((Calendars.ReadAt == null ? "" : $"Read {When(Calendars.ReadAt)}, and again every 5 minutes. ") + "Your events are in Week, at the top right."); if (Calendars.Trouble is { } bad) p.Say("The last try did not work: " + bad);
+            p.Head(Count(Calendars.Count, "calendar")); p.Say((Calendars.ReadAt == null ? "" : $"Read {When(Calendars.ReadAt)}, and again every 5 minutes. ") + "Your events are in Calendar, at the top right."); if (Calendars.Trouble is { } bad) p.Say("The last try did not work: " + bad);
             p.Add(p.Main("Put what is next on the board", "A card with your next events that keeps itself up to date", () => { CloseSettings(); _board.AddUpcoming(null); }), p.Do("Read again", "It also happens by itself", async () => await UpdateCalendars(true)));
             p.Head("Add another"); p.Add(field); p.Leave("Disconnect", "Removes the addresses.", Calendars.Forget); return;
         }

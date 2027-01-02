@@ -5,6 +5,8 @@ namespace IdeasBoard;
 public static class Calendars
 {
     public const string Card = "calendar"; public const int Days = 62, Most = 6;
+    /// What is read: last year, this one and the next.
+    public static DateOnly From => new(Dues.Today.Year - 1, 1, 1); public static DateOnly To => new(Dues.Today.Year + 1, 12, 31);
     static List<string> _addresses = new(); static readonly Dictionary<string, List<CalendarEntry>> Read = new();
     public static int Count => _addresses.Count;
     public static DateTimeOffset? ReadAt { get; private set; }
@@ -22,7 +24,7 @@ public static class Calendars
         if (CalendarFeed.AddressFrom(typed) is not { } a) return "That is not a calendar address. It starts with https:// and ends with .ics.";
         if (_addresses.Contains(a)) return "This calendar is already connected.";
         if (_addresses.Count >= Most) return "Up to " + Most + " calendars can be connected.";
-        var (events, problem) = await Connection.Try(() => Feed.Upcoming(a, Days)); if (events == null) return problem ?? "The calendar could not be read.";
+        var (events, problem) = await Connection.Try(() => Feed.Upcoming(a, From, To.DayNumber - From.DayNumber + 1)); if (events == null) return problem ?? "The calendar could not be read.";
         if (!Secrets.Write("calendar", string.Join("\n", _addresses.Append(a)))) return "The calendar works, but its address could not be saved on this PC.";
         _addresses.Add(a); Read[a] = events; ReadAt = DateTimeOffset.Now; Trouble = null; Merge(); return null;
     }
@@ -34,7 +36,7 @@ public static class Calendars
         string? trouble = null;
         foreach (var a in _addresses.ToList())
         {
-            var (events, problem) = await Connection.Try(() => Feed.Upcoming(a, Days));
+            var (events, problem) = await Connection.Try(() => Feed.Upcoming(a, From, To.DayNumber - From.DayNumber + 1));
             if (events != null) { Read[a] = events; ReadAt = DateTimeOffset.Now; } else trouble = problem;
         }
         Merge(); return Trouble = trouble;
@@ -49,7 +51,7 @@ public static class Calendars
     /// The next events in words, for the card on the board.
     public static string Next(int most = 8)
     {
-        var now = DateTimeOffset.Now; var list = Events.Where(e => e.End > now || e.Start > now).Take(most).ToList(); if (list.Count == 0) return "Nothing in the next two months";
+        var now = DateTimeOffset.Now; var list = Events.Where(e => (e.End > now || e.Start > now) && e.Start < now.AddDays(Days)).Take(most).ToList(); if (list.Count == 0) return "Nothing in the next two months";
         return string.Join("\n", list.Select(e => { var d = DateOnly.FromDateTime(e.Start.LocalDateTime); if (d < Dues.Today) d = Dues.Today; return Dues.Say(d, false) + (e.AllDay ? "" : " " + e.Start.LocalDateTime.ToString("HH:mm")) + "  " + (e.Title.Length > 60 ? e.Title[..58].TrimEnd() + "…" : e.Title); }));
     }
 }
