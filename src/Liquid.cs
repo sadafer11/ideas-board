@@ -59,7 +59,7 @@ public sealed class LiquidOperation(Rect box, double round, Color top, Color bot
             float2 s = float2(q.x < 0 ? -1.0 : 1.0, q.y < 0 ? -1.0 : 1.0); float2 n;
             if (a.x > 0 && a.y > 0) { n = normalize(a) * s; } else if (a.x > a.y) { n = float2(s.x, 0); } else { n = float2(0, s.y); }
             float t = clamp(1.0 + d / lens, 0.0, 1.0); float k = (1.0 - sqrt(max(0.0, 1.0 - t * t))) * bend;
-            float3 c = float3(img.eval((xy - n * k * 0.94) * map.xy + map.zw).r, img.eval((xy - n * k) * map.xy + map.zw).g, img.eval((xy - n * k * 1.06) * map.xy + map.zw).b);
+            float3 c = float3(img.eval((xy - n * k * 0.84) * map.xy + map.zw).r, img.eval((xy - n * k) * map.xy + map.zw).g, img.eval((xy - n * k * 1.16) * map.xy + map.zw).b);
             float al = img.eval((xy - n * k) * map.xy + map.zw).a; c = clamp(c / max(al, 0.004), 0.0, 1.0);
             c = mix(c, room.rgb, room.a);
             float away = 1.0 - dot(c, float3(0.2126, 0.7152, 0.0722)); c = c * keep; c += (1.0 - c) * lift * away * away;
@@ -96,7 +96,7 @@ public sealed class LiquidOperation(Rect box, double round, Color top, Color bot
         var set = new SKRuntimeEffectUniforms(Effect)
         {
             ["org"] = new[] { (float)box.X, (float)box.Y }, ["size"] = new[] { (float)box.Width, (float)box.Height }, ["radius"] = (float)rad, ["map"] = map, ["lens"] = (float)lens, ["bend"] = (float)(lens * 1.7),
-            ["top"] = F(top), ["bottom"] = F(bottom), ["room"] = F(room), ["lift"] = _dark ? 0f : Lift, ["keep"] = _dark ? Keep : 1f, ["shine"] = _dark ? 0.42f : 0.8f, ["op"] = (float)op,
+            ["top"] = F(top), ["bottom"] = F(bottom), ["room"] = F(room), ["lift"] = _dark ? 0f : Lift, ["keep"] = _dark ? Keep : 1f, ["shine"] = _dark ? 0.62f : 0.95f, ["op"] = (float)op,
         };
         using var shader = lease.GrContext == null && !Forced ? null : Effect.ToShader(set, new SKRuntimeEffectChildren(Effect) { ["img"] = look }); using var paint = new SKPaint { IsAntialias = true, Shader = shader };
         using var shape = new SKRoundRect(new SKRect((float)box.X, (float)box.Y, (float)box.Right, (float)box.Bottom), (float)rad); 

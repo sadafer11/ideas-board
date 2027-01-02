@@ -1,6 +1,6 @@
 using IdeasBoard; using System.Text.Json; using Avalonia;
 // Only some of them: Tests.dll T14 T28
-if(args.Length>0){ if(!args.Contains("T6")) AppBuilder.Configure<App>().UsePlatformDetect().WithInterFont().SetupWithoutStarting(); Boards.Load(); Store.Load(out _); return args.Sum(a=>(int)typeof(T28).Assembly.GetType(a)!.GetMethod("Run")!.Invoke(null,null)!); }
+if(args.Length>0){ if(!args.Contains("T6")) AppBuilder.Configure<App>().UsePlatformDetect().WithInterFont().SetupWithoutStarting(); Boards.Load(); Store.Load(out _); return args.Sum(a=>(int)typeof(T30).Assembly.GetType(a)!.GetMethod("Run")!.Invoke(null,null)!); }
 int bad=0; void Ok(bool b,string s){Console.WriteLine((b?"ok   ":"FAIL ")+s); if(!b)bad++;}
 var root=new Note(); root.Link(); var n=root; var rnd=new Random(1);
 for(int i=0;i<40;i++){var c=new Note{X=rnd.Next(-300,300),Y=rnd.Next(-300,300)};c.VK=c.K;n.Add(c);n.Link();n=c;}
@@ -27,4 +27,4 @@ Ok(pr!=null&&g.Root.Children[0].Title=="ñ é 日本"&&Directory.GetFiles(dir,"*
 // 40 nested boards must survive a save (JSON depth limit)
 var deep=new BoardFile(); var z=deep.Root; for(int i=0;i<40;i++){var c=new Note{Title="d"+i};z.Children.Add(c);z=c;}
 try{Store.Save(deep);var r=Store.Load(out pr);Ok(pr==null&&r.Root.Find(z.Id)!=null,"40 nested boards survive saving");}catch(Exception x){Ok(false,"40 nested boards survive saving: "+x.Message[..80]);}
-return bad+T2.Run()+T3.Run()+T4.Run()+T5.Run()+T6.Run()+T7.Run()+T8.Run()+T9.Run()+T11.Run()+T12.Run()+T13.Run()+T14.Run()+T15.Run()+T16.Run() + T17.Run() + T18.Run() + T19.Run() + T20.Run() + T21.Run() + T22.Run() + T23.Run() + T24.Run() + T25.Run()+T26.Run()+T27.Run()+T28.Run()+T29.Run();
+return bad+T2.Run()+T3.Run()+T4.Run()+T5.Run()+T6.Run()+T7.Run()+T8.Run()+T9.Run()+T11.Run()+T12.Run()+T13.Run()+T14.Run()+T15.Run()+T16.Run() + T17.Run() + T18.Run() + T19.Run() + T20.Run() + T21.Run() + T22.Run() + T23.Run() + T24.Run() + T25.Run()+T26.Run()+T27.Run()+T28.Run()+T29.Run()+T30.Run();

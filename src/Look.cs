@@ -13,6 +13,9 @@ public static class Look
     public static bool Glass => Settings.Now.Style != Skin.Dots;
     public static bool Liquid => Settings.Now.Style == Skin.Liquid;
 
+    /// Minimal: no glass at all. Flat, solid faces, and nothing that shines, blurs or throws a shadow.
+    public static bool Flat => Settings.Now.Style == Skin.Glass;
+
     /// Goes up with every change of theme or lettering, so words get laid out again.
     public static int Version;
 

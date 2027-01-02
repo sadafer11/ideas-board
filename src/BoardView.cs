@@ -746,7 +746,7 @@ public sealed partial class BoardView : Control
     }
 
     /// The panels over the board show what is behind them, so they follow it.
-    void Redraw() { InvalidateVisual(); Glass.Touch(); }
+    void Redraw() { InvalidateVisual(); if (Look.Liquid) Glass.Touch(); }
 
     /// Lies over a picture in the dots look: its own color, a little darker or lighter, so that small words stay easy to read.
     public const double Veil = 0.64; public static Color VeilColor => Palette.Dark ? Palette.Mix(Palette.Root, Colors.Black, 0.4) : Palette.Mix(Palette.Root, Colors.White, 0.35);
@@ -764,7 +764,8 @@ public sealed partial class BoardView : Control
             bool main = board.Parent == null, plain = Wall.IsPlain(Settings.Now.WallNow); if (!plain) g.Custom(new WallOperation(view, Wall.Of(Settings.Now.WallNow, Palette.Dark).Image, strength));
             g.FillRectangle(B(Palette.Fade(main ? plain ? Palette.Root : VeilColor : Palette.Board(board), strength * (plain ? 1 : main ? Veil : 0.75))), view); return;
         }
-        g.Custom(new WallOperation(view, Wall.Of(Settings.Now.WallNow, Palette.Dark).Image, strength)); var room = Glass.Room(board); if (room.A > 0) g.FillRectangle(B(Palette.Fade(room, strength)), view);
+        // Minimal takes only the color of the background.
+        if (Look.Flat) g.FillRectangle(B(Palette.Fade(Palette.Root, strength)), view); else g.Custom(new WallOperation(view, Wall.Of(Settings.Now.WallNow, Palette.Dark).Image, strength)); var room = Glass.Room(board); if (room.A > 0) g.FillRectangle(B(Palette.Fade(room, strength)), view);
     }
 
     /// What the glass panels show of the board: its colors, out of focus.
@@ -804,7 +805,7 @@ public sealed partial class BoardView : Control
             if (c.Board.Album == null && Wash(Room(c.Board, up)) > 0.999) break;
             c = up;
         }
-        Ground(g, c.Board, view, Solid); if (Look.Glass && !(Look.Liquid && LiquidOperation.Works)) Shine(c, view); Glass.Deep = 0; Glass.Behind = Look.Liquid && _paper == null ? (Wall.Of(Settings.Now.WallNow, Palette.Dark).Image, view, Glass.Room(c.Board)) : null;
+        Ground(g, c.Board, view, Solid); if (Look.Liquid && !LiquidOperation.Works) Shine(c, view); Glass.Deep = 0; Glass.Behind = Look.Liquid && _paper == null ? (Wall.Of(Settings.Now.WallNow, Palette.Dark).Image, view, Glass.Room(c.Board)) : null;
         DrawInside(g, c, view, 1, _glowPower);
         if (c.Board.Parent != null)
         {   // An open album covers the name of the board it lies on.

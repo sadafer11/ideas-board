@@ -511,7 +511,7 @@ public sealed partial class BoardView
         double Round(string icon, double side, double x, double mid, string words, Action act)
         {
             var box = new Rect(X(x), Y(mid - side / 2), side * s, side * s); bool over = Over(box); double rad = Math.Min(side / 2, Rounds.Value(Rounds.All_)) * s; var shape = new RoundedRect(box, rad);
-            if (Look.Glass) g.DrawRectangle(B(Palette.Fade(Glass.Dye, Look.Liquid ? 0.62 : 0.86)), Glass.Rim(1.2), shape); else g.DrawRectangle(B(Palette.Fade(Palette.Panel, 0.95)), new ImmutablePen(new ImmutableSolidColorBrush(Palette.Edge), 1), shape);
+            if (Look.Flat) Glass.Draw(g, box, rad); else if (Look.Glass) g.DrawRectangle(B(Palette.Fade(Glass.Dye, 0.62)), Glass.Rim(1.2), shape); else g.DrawRectangle(B(Palette.Fade(Palette.Panel, 0.95)), new ImmutablePen(new ImmutableSolidColorBrush(Palette.Edge), 1), shape);
             if (over) g.DrawRectangle(B(Palette.Fade(Palette.Ink, 0.09)), null, shape); double k = side * (side > 50 ? 0.38 : 0.4) * s; DotIcon.Draw(g, icon, new Rect(box.Center.X - k / 2, box.Center.Y - k / 2, k, k), Palette.Ink, Palette.Ink); Say(box, words); Press_(box, act); return side;
         }
         using (small > 0 ? g.PushClip(new Rect(c.TX, low, AlbumWide * s, 4000)) : default(DrawingContext.PushedState?))

@@ -65,7 +65,7 @@ public sealed partial class MainWindow
     static IBrush InColor(Note top)
     {
         bool plain = top.Color == 0 && top.CustomHue == null; var c = plain ? Palette.Mix(Palette.Root, Palette.SoftInk, 0.5) : Palette.Led(top); c = Palette.Mix(c, Colors.Black, Palette.Dark ? plain ? 0.1 : 0.34 : 0.06);
-        return Look.Glass ? new ImmutableLinearGradientBrush([new ImmutableGradientStop(0, c), new ImmutableGradientStop(1, Palette.Mix(c, Colors.Black, 0.28))], 1, null, null, GradientSpreadMethod.Pad, new RelativePoint(0, 0, RelativeUnit.Relative), new RelativePoint(0, 1, RelativeUnit.Relative)) : new ImmutableSolidColorBrush(c);
+        return Look.Liquid ? new ImmutableLinearGradientBrush([new ImmutableGradientStop(0, c), new ImmutableGradientStop(1, Palette.Mix(c, Colors.Black, 0.28))], 1, null, null, GradientSpreadMethod.Pad, new RelativePoint(0, 0, RelativeUnit.Relative), new RelativePoint(0, 1, RelativeUnit.Relative)) : new ImmutableSolidColorBrush(c);
     }
 
     void FillDay()

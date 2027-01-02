@@ -232,10 +232,14 @@ public static class Glass
     /// How a panel looks with this color behind it.
     public static Color Over(Color behind) => Look.Liquid ? Palette.Mix(Palette.Dark ? Palette.Mix(Colors.Black, behind, LiquidOperation.Keep) : LiquidOperation.Lifted(behind), Dye, Body) : Palette.Mix(behind, Dye, Body);
     /// How solid a layer large panels with many words have on their glass. With "See-through" on there is hardly any, so that what is behind them comes through as it does in a menu.
-    public static double Veil => !Look.Glass ? 0 : Settings.Now.SeeThrough > 0 ? Look.Liquid ? 0.16 : 0.06 : Look.Liquid ? 0.66 : 0.3;
+    public static double Veil => !Look.Glass || Look.Flat ? 0 : Settings.Now.SeeThrough > 0 ? Look.Liquid ? 0.16 : 0.06 : Look.Liquid ? 0.66 : 0.3;
     internal static Color Dye => Palette.Dark ? Palette.Mix(Palette.Root, Colors.Black, 0.25) : Palette.Mix(Palette.Root, Colors.White, 0.78);
+    /// The faces of Minimal: one step away from the ground, and the thin line around what lies over the board.
+    internal static Color Face => Palette.Dark ? Palette.Mix(Palette.Root, Colors.White, 0.055) : Palette.Mix(Palette.Root, Colors.White, 0.8);
+    internal static Color Hair => Palette.Mix(Palette.Root, Palette.Ink, Palette.Dark ? 0.14 : 0.12);
     public static void Draw(DrawingContext g, Rect box, double round, bool see = true, Color? tint = null, double more = 0)
     {
+        if (Look.Flat) { var face = tint ?? Face; g.DrawRectangle(new ImmutableSolidColorBrush(Palette.Fade(face, more < 0 && more > -1 ? -more : 1)), new ImmutablePen(new ImmutableSolidColorBrush(Hair), 1), new RoundedRect(box.Deflate(0.5), round)); return; }
         double a = see ? Math.Min(0.97, Body + more) * (BoardView.Solid < 1 ? 0.35 + 0.65 * BoardView.Solid : 1) : more < 0 ? more <= -1 ? Body : -more : 0.96; var top = tint ?? Dye; var bottom = Palette.Dark ? Palette.Mix(top, Colors.Black, 0.2) : Palette.Mix(top, Palette.Root, 0.3);
         if (Look.Liquid && see && LiquidOperation.Works) { Pour(g, box, round, Palette.Fade(top, a), Palette.Fade(bottom, Math.Min(0.97, a + 0.06))); return; }
         g.Custom(new GlassOperation(box, round, see, Palette.Fade(top, a), Palette.Fade(bottom, Math.Min(0.97, a + 0.06))));
@@ -267,6 +271,13 @@ public static class Glass
     /// Something on the board, in its own glass.
     public static void Slab(DrawingContext g, Rect r, double round, Color tint, double strength, bool raised, bool over, bool shadow)
     {
+        if (Look.Flat)
+        {
+            round = Math.Min(round, Math.Min(r.Width, r.Height) / 2);
+            var face = Palette.Mix(Palette.Root, Color.FromRgb(tint.R, tint.G, tint.B), tint.A / 255.0); if (over || raised) face = Palette.Mix(face, Palette.Ink, 0.05);
+            if (Deep > 0 && !raised) face = Color.FromArgb(tint.A, tint.R, tint.G, tint.B);   // in a project it lies on the project's own color
+            g.DrawRectangle(new ImmutableSolidColorBrush(Palette.Fade(face, strength)), null, new RoundedRect(r, round)); return;
+        }
         if (over) tint = Color.FromArgb((byte)Math.Min(255, tint.A + (Palette.Dark ? 22 : 34)), tint.R, tint.G, tint.B); tint = Palette.Fade(tint, strength); round = Math.Min(round, Math.Min(r.Width, r.Height) / 2);
         if (Look.Liquid && LiquidOperation.Works && Deep == 0 && strength > 0.5 && r.Width > 60 && Behind is { } wall)
         {
@@ -309,7 +320,7 @@ public sealed class Pane : Decorator
     {
         var box = new Rect(Bounds.Size); double line = BorderThickness.Left; var edge = line > 0 && BorderBrush != null ? new Pen(BorderBrush, line) : null; var part = box.Deflate(line / 2);
         if (!Look.Glass || Background is null) { g.DrawRectangle(Background, edge, new RoundedRect(part, CornerRadius.TopLeft, CornerRadius.TopRight, CornerRadius.BottomRight, CornerRadius.BottomLeft), BoxShadow); return; }
-        double round = CornerRadius.TopLeft; g.DrawRectangle(Brushes.Transparent, null, new RoundedRect(box, round)); if (BoxShadow.Count > 0) Shade.Draw(g, box, round, Shade.Panel);
+        double round = CornerRadius.TopLeft; g.DrawRectangle(Brushes.Transparent, null, new RoundedRect(box, round)); if (!Look.Flat && BoxShadow.Count > 0) Shade.Draw(g, box, round, Shade.Panel);
         Glass.Draw(g, box, round, !Alone && !OnBackdrop, null, OnBackdrop ? Solid > 0 ? -Solid : -1 : box.Height > 90 ? Look.Liquid ? 0.18 : 0.12 : 0); if (edge != null && !Alone) g.DrawRectangle(null, edge, new RoundedRect(part, round));
     }
 }
@@ -321,6 +332,7 @@ public sealed class Backdrop : Control
     public override void Render(DrawingContext g)
     {
         var view = new Rect(Bounds.Size); double w = Math.Max(view.Width, view.Height * 1.6), h = Math.Max(view.Height, w / 1.6); var area = new Rect((view.Width - w) / 2, (view.Height - h) / 2, w, h); bool plain = Wall.IsPlain(Settings.Now.WallNow);
+        if (Look.Flat) { g.FillRectangle(new ImmutableSolidColorBrush(Palette.Root), view); return; }
         if (Look.Glass || !plain) g.Custom(new WallOperation(area, Wall.Of(Settings.Now.WallNow, Palette.Dark).Image, 1)); if (Look.Glass) return;
         g.FillRectangle(new ImmutableSolidColorBrush(plain ? Palette.Root : Palette.Fade(BoardView.VeilColor, BoardView.Veil)), view);
         g.Custom(Dots.Build(view, view.Width / 2, view.Height / 2, 1, [], 1, new Point(-9999, -9999), 0));
