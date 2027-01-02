@@ -78,12 +78,21 @@ public sealed partial class BoardView
         return new Point(c.X + dx * Math.Min(t, 0.98), c.Y + dy * Math.Min(t, 0.98));
     }
 
+    /// An arrow that leaves a project downwards begins under its name.
+    static Point PastName(Note n, Rect r, Point at, Point to, double s)
+    {
+        if (n.Foot == 0) return at; var name = WordsRect(n, r, s).Inflate(6 * Math.Min(1.4, s)); double dx = to.X - at.X, dy = to.Y - at.Y; if (name.Contains(to)) return at;
+        for (int i = 0; i <= 60; i++) { var p = new Point(at.X + dx * i / 60, at.Y + dy * i / 60); if (!name.Contains(p)) continue; while (i < 60 && name.Contains(p)) { i++; p = new Point(at.X + dx * i / 60, at.Y + dy * i / 60); } return p; }
+        return at;
+    }
+
     static Curve Between(Note a, Rect ra, Note? b, Rect rb, double s)
     {
         // A slight bend, always to the same side, so that two arrows there and back do not cover each other.
         var p = ra.Center; var q = rb.Center; double dx = q.X - p.X, dy = q.Y - p.Y;
         var m = new Point((p.X + q.X) / 2 - dy * 0.05, (p.Y + q.Y) / 2 + dx * 0.05); double room = 11 * Math.Min(1.4, s);
         var from = EdgeOf(a, ra, m, room); var to = b == null ? q : EdgeOf(b, rb, m, room);
+        from = PastName(a, ra, from, to, s); if (b != null) to = PastName(b, rb, to, from, s);
         return new Curve(from, new Point((from.X + to.X) / 2 - (to.Y - from.Y) * 0.12, (from.Y + to.Y) / 2 + (to.X - from.X) * 0.12), to);
     }
 

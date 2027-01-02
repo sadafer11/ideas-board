@@ -23,7 +23,7 @@ public static class Templates
         foreach (var column in columns)
         {
             double y = 0;
-            foreach (var c in column) { c.Parent = n; BoardView.Measure(c); c.X = x; c.Y = y; c.Color = c.Color == 0 && c.Kind == ElementKind.Roadmap ? color : c.Color; n.Children.Add(c); y += c.H + 46; }
+            foreach (var c in column) { c.Parent = n; BoardView.Measure(c); c.X = x; c.Y = y; c.Color = c.Color == 0 && c.Kind == ElementKind.Roadmap ? color : c.Color; n.Children.Add(c); y += c.Full.Height + 46; }
             x += column.Max(c => c.W) + 56;
         }
         n.Frame(); n.Link();

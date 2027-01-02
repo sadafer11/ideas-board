@@ -22,7 +22,7 @@ public sealed class TextCache
     public readonly List<(TextLayout Text, double X, double Y)> Cells = new(); public List<double> Across = new(), Down = new(); public bool Summed;
     public double Width, Height;          // of the whole block, in the note's own units
     // A project: what stands in the line under its name.
-    public double UnderY; public List<(TextLayout Text, double X)> Under = [];
+    public List<(TextLayout Text, double X)> Under = [];
 }
 
 /// Draws the whole tree of boards as one continuous space and handles the mouse.
@@ -66,7 +66,7 @@ public sealed partial class BoardView : Control
         Focusable = true; ClipToBounds = true;
         MeasureAll(file.Root);
         if (file.Version < 2) { file.Root.UpgradeFromBoxes(); file.View = null; }
-        file.Version = 3;
+        if (file.Version < 4) file.Root.Space(); file.Version = 4;
         if (Settings.Now.StartOnMain) file.View = null;
         CatchUp(file);
         Pictures.Loaded += Wake;
@@ -452,6 +452,7 @@ public sealed partial class BoardView : Control
     bool Touches(Note n, Point p, in Camera cam)
     {
         var r = CardRect(n, cam);
+        if (n.Foot > 0 && WordsRect(n, r, cam.S).Contains(p)) return true;
         return n.Outline is { } form ? Shapes.Contains(form, r, p) : r.Inflate(5).Contains(p);
     }
 
@@ -692,6 +693,7 @@ public sealed partial class BoardView : Control
         foreach (var k in l.All)
         {
             k.N.X = k.X + dx; k.N.Y = k.Y + dy;
+            if (l.All.Count == 1) k.N.OffNames(cam.Board);
             AddTo(cam.Board, k.N);
             if (cam.Board != l.From) Activity.Add("moved", k.N);
         }
@@ -837,11 +839,12 @@ public sealed partial class BoardView : Control
             double w = n.Holds && n.Album == null ? Wash(Room(n, c)) : 0;
             if (w > wash) { wash = w; entering = n; }
             if (r.Inflate(r.Width * 1.5 + 60).Intersects(view)) things.Add(ThingOf(n, r, c.S));
+            if (!Look.Glass && n.Foot > 0 && r.Width > 30 && Named(w) is > 0 and var named && WordsRect(n, r, c.S).Inflate(3) is var name && name.Intersects(view)) things.Add(new Thing { X = name.Center.X, Y = name.Center.Y, A = Math.Max(1, name.Width / 2 * named), B = Math.Max(1, name.Height / 2 * named) });
         }
-        if (c.Board.Parent != null)
+        if (c.Board is { Parent: not null, IsProject: false })
         {
-            var up = c.ToParent(); double there = c.Board.IsProject ? Named(Wash(Room(c.Board, up))) : 1; var t = WordsRect(c.Board, CardRect(c.Board, up), up.S).Inflate(4);
-            if (there > 0) things.Add(new Thing { X = t.Center.X, Y = t.Center.Y, A = Math.Max(1, t.Width / 2 * there), B = Math.Max(1, t.Height / 2 * there) });
+            var up = c.ToParent(); var t = WordsRect(c.Board, CardRect(c.Board, up), up.S).Inflate(4);
+            things.Add(new Thing { X = t.Center.X, Y = t.Center.Y, A = Math.Max(1, t.Width / 2), B = Math.Max(1, t.Height / 2) });
         }
         if (_lift is { } l && c.Board == Current) { var held = Held(l); foreach (var k in l.All) things.Add(ThingOf(k.N, CardRect(k.N, held), l.Scale)); }
 
@@ -891,7 +894,7 @@ public sealed partial class BoardView : Control
     {
         if (n == Edited) return;
         var r = CardRect(n, parent); double s = parent.S;
-        if (r.Width < 2 || (wash == 0 && !r.Inflate(12 * s + 12).Intersects(view))) return;
+        if (r.Width < 2 || (wash == 0 && !r.WithHeight(r.Height + n.Foot * s).Inflate(12 * s + 12).Intersects(view))) return;
         bool held = Held(n), sel = IsPicked(n) && !held && n.Parent == Current, target = _lift is { Into: true } l && l.Over == n || Aimed == n;
 
         var faded = Fade(g, n);
@@ -960,9 +963,8 @@ public sealed partial class BoardView : Control
     {
         var t = Measure(n); double ts = WordScale(n, s);
         if (!n.IsProject) { return new Rect(r.X, r.Y, t.Width * ts, t.Height * ts); }
-        // Small, it fills the strip at the top. Larger than it needs to be, it stays at the same end of it.
-        var head = Shapes.Head(n.Form, n.ProjectBox); double x = r.X + (head.X - n.X) * s, y = r.Y + (head.Y - n.Y) * s, w = t.Width * ts;
-        return Shapes.Middle(n.Form) ? new Rect(x + (head.Width * s - w) / 2, y + (head.Height * s - t.Height * ts) / 2, w, t.Height * ts) : new Rect(x, y, w, t.Height * ts);
+        // Under the shape, in the middle. A project that fills the window has words no larger than they need to be.
+        double w = t.Width * ts; return new Rect(r.Center.X - w / 2, r.Bottom + 9 * ts, w, t.Height * ts);
     }
 
     /// How much there is of a project's name: on the way in it makes room for what is inside.
@@ -976,7 +978,7 @@ public sealed partial class BoardView : Control
         if (show < 0.3 && r.Width > 10)
         {   // Too small to read: a short line stands in for the words, so nothing disappears.
             double w = Math.Min(at.Width * 0.8, Math.Max(4, n.Title.Length * (n.IsProject ? 14 : 8) * s)), high = Math.Max(1.4, (n.IsProject ? 9 : 5) * s);
-            double x = !n.IsProject ? at.X + Pad * s : Shapes.Middle(n.Form) ? at.Center.X - w / 2 : at.X, y = n.IsProject ? at.Y + 9 * s : at.Y + 14 * s;
+            double x = !n.IsProject ? at.X + Pad * s : at.Center.X - w / 2, y = n.IsProject ? at.Y + 9 * s : at.Y + 14 * s;
             g.DrawRectangle(B(Palette.Fade(Palette.Ink, 0.45 * there * (1 - show / 0.3))), null, new Rect(x, y, w, high), high / 2, high / 2);
         }
         if (t.PicH > 0) DrawThumbnail(g, n, t, at, ts);
@@ -986,13 +988,13 @@ public sealed partial class BoardView : Control
         {
             if (n.IsProject)
             {
-                t.Title!.Draw(g, default);
+                t.Title!.Draw(g, new Point((t.Width - n.W) / 2, 0));
                 // The small line comes when it can be read.
                 double small = Smooth(0.42, 0.6, seen); if (small <= 0) return;
                 using (g.PushOpacity(small))
                 {
-                    if (!Shapes.Middle(n.Form)) t.Side?.Draw(g, new Point(t.Width - t.Side.WidthIncludingTrailingWhitespace, Math.Max(0, (Math.Min(t.Title.Height, 28) - 17) / 2)));
-                    foreach (var (line, x) in t.Under) line.Draw(g, new Point(x, t.UnderY));
+                    if (n == _hover && _lift == null && t.Body is { } about) about.Draw(g, new Point((t.Width - about.WidthIncludingTrailingWhitespace) / 2, 29));
+                    else foreach (var (line, x) in t.Under) line.Draw(g, new Point(x, 29));
                 }
             }
             else if (n.Live is { } live) DrawLive(g, n, live, t); else DrawPlain(g, n, t);
