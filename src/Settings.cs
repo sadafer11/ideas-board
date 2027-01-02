@@ -28,7 +28,7 @@ public sealed class Settings
     [JsonIgnore] public int LetteringNow { get => Style switch { Skin.Glass => GlassLettering, Skin.Liquid => LiquidLettering, _ => Lettering }; set { if (Style == Skin.Glass) GlassLettering = value; else if (Style == Skin.Liquid) LiquidLettering = value; else Lettering = value; } }
     [JsonIgnore] public double ClearNow { get => Style == Skin.Liquid ? LiquidClear : GlassClear; set { if (Style == Skin.Liquid) LiquidClear = value; else GlassClear = value; } }
     /// Which picture lies behind the glass.
-    [JsonIgnore] public int WallNow { get => Background is not { } b ? 0 : b == Wall.Own && Style == Skin.Liquid ? Wall.LiquidOwn : b; set => Background = value; }
+    [JsonIgnore] public int WallNow { get => Background is not { } b ? 0 : b == Wall.Own && Style != Skin.Dots ? Wall.LiquidOwn : b; set => Background = value; }
     public int Corners { get; set; }               // 0 as round as they can be, 1 soft, 2 like the corners of a window, 3 sharp
     public int SeeThrough { get; set; }            // the desktop behind the board while the window is not maximized: 0 no, 1 clear, 2 out of focus
     public double SeeMuch { get; set; } = 0.5;

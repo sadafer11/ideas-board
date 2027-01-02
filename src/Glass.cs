@@ -361,7 +361,6 @@ public sealed class Backdrop : Control
     public override void Render(DrawingContext g)
     {
         var view = new Rect(Bounds.Size); double w = Math.Max(view.Width, view.Height * 1.6), h = Math.Max(view.Height, w / 1.6); var area = new Rect((view.Width - w) / 2, (view.Height - h) / 2, w, h); bool plain = Wall.IsPlain(Settings.Now.WallNow);
-        if (Look.Flat) { g.FillRectangle(new ImmutableSolidColorBrush(Palette.Root), view); return; }
         if (Look.Glass || !plain) g.Custom(new WallOperation(area, Wall.Of(Settings.Now.WallNow, Palette.Dark).Image, 1)); if (Look.Glass) return;
         g.FillRectangle(new ImmutableSolidColorBrush(plain ? Palette.Root : Palette.Fade(BoardView.VeilColor, BoardView.Veil)), view);
         g.Custom(Dots.Build(view, view.Width / 2, view.Height / 2, 1, [], 1, new Point(-9999, -9999), 0));
