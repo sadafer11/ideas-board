@@ -17,7 +17,7 @@ public sealed class TextCache
     public List<(TextLayout Text, double Y, bool Done)> Rows = new();
     public List<(TextLayout Name, TextLayout Count, double Y, double Part)> Bars = new();
     public TextLayout? Side, Extra, Due, Tags; public double DueY, TagsY; public List<(int From, int Length, string Tag)>? TagParts; public double PicH, Left, BodyY, ExtraX, ExtraY;
-    public List<Rich.Run>? Links;
+    public List<Rich.Run>? Links; public double NameY;   // where the name of a live card stands
     // A table: its words, and where its columns and rows begin and end.
     public readonly List<(TextLayout Text, double X, double Y)> Cells = new(); public List<double> Across = new(), Down = new(); public bool Summed;
     public double Width, Height;          // of the whole block, in the note's own units

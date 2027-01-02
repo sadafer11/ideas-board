@@ -4,7 +4,7 @@ static class T35 {
  sealed class Fake(Func<string,(HttpStatusCode,string)> say) : HttpMessageHandler { public List<string> Asked=[]; protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage m, CancellationToken c){ Asked.Add(m.RequestUri!.PathAndQuery); var (k,t)=say(m.RequestUri.PathAndQuery); return Task.FromResult(new HttpResponseMessage(k){Content=new StringContent(t)}); } }
  public static int Run(){ int bad=0; void Ok(bool b,string s){Console.WriteLine((b?"ok   ":"FAIL ")+s); if(!b)bad++;}
   var kept=Settings.Now; bool dark=Palette.Dark; Settings.Now=new Settings();
-  void Still(BoardView b){ var w=new Avalonia.Controls.Window{Width=1200,Height=800,Content=b}; w.Show(); for(int i=0;i<100&&(i<3||b.Busy);i++){ using var c=new CancellationTokenSource(30); Avalonia.Threading.Dispatcher.UIThread.MainLoop(c.Token); } w.Hide(); w.Content=null; }
+  void Still(BoardView b){ var w=new Avalonia.Controls.Window{Width=1200,Height=800,Content=b}; w.Show(); b.FlyTo(b.Current); for(int i=0;i<6&&(i<1||b.Busy);i++){ using var c=new CancellationTokenSource(500); Avalonia.Threading.Dispatcher.UIThread.MainLoop(c.Token); } w.Hide(); w.Content=null; }
   Note Link(string url)=>new(){Kind=ElementKind.Link,Url=url}; Note Thing(string of)=>Sets.Card(new Piece{Title="x",Url="https://example.org/x",Info=new(){Of=of,Id="1"}}); string? L(Note n)=>AddIns.Locked(n);
   // what belongs to which add-in
   { var steam=Thing(Sets.Steam); Ok(L(steam)==null,"nothing is locked while nothing is turned off"); foreach(var a in new[]{"Steam","Spotify","YouTube","Folders","Todoist","Google Calendar","GitHub","Notion","Trakt"}) AddIns.Turn(a,false);
@@ -20,8 +20,8 @@ static class T35 {
     v.Open(game); Ok(opened==game&&said==null,"a card opens while its add-in is on"); opened=null; v.ToggleAlbum(dir); Ok(dir.Album!.Open,"a folder opens");
     foreach(var a in new[]{"Steam","Folders","Todoist"}) AddIns.Turn(a,false); int many=v.AddInTurned("Steam"); Ok(many==1,"it says how many things need the add-in: "+many); Ok(!dir.Album.Open,"an open folder closes when its add-in is turned off");
     v.Open(game); Ok(opened==null&&said=="Steam","a locked card does not open, and says which add-in it needs"); said=null; v.ToggleAlbum(dir); Ok(!dir.Album.Open&&said=="Folders","nor does a locked folder"); said=null; v.FlyTo(dir); Ok(!dir.Album.Open&&said=="Folders","also not from somewhere else, such as the search");
-    Ok(!Dues.All(root).Any(d=>d.Note==list),"tasks of Todoist are not due while it is off"); v.Select(game); Ok(v.Selected==game,"a locked card can still be picked"); Console.WriteLine("a "+v.Busy); Still(v); Console.WriteLine("b "+v.Busy); v.Delete([game]); Console.WriteLine("c"); Ok(root.Find(game.Id)==null,"and deleted"); v.Undo();
-    Settings.Now.TurnedOff.Clear(); v.AddInTurned("Steam"); opened=null; v.Open(root.Find(game.Id)!); Ok(opened!=null&&Dues.All(root).Any(),"turned on again, all is as before"); }
+    Ok(!Dues.All(root).Any(d=>d.Note==list),"tasks of Todoist are not due while it is off"); v.Select(game); Ok(v.Selected==game,"a locked card can still be picked"); Still(v); v.Delete([game]); Ok(root.Find(game.Id)==null,"and deleted"); v.Undo();
+    Settings.Now.TurnedOff.Clear(); v.AddInTurned("Steam"); opened=null; v.Open(v.Root.Find(game.Id)!); Ok(opened!=null&&Dues.All(v.Root).Any(),"turned on again, all is as before"); }
   // countdowns
   { var l=new LiveInfo{Of=LiveInfo.Count,On=new DateOnly(2027,1,10)}; (string,string) At(int d,int h=12,int m=0)=>l.Left(new DateTime(2027,1,d,h,m,0)); Ok(At(2)==("8","days to go")&&At(9)==("1","day to go")&&At(10)==("Today","")&&At(11)==("1","day ago")&&At(13)==("3","days ago"),"days until a date, and after it");
     l.At=new TimeOnly(18,0); Ok(At(8)==("2","days to go")&&At(9,20)==("22:00","hours to go")&&At(10,16,25)==("1:35","hours to go")&&At(10,17,59)==("1","minute to go")&&At(10,18,1)==("Now","since 18:00"),"the last day goes by the clock: "+At(10,17,59));

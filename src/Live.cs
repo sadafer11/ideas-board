@@ -75,7 +75,7 @@ public sealed partial class BoardView
             t.ExtraY = y - 4; t.ExtraX = 0; t.Side = new TextLayout(small, ButtonFace, 14, soft, maxLines: 1); if (small != "" && t.Extra.WidthIncludingTrailingWhitespace is var b && b + 9 + t.Side.WidthIncludingTrailingWhitespace > wide && (wide - 9 - t.Side.WidthIncludingTrailingWhitespace) / b is var fit && fit > 0.55) { t.Extra.Dispose(); t.Extra = new TextLayout(big, ProjectFace, Look.ProjectSize(size) * fit * 0.98, ink, maxLines: 1); } y = t.ExtraY + t.Extra.Height + 4;
             if (live.Of == LiveInfo.Part) { t.DueY = y + 2; y += 14; }
         }
-        t.Title = new TextLayout(name, TitleFace, 16, ink, TextAlignment.Left, TextWrapping.Wrap, TextTrimming.CharacterEllipsis, maxWidth: wide - t.Left, maxLines: song ? 1 : 2, lineHeight: 21); t.UnderY = song ? y + 1 : y; y = t.UnderY + t.Title.Height;
+        t.Title = new TextLayout(name, TitleFace, 16, ink, TextAlignment.Left, TextWrapping.Wrap, TextTrimming.CharacterEllipsis, maxWidth: wide - t.Left, maxLines: song ? 1 : 2, lineHeight: 21); t.NameY = song ? y + 1 : y; y = t.NameY + t.Title.Height;
         t.Body = new TextLayout(line, ButtonFace, 12.5, soft, TextAlignment.Left, song ? TextWrapping.NoWrap : TextWrapping.Wrap, TextTrimming.CharacterEllipsis, maxWidth: wide - t.Left, maxLines: song ? 1 : 2, lineHeight: 17); t.BodyY = y; y += t.Body.Height;
         if (song) y = Pad + ArtSide;
         if (n.Tags is { Count: > 0 } tags) { t.Tags = Tags.Lay(tags, wide, ButtonFace, 12.5, TextAlignment.Left, out t.TagParts); t.TagsY = y + 6; y += t.Tags.Height + 6; }
@@ -86,7 +86,7 @@ public sealed partial class BoardView
     void DrawLive(DrawingContext g, Note n, LiveInfo live, TextCache t)
     {
         bool plain = n.Color == 0 && n.CustomHue == null; var strong = plain ? Palette.Accent : Palette.Led(n); double wide = n.W - 2 * Pad;
-        t.Title!.Draw(g, new Point(Pad + t.Left, t.UnderY)); t.Body!.Draw(g, new Point(Pad + t.Left, t.BodyY)); t.Tags?.Draw(g, new Point(Pad, t.TagsY));
+        t.Title!.Draw(g, new Point(Pad + t.Left, t.NameY)); t.Body!.Draw(g, new Point(Pad + t.Left, t.BodyY)); t.Tags?.Draw(g, new Point(Pad, t.TagsY));
         if (live.Of == LiveInfo.Song)
         {
             var art = new Rect(Pad, Pad, ArtSide, ArtSide); SkiaSharp.SKImage? image = null;
