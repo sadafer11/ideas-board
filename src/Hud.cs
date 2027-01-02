@@ -72,9 +72,34 @@ sealed class Hud
     public void Shape(double corner) { if (_body is EdgeBar b && b.Corner != corner) { b.Corner = corner; b.InvalidateVisual(); } }
     public void Place(PixelPoint at, Size size)
     {
-        if (Own is not { } w) return; if (Math.Abs(w.Width - size.Width) > 0.5 || Math.Abs(w.Height - size.Height) > 0.5 || double.IsNaN(w.Width)) { w.Width = size.Width; w.Height = size.Height; }
-        _at = at; if (w.Position != at && (!_away || OperatingSystem.IsWindows())) w.Position = at;
+        if (Own is not { } w) return; if (at != _at || size != _size) _tries = 0; (_at, _size) = (at, size);
+        // Right away and in one step. Left to the next layout, Windows now and then kept the size of the whole screen after the film had left it.
+        if (Actual(out var h, out var is_, out var inner)) { var (x, y) = Wanted(w, is_, inner); if (Off(is_, at, x, y)) SetWindowPos(h, 0, at.X, at.Y, x, y, 0x14); return; }
+        if (Math.Abs(w.Width - size.Width) > 0.5 || Math.Abs(w.Height - size.Height) > 0.5 || double.IsNaN(w.Width)) { w.Width = size.Width; w.Height = size.Height; }
+        if (w.Position != at && !_away) w.Position = at;
     }
+    Size _size; int _tries;
+    /// Whether it is not where it was put. Asked now and then, and a few times only: some systems do not let a window go everywhere.
+    public bool Astray
+    {
+        get
+        {
+            if (Own is not { } w || _gone || _size == default || _tries > 8) return false; bool off;
+            if (Actual(out _, out var is_, out var inner)) { var (x, y) = Wanted(w, is_, inner); off = Off(is_, _at, x, y); }
+            else off = !_away && w.IsVisible && (w.Position != _at || Math.Abs(w.ClientSize.Width - _size.Width) > 1.5 || Math.Abs(w.ClientSize.Height - _size.Height) > 1.5);
+            if (off) _tries++; else _tries = 0; return off;
+        }
+    }
+    (int, int) Wanted(Window w, Edges outer, Edges inner) { double s = w.RenderScaling; return ((int)Math.Round(_size.Width * s) + outer.R - outer.L - inner.R, (int)Math.Round(_size.Height * s) + outer.B - outer.T - inner.B); }
+    /// One point more or less is only rounding.
+    static bool Off(Edges now, PixelPoint at, int w, int h) => now.L != at.X || now.T != at.Y || Math.Abs(now.R - now.L - w) > 1 || Math.Abs(now.B - now.T - h) > 1;
+    bool Actual(out nint h, out Edges outer, out Edges inner)
+    {
+        h = 0; outer = inner = default; if (!OperatingSystem.IsWindows() || Own is not { IsVisible: true } w || w.TryGetPlatformHandle() is not { Handle: not 0 and var own }) return false; h = own; return GetWindowRect(own, out outer) && GetClientRect(own, out inner);
+    }
+    [StructLayout(LayoutKind.Sequential)] struct Edges { public int L, T, R, B; }
+    [DllImport("user32.dll")] static extern bool GetWindowRect(nint window, out Edges r); [DllImport("user32.dll")] static extern bool GetClientRect(nint window, out Edges r);
+    [DllImport("user32.dll")] static extern bool SetWindowPos(nint window, nint after, int x, int y, int w, int h, uint how);
     /// Its bubbles as parts of this box on the screen: left, top, width and height from 0 to 1, and how round they are.
     public IEnumerable<(double X, double Y, double W, double H, double Round)> Spots(PixelRect of)
     {
